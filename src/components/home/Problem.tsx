@@ -1,46 +1,76 @@
-import { PROBLEMS } from "./content";
-
+import { AUDIENCE, PROBLEMS } from "./content";
 
 export default function Problem() {
     return (
         <section
-            className="section section--surface problem"
-            id="problema"
-            aria-labelledby="problem-title"
+            className="kl-section kl-manifesto"
+            id="plataforma"
+            aria-labelledby="platform-title"
         >
-            <div className="wrap problem__grid">
-                <div
-                    className="problem__head"
-                    data-reveal
-                >
-                    <h2
-                        id="problem-title"
-                        className="h-section"
-                    >
-                        Por que uma plataforma como o EducaCube
-                        existe?
-                    </h2>
+            <span id="problema" className="anchor-mark" aria-hidden="true" />
 
-                    <p className="body-muted">
-                        O trabalho pedagógico acontece em muitas
-                        frentes ao mesmo tempo. Quando as informações
-                        ficam espalhadas, o professor gasta energia
-                        procurando em vez de decidir.
-                    </p>
+            <div className="wrap">
+                {/* Chapter hairline header (about-variant-1) */}
+                <div className="kl-chapter-bar">
+                    <div className="kl-chapter-bar__left">
+                        <span className="kl-chapter-numeral">i.</span>
+                        <span>A plataforma · Diagnóstico</span>
+                    </div>
+                    <span className="kl-chapter-bar__right">
+                        UNINTA · Educação básica e licenciatura
+                    </span>
                 </div>
 
-                <dl
-                    className="problem__list"
-                    data-reveal
-                >
-                    {PROBLEMS.map((item) => (
+                {/* Title spread — asymmetric 7 / 5 */}
+                <div className="kl-spread">
+                    <div className="kl-spread__title">
+                        <h2 id="platform-title" className="kl-h2">
+                            O trabalho pedagógico{" "}
+                            <span className="kl-h2__italic">
+                                em um só percurso.
+                            </span>
+                        </h2>
+                    </div>
+
+                    <div className="kl-spread__aside">
+                        <p className="kl-prose">
+                            O EducaCube reúne em um único ambiente o que o
+                            professor e o estudante de licenciatura fazem todos
+                            os dias: observar a aprendizagem, planejar com a
+                            BNCC, fundamentar e intervir em sala.
+                        </p>
+
+                        <div className="kl-audience-list">
+                            {AUDIENCE.map((item) => (
+                                <div
+                                    key={item.title}
+                                    className="kl-audience-row"
+                                >
+                                    <h3>{item.title}</h3>
+                                    <p>{item.text}</p>
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+                </div>
+
+                {/* Open editorial list of problems — thin hairlines, no boxes */}
+                <dl className="kl-problem-list">
+                    {PROBLEMS.map((item, index) => (
                         <div
                             key={item.problem}
-                            className="problem__row"
+                            className="kl-problem-row"
                         >
-                            <dt>{item.problem}</dt>
+                            <dt className="kl-problem-row__q">
+                                <span className="kl-problem-row__num">
+                                    {String(index + 1).padStart(2, "0")}
+                                </span>
+                                <span>{item.problem}</span>
+                            </dt>
 
-                            <dd>{item.answer}</dd>
+                            <dd className="kl-problem-row__a">
+                                {item.answer}
+                            </dd>
                         </div>
                     ))}
                 </dl>

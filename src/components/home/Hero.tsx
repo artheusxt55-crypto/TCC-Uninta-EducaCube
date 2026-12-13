@@ -1,151 +1,186 @@
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, useRef } from "react";
+import type { ReactNode } from "react";
+import { motion, useReducedMotion, useScroll, useTransform } from "motion/react";
 
 import { IconCube } from "./icons";
 import { ROUTES } from "./content";
 
 const OwlShowcase = lazy(() => import("../OwlShowcase"));
 
+const OUT_EXPO = [0.16, 1, 0.3, 1] as const;
+
 type HeroProps = {
-    
     isFull: boolean;
 };
 
-type PhraseWord = {
-    text: string;
-    
-    accent?: boolean;
-};
+function HeroMask({
+    children,
+    delay = 0,
+}: {
+    children: ReactNode;
+    delay?: number;
+}) {
+    const prefersReduced = useReducedMotion();
 
+    if (prefersReduced) {
+        return <span className="kl-mask__line">{children}</span>;
+    }
 
-const REVEAL_PHRASE: PhraseWord[] = [
-    { text: "que" },
-    { text: "se" },
-    { text: "transforma" },
-    { text: "em" },
-    { text: "prática", accent: true },
-];
-
-
-
-
-
-function renderRevealPhrase(words: PhraseWord[]) {
-    let letterIndex = 0;
-
-    return words.map((word, wordIndex) => (
-        <span className="hero-title__word" key={`${word.text}-${wordIndex}`}>
-            {wordIndex > 0 ? "\u00A0" : ""}
-            {word.text.split("").map((letter) => {
-                const i = letterIndex++;
-
-                return (
-                    <span
-                        key={i}
-                        className={
-                            word.accent
-                                ? "hero-title__letter hero-title__letter--accent"
-                                : "hero-title__letter"
-                        }
-                        style={{ "--i": i } as React.CSSProperties}
-                    >
-                        {letter}
-                    </span>
-                );
-            })}
+    return (
+        <span className="kl-mask">
+            <motion.span
+                className="kl-mask__line"
+                initial={{ transform: "translateY(108%)" }}
+                animate={{ transform: "translateY(0%)" }}
+                transition={{
+                    duration: 1.05,
+                    delay,
+                    ease: OUT_EXPO,
+                }}
+            >
+                {children}
+            </motion.span>
         </span>
-    ));
+    );
 }
 
 export default function Hero({ isFull }: HeroProps) {
+    const containerRef = useRef<HTMLElement>(null);
+    const prefersReduced = useReducedMotion();
+
+    const { scrollYProgress } = useScroll({
+        target: containerRef,
+        offset: ["start start", "end start"],
+    });
+
+    const decoY = useTransform(scrollYProgress, [0, 1], ["0%", "-14%"]);
+    const decoOpacity = useTransform(scrollYProgress, [0, 0.65], [0.045, 0]);
+
     return (
         <section
-            className="hero"
+            ref={containerRef}
+            className="kl-hero"
             id="inicio"
             aria-labelledby="hero-title"
         >
-            <div className="wrap hero-grid">
-                <div className="hero-content">
-                    <p className="hero-identity">
-                        <IconCube className="hero-identity__glyph" />
+            {/* Camada 1: grain editorial ultra-sutil */}
+            <div className="kl-grain" aria-hidden="true" />
 
-                        <span className="hero-identity__name">
+            {/* Camada 2: wash radial roxo muito sutil apenas no canto do Hero */}
+            <div className="kl-hero__wash" aria-hidden="true" />
+
+            {/* Camada 3: caractere display monumental movido pelo scroll */}
+            <motion.div
+                aria-hidden="true"
+                className="kl-hero__deco"
+                style={{
+                    y: prefersReduced ? "0%" : decoY,
+                    opacity: prefersReduced ? 0.045 : decoOpacity,
+                }}
+            >
+                <span>§</span>
+            </motion.div>
+
+            {/* Camada 4: composição assimétrica em 12 colunas */}
+            <div className="wrap kl-hero__grid">
+                <div className="kl-hero__content">
+                    <div className="kl-kicker">
+                        <span className="kl-kicker__line" aria-hidden="true" />
+                        <span>UNINTA · Prática e Formação Docente</span>
+                    </div>
+
+                    <p className="kl-hero__identity">
+                        <IconCube className="kl-hero__cube" />
+                        <span>
                             Educa
-                            <span className="brand-name__cube">
-                                Cube
+                            <span className="kl-brand__italic">Cube</span>
+                        </span>
+                    </p>
+
+                    <h1 id="hero-title" className="kl-hero__title">
+                        <HeroMask delay={0.05}>
+                            <span>Do diagnóstico</span>
+                        </HeroMask>
+                        <HeroMask delay={0.18}>
+                            <span className="kl-hero__title-accent">
+                                à prática em sala.
                             </span>
-                        </span>
-                    </p>
-
-                    <p className="hero-descriptor">
-                        Plataforma educacional tecnológica para
-                        aprendizagem, planejamento pedagógico e apoio
-                        ao professor.
-                    </p>
-
-                    <h1 id="hero-title" className="hero-title-reveal">
-                        <span className="hero-title__static">Conhecimento</span>{" "}
-                        <span
-                            className="hero-title__reveal"
-                            aria-label="que se transforma em prática"
-                        >
-                            {renderRevealPhrase(REVEAL_PHRASE)}
-                        </span>
-                        .
+                        </HeroMask>
                     </h1>
 
-                    <p className="hero-lede">
-                        O EducaCube reúne recursos para diagnóstico,
-                        planejamento, fundamentação e intervenção
-                        pedagógica em um único ambiente.
+                    <p className="kl-hero__lede">
+                        Ambiente editorial e pedagógico para professores da
+                        educação básica e licenciandos da UNINTA reunirem
+                        observação da turma, planejamento com a BNCC, referências
+                        e intervenções em um único percurso.
                     </p>
 
-                    <div className="hero-actions">
+                    <div className="kl-hero__actions">
                         <a
                             href="#plataforma"
-                            className="btn-solid"
+                            className="kl-btn-primary"
                         >
-                            Explorar a plataforma
+                            <span>Explorar a plataforma</span>
+                            <svg
+                                width="14"
+                                height="14"
+                                viewBox="0 0 14 14"
+                                fill="none"
+                                aria-hidden="true"
+                                className="kl-arrow-icon"
+                            >
+                                <path
+                                    d="M1 7h12M7 1l6 6-6 6"
+                                    stroke="currentColor"
+                                    strokeWidth="1.2"
+                                    strokeLinecap="square"
+                                />
+                            </svg>
                         </a>
 
                         <a
                             href={ROUTES.login}
-                            className="btn-ghost btn-ghost--lg"
+                            className="kl-btn-secondary"
                         >
                             Entrar na plataforma
                         </a>
                     </div>
 
-                    <div className="hero-links">
+                    <div className="kl-hero__links">
                         <a
                             href={ROUTES.biblioteca}
-                            className="chalk-link"
+                            className="kl-editorial-link"
                         >
-                            Biblioteca digital
+                            <span>Biblioteca digital</span>
+                            <span className="kl-editorial-link__base" aria-hidden="true" />
+                            <span className="kl-editorial-link__accent" aria-hidden="true" />
                         </a>
 
                         <a
                             href="#ecossistema"
-                            className="chalk-link"
+                            className="kl-editorial-link"
                         >
-                            Explorar o ecossistema da plataforma
+                            <span>Explorar o ecossistema</span>
+                            <span className="kl-editorial-link__base" aria-hidden="true" />
+                            <span className="kl-editorial-link__accent" aria-hidden="true" />
                         </a>
                     </div>
                 </div>
 
+                {/* Direita: Coruja integrada com respiro, sem caixa dura nem cantoneiras */}
                 <figure
                     id="brain-viewport"
-                    aria-label="Coruja do EducaCube"
+                    className="kl-hero__figure"
+                    aria-label="A coruja do EducaCube"
                 >
-                    <div className="brain-frame">
-                        <span className="brain-corner brain-corner--tl" />
-                        <span className="brain-corner brain-corner--tr" />
-                        <span className="brain-corner brain-corner--bl" />
-                        <span className="brain-corner brain-corner--br" />
-
+                    <div className="kl-owl-stage">
                         {isFull ? (
                             <Suspense
                                 fallback={
-                                    <div className="owl-loading" />
+                                    <div
+                                        className="kl-owl-fallback"
+                                        aria-hidden="true"
+                                    />
                                 }
                             >
                                 <OwlShowcase />
@@ -161,10 +196,13 @@ export default function Hero({ isFull }: HeroProps) {
                         )}
                     </div>
 
-                    <figcaption className="brain-label">
-                        <span>Guardiã do laboratório</span>
-
-                        <strong>A coruja do EducaCube</strong>
+                    <figcaption className="kl-hero__caption">
+                        <span className="kl-hero__caption-kicker">
+                            Guardiã do laboratório
+                        </span>
+                        <span className="kl-hero__caption-title">
+                            A coruja do EducaCube
+                        </span>
                     </figcaption>
                 </figure>
             </div>

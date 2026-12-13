@@ -427,7 +427,7 @@ export default function ToolPanels({
                 active={activeModule === "intervencao"}
                 eyebrow="Módulo 04"
                 title="Intervenção Pedagógica"
-                subtitle="Transforme evidências de aprendizagem em estratégias."
+                subtitle="Converta evidências de aprendizagem em ações para a turma."
                 onClose={onClose}
             >
                 <label

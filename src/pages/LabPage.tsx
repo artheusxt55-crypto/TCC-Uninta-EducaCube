@@ -2,40 +2,20 @@ import { useCallback, useEffect, useState } from "react";
 
 import { usePerformanceMode } from "../hooks/usePerformanceMode";
 import { useCookieConsent } from "../hooks/useCookieConsent";
-import { useReveal } from "../hooks/useReveal";
 
 import type { ModuleId } from "../components/home/content";
 
-import HomeBackground from "../components/home/HomeBackground";
 import SiteHeader from "../components/home/SiteHeader";
 import Hero from "../components/home/Hero";
-import Platform from "../components/home/Platform";
 import Problem from "../components/home/Problem";
 import Journey from "../components/home/Journey";
 import Modules from "../components/home/Modules";
 import Aura from "../components/home/Aura";
 import Knowledge from "../components/home/Knowledge";
-import Ecosystem from "../components/home/Ecosystem";
-import KnowledgeMotion from "../components/home/KnowledgeMotion";
 import Closing from "../components/home/Closing";
 import SiteFooter from "../components/home/SiteFooter";
 import ToolPanels from "../components/home/ToolPanels";
 import CookieBanner from "../components/home/CookieBanner";
-
-                                                            
-                                              
-  
-                                                  
-                                               
-                                            
-                                        
-                                       
-                                                   
-                                            
-                                                        
-                                              
-                    
-                                                               
 
 export default function LabPage() {
     const performanceMode = usePerformanceMode();
@@ -49,8 +29,6 @@ export default function LabPage() {
 
     const cookies = useCookieConsent();
 
-    useReveal(isFull);
-
     const openModule = useCallback((id: ModuleId) => {
         setActiveModule(id);
     }, []);
@@ -58,8 +36,6 @@ export default function LabPage() {
     const closeModule = useCallback(() => {
         setActiveModule(null);
     }, []);
-
-                                       
 
     useEffect(() => {
         const handleKeyDown = (event: KeyboardEvent) => {
@@ -83,12 +59,8 @@ export default function LabPage() {
                 onCloseMenu={() => setMenuOpen(false)}
             />
 
-            <HomeBackground />
-
             <main className="main-container">
                 <Hero isFull={isFull} />
-
-                <Platform />
 
                 <Problem />
 
@@ -99,10 +71,6 @@ export default function LabPage() {
                 <Aura />
 
                 <Knowledge onOpenModule={openModule} />
-
-                <Ecosystem onOpenModule={openModule} />
-
-                {isFull && <KnowledgeMotion />}
 
                 <Closing />
             </main>
