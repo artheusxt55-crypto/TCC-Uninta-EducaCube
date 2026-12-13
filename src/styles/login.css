@@ -2,8 +2,9 @@
 
 .login-page {
   --login-black: #0A0A0A;
-  --login-purple: #170033;
-  --login-purple-light: #170033;
+  --login-purple: #6b46c1;
+  --login-purple-light: #ccb9f8;
+  --login-purple-deep: #170033;
 
   --login-white: #FFFFFF;
   --login-white-soft: #F4F2F7;
@@ -96,14 +97,16 @@
   flex-shrink: 0;
 
   border-radius: 10px;
+  border: 1px solid rgba(204, 185, 248, 0.28);
 
-  background: #170033;
-  color: #FFFFFF;
+  background: rgba(167, 139, 250, 0.14);
+  color: #ccb9f8;
+}
 
-  font-family: "Poppins", sans-serif;
-  font-size: 17px;
-  line-height: 1;
-  font-weight: 700;
+.login-page .login-cube-svg {
+  width: 19px;
+  height: 19px;
+  display: block;
 }
 
 .login-page .login-logo-text {
@@ -118,7 +121,7 @@
 }
 
 .login-page .login-logo-text span {
-  color: #170033;
+  color: #ccb9f8;
 }
 
                                                             
@@ -159,7 +162,7 @@
 }
 
 .login-page .login-title span {
-  color: #170033;
+  color: #ccb9f8;
 }
 
 .login-page .login-description {
@@ -264,12 +267,12 @@
 }
 
 .login-page .login-input-wrapper:focus-within {
-  border-color: #170033;
+  border-color: #a78bfa;
 
   background: #121016;
 
   box-shadow:
-    0 0 0 3px rgba(23, 0, 51, 0.22);
+    0 0 0 3px rgba(167, 139, 250, 0.22);
 }
 
 .login-page .login-input-wrapper input {
@@ -372,7 +375,7 @@
 
   margin: 0;
 
-  accent-color: #170033;
+  accent-color: #a78bfa;
 
   cursor: pointer;
 }
@@ -395,7 +398,7 @@
 }
 
 .login-page .login-forgot:hover {
-  color: #170033;
+  color: #ccb9f8;
   text-decoration: underline;
 }
 
@@ -419,7 +422,7 @@
   border: 0;
   border-radius: 11px;
 
-  background: #170033;
+  background: #6b46c1;
   color: #FFFFFF;
 
   font-family: "Poppins", sans-serif;
@@ -436,12 +439,12 @@
 }
 
 .login-page .login-primary-button:hover:not(:disabled) {
-  background: #170033;
+  background: #7c58d4;
 
   transform: translateY(-1px);
 
   box-shadow:
-    0 8px 25px rgba(23, 0, 51, 0.35);
+    0 8px 25px rgba(107, 70, 193, 0.38);
 }
 
 .login-page .login-primary-button:active:not(:disabled) {
@@ -582,7 +585,7 @@
 }
 
 .login-page .login-switch button:hover {
-  color: #170033;
+  color: #ccb9f8;
   text-decoration: underline;
 }
 
@@ -595,7 +598,7 @@
 
   margin: 29px 0 0;
 
-  color: #55515B;
+  color: #9e98a8;
 
   font-family: "Nunito", sans-serif;
   font-size: 11px;
@@ -694,7 +697,7 @@
 }
 
 .login-page .login-right-brand-text span {
-  color: #FFFFFF;
+  color: #ccb9f8;
 }
 
 .login-page .login-right-mark {
@@ -708,14 +711,10 @@
   flex-shrink: 0;
 
   border-radius: 9px;
+  border: 1px solid rgba(204, 185, 248, 0.25);
 
-  background: #0A0A0A;
-  color: #FFFFFF;
-
-  font-family: "Poppins", sans-serif;
-  font-size: 15px;
-  line-height: 1;
-  font-weight: 700;
+  background: rgba(10, 10, 10, 0.72);
+  color: #ccb9f8;
 }
 
                                                             
@@ -792,13 +791,13 @@
 
   border-radius: 10px;
 
-  background: #0A0A0A;
+  background: #a78bfa;
 }
 
 .login-page .login-right-detail p {
   margin: 0;
 
-  color: rgba(255, 255, 255, 0.5);
+  color: rgba(255, 255, 255, 0.72);
 
   font-family: "Nunito", sans-serif;
   font-size: 14px;
@@ -816,7 +815,7 @@
 
   gap: 10px;
 
-  color: rgba(255, 255, 255, 0.4);
+  color: rgba(255, 255, 255, 0.68);
 
   font-family: "Nunito", sans-serif;
   font-size: 12px;

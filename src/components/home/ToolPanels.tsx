@@ -1,16 +1,7 @@
-import { useId, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import type { ReactNode } from "react";
 
-import type { ModuleId } from "./content";
-
-
-
-
-
-
-
-
-
+import { ROUTES, type ModuleId } from "./content";
 
 type Resultados = {
     diagnostico?: string;
@@ -18,6 +9,8 @@ type Resultados = {
     planejamento?: string;
     intervencao?: string;
 };
+
+type Erros = Partial<Record<ModuleId, string>>;
 
 type ToolPanelsProps = {
     activeModule: ModuleId | null;
@@ -30,7 +23,7 @@ function SerieOptions() {
     return (
         <>
             {SERIES.map((serie) => (
-                <option key={serie}>{serie}º Ano</option>
+                <option key={serie} value={`${serie}º Ano`}>{serie}º Ano</option>
             ))}
         </>
     );
@@ -77,93 +70,124 @@ function Panel({
     );
 }
 
+function PreviewResult({
+    label,
+    text,
+}: {
+    label: string;
+    text: string;
+}) {
+    return (
+        <div className="result-box" aria-live="polite">
+            <strong>{label}</strong>
+            <p>{text}</p>
+            <a className="tool-aura-link" href={ROUTES.aura}>
+                Aprofundar e gerar documento completo na AURA →
+            </a>
+        </div>
+    );
+}
+
 export default function ToolPanels({
     activeModule,
     onClose,
 }: ToolPanelsProps) {
     const uid = useId();
 
+    const [diagSerie, setDiagSerie] = useState("6º Ano");
+    const [diagComponente, setDiagComponente] = useState("Língua Portuguesa");
     const [diagDescricao, setDiagDescricao] = useState("");
     const [buscaBNCC, setBuscaBNCC] = useState("");
     const [temaPlano, setTemaPlano] = useState("");
+    const [planoSerie, setPlanoSerie] = useState("6º Ano");
     const [objetivoPlano, setObjetivoPlano] = useState("");
     const [necessidadeIntervencao, setNecessidadeIntervencao] =
         useState("");
     const [contextoIntervencao, setContextoIntervencao] =
         useState("");
     const [resultado, setResultado] = useState<Resultados>({});
+    const [erros, setErros] = useState<Erros>({});
 
-    
+    useEffect(() => {
+        setErros({});
+    }, [activeModule]);
 
-
+    const limparErro = (modulo: ModuleId) => {
+        setErros((prev) => (prev[modulo] ? { ...prev, [modulo]: undefined } : prev));
+    };
 
     const executarDiagnostico = () => {
-        if (!diagDescricao.trim()) {
-            alert("Descreva a necessidade observada.");
+        const desc = diagDescricao.trim();
+        if (!desc) {
+            setErros((prev) => ({
+                ...prev,
+                diagnostico: "Descreva a habilidade ou necessidade observada antes de analisar.",
+            }));
             return;
         }
 
+        limparErro("diagnostico");
         setResultado((prev) => ({
             ...prev,
-            diagnostico:
-                "A interface está funcionando. A integração com a IA ainda precisa ser conectada ao backend.",
+            diagnostico: `Prévia para ${diagComponente} (${diagSerie}): 1) Verifique conhecimentos prévios ligados a "${desc}"; 2) Proponha uma atividade diagnóstica curta com retorno imediato; 3) Agrupe os estudantes por nível de consolidação para orientar a próxima etapa.`,
         }));
     };
-
-    
-
-
 
     const consultarBNCC = () => {
-        if (!buscaBNCC.trim()) {
-            alert("Digite algo para pesquisar.");
+        const termo = buscaBNCC.trim();
+        if (!termo) {
+            setErros((prev) => ({
+                ...prev,
+                bncc: "Informe uma habilidade, código ou palavra-chave para consultar.",
+            }));
             return;
         }
 
+        limparErro("bncc");
         setResultado((prev) => ({
             ...prev,
-            bncc:
-                "A interface de consulta está funcionando. A base BNCC ainda precisa ser conectada.",
+            bncc: `Recorte sugerido para "${termo}": organize a busca combinando objeto de conhecimento, ano escolar e habilidade cognitiva esperada (compreender, analisar, aplicar) para alinhar objetivos e avaliação.`,
         }));
     };
-
-    
-
-
 
     const gerarPlano = () => {
-        if (!temaPlano.trim() || !objetivoPlano.trim()) {
-            alert("Informe o tema e o objetivo.");
+        const tema = temaPlano.trim();
+        const objetivo = objetivoPlano.trim();
+        if (!tema || !objetivo) {
+            setErros((prev) => ({
+                ...prev,
+                planejamento: "Preencha o tema e o objetivo de aprendizagem para montar o roteiro.",
+            }));
             return;
         }
 
+        limparErro("planejamento");
         setResultado((prev) => ({
             ...prev,
-            planejamento:
-                "O formulário está funcionando. A geração automática ainda precisa da integração com a IA.",
+            planejamento: `Roteiro inicial — ${tema} (${planoSerie}): • Abertura (10 min): contextualização e sondagem prévia; • Desenvolvimento (25 min): prática guiada voltada para "${objetivo}"; • Fechamento (15 min): checagem rápida de compreensão e registro.`,
         }));
     };
 
-    
-
-
-
     const gerarIntervencao = () => {
-        if (!necessidadeIntervencao.trim()) {
-            alert("Informe a necessidade identificada.");
+        const necessidade = necessidadeIntervencao.trim();
+        if (!necessidade) {
+            setErros((prev) => ({
+                ...prev,
+                intervencao: "Descreva a necessidade identificada para gerar uma proposta.",
+            }));
             return;
         }
 
+        limparErro("intervencao");
+        const ctx = contextoIntervencao.trim();
         setResultado((prev) => ({
             ...prev,
-            intervencao:
-                "O módulo está funcionando. A geração da estratégia ainda precisa da integração com a IA.",
+            intervencao: `Estratégia sugerida para "${necessidade}"${ctx ? ` (${ctx})` : ""}: divida a tarefa em passos curtos com exemplo resolvido, utilize apoio visual na primeira tentativa e programe nova verificação após duas aulas.`,
         }));
     };
 
     return (
         <>
-            
             <Panel
                 active={activeModule === "diagnostico"}
                 eyebrow="Módulo 01"
@@ -180,7 +204,11 @@ export default function ToolPanels({
                             Ano / série
                         </label>
 
-                        <select id={`${uid}-diag-serie`}>
+                        <select
+                            id={`${uid}-diag-serie`}
+                            value={diagSerie}
+                            onChange={(event) => setDiagSerie(event.target.value)}
+                        >
                             <SerieOptions />
                         </select>
                     </div>
@@ -193,12 +221,16 @@ export default function ToolPanels({
                             Componente
                         </label>
 
-                        <select id={`${uid}-diag-componente`}>
-                            <option>Língua Portuguesa</option>
-                            <option>Matemática</option>
-                            <option>Ciências</option>
-                            <option>História</option>
-                            <option>Geografia</option>
+                        <select
+                            id={`${uid}-diag-componente`}
+                            value={diagComponente}
+                            onChange={(event) => setDiagComponente(event.target.value)}
+                        >
+                            <option value="Língua Portuguesa">Língua Portuguesa</option>
+                            <option value="Matemática">Matemática</option>
+                            <option value="Ciências">Ciências</option>
+                            <option value="História">História</option>
+                            <option value="Geografia">Geografia</option>
                         </select>
                     </div>
                 </div>
@@ -213,11 +245,19 @@ export default function ToolPanels({
                 <textarea
                     id={`${uid}-diag-descricao`}
                     value={diagDescricao}
-                    onChange={(event) =>
-                        setDiagDescricao(event.target.value)
-                    }
+                    onChange={(event) => {
+                        setDiagDescricao(event.target.value);
+                        limparErro("diagnostico");
+                    }}
+                    aria-invalid={Boolean(erros.diagnostico)}
                     placeholder="Descreva o que foi observado no processo de aprendizagem..."
                 />
+
+                {erros.diagnostico && (
+                    <p className="tool-error" role="alert">
+                        {erros.diagnostico}
+                    </p>
+                )}
 
                 <button
                     type="button"
@@ -228,15 +268,13 @@ export default function ToolPanels({
                 </button>
 
                 {resultado.diagnostico && (
-                    <div className="result-box">
-                        <strong>Leitura pedagógica</strong>
-
-                        <p>{resultado.diagnostico}</p>
-                    </div>
+                    <PreviewResult
+                        label="Leitura pedagógica"
+                        text={resultado.diagnostico}
+                    />
                 )}
             </Panel>
 
-            
             <Panel
                 active={activeModule === "bncc"}
                 eyebrow="Módulo 02"
@@ -255,11 +293,19 @@ export default function ToolPanels({
                     id={`${uid}-bncc-busca`}
                     type="text"
                     value={buscaBNCC}
-                    onChange={(event) =>
-                        setBuscaBNCC(event.target.value)
-                    }
+                    onChange={(event) => {
+                        setBuscaBNCC(event.target.value);
+                        limparErro("bncc");
+                    }}
+                    aria-invalid={Boolean(erros.bncc)}
                     placeholder="Ex.: interpretação de texto, frações..."
                 />
+
+                {erros.bncc && (
+                    <p className="tool-error" role="alert">
+                        {erros.bncc}
+                    </p>
+                )}
 
                 <div className="tool-grid">
                     <div className="tool-card">
@@ -290,15 +336,13 @@ export default function ToolPanels({
                 </button>
 
                 {resultado.bncc && (
-                    <div className="result-box">
-                        <strong>Resultado</strong>
-
-                        <p>{resultado.bncc}</p>
-                    </div>
+                    <PreviewResult
+                        label="Resultado"
+                        text={resultado.bncc}
+                    />
                 )}
             </Panel>
 
-            
             <Panel
                 active={activeModule === "planejamento"}
                 eyebrow="Módulo 03"
@@ -316,9 +360,11 @@ export default function ToolPanels({
                 <input
                     id={`${uid}-plano-tema`}
                     value={temaPlano}
-                    onChange={(event) =>
-                        setTemaPlano(event.target.value)
-                    }
+                    onChange={(event) => {
+                        setTemaPlano(event.target.value);
+                        limparErro("planejamento");
+                    }}
+                    aria-invalid={Boolean(erros.planejamento)}
                     placeholder="Ex.: interpretação textual"
                 />
 
@@ -329,7 +375,11 @@ export default function ToolPanels({
                     Ano / série
                 </label>
 
-                <select id={`${uid}-plano-serie`}>
+                <select
+                    id={`${uid}-plano-serie`}
+                    value={planoSerie}
+                    onChange={(event) => setPlanoSerie(event.target.value)}
+                >
                     <SerieOptions />
                 </select>
 
@@ -343,11 +393,19 @@ export default function ToolPanels({
                 <textarea
                     id={`${uid}-plano-objetivo`}
                     value={objetivoPlano}
-                    onChange={(event) =>
-                        setObjetivoPlano(event.target.value)
-                    }
+                    onChange={(event) => {
+                        setObjetivoPlano(event.target.value);
+                        limparErro("planejamento");
+                    }}
+                    aria-invalid={Boolean(erros.planejamento)}
                     placeholder="O que o aluno deverá desenvolver?"
                 />
+
+                {erros.planejamento && (
+                    <p className="tool-error" role="alert">
+                        {erros.planejamento}
+                    </p>
+                )}
 
                 <button
                     type="button"
@@ -358,15 +416,13 @@ export default function ToolPanels({
                 </button>
 
                 {resultado.planejamento && (
-                    <div className="result-box">
-                        <strong>Planejamento</strong>
-
-                        <p>{resultado.planejamento}</p>
-                    </div>
+                    <PreviewResult
+                        label="Planejamento"
+                        text={resultado.planejamento}
+                    />
                 )}
             </Panel>
 
-            
             <Panel
                 active={activeModule === "intervencao"}
                 eyebrow="Módulo 04"
@@ -384,11 +440,19 @@ export default function ToolPanels({
                 <textarea
                     id={`${uid}-interv-necessidade`}
                     value={necessidadeIntervencao}
-                    onChange={(event) =>
-                        setNecessidadeIntervencao(event.target.value)
-                    }
+                    onChange={(event) => {
+                        setNecessidadeIntervencao(event.target.value);
+                        limparErro("intervencao");
+                    }}
+                    aria-invalid={Boolean(erros.intervencao)}
                     placeholder="Descreva a dificuldade ou necessidade observada..."
                 />
+
+                {erros.intervencao && (
+                    <p className="tool-error" role="alert">
+                        {erros.intervencao}
+                    </p>
+                )}
 
                 <label
                     className="field-label"
@@ -415,11 +479,10 @@ export default function ToolPanels({
                 </button>
 
                 {resultado.intervencao && (
-                    <div className="result-box">
-                        <strong>Proposta pedagógica</strong>
-
-                        <p>{resultado.intervencao}</p>
-                    </div>
+                    <PreviewResult
+                        label="Proposta pedagógica"
+                        text={resultado.intervencao}
+                    />
                 )}
             </Panel>
         </>
