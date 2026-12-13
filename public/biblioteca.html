@@ -7,7 +7,7 @@
 <title>NeuroLib · EducaCube</title>
 
 <meta http-equiv="Content-Security-Policy" content="
-    default-src 'self' https: data: blob: 'unsafe-inline' 'unsafe-eval';
+    default-src 'self' https: data: blob: 'unsafe-inline';
 
     connect-src 'self'
         https://*.googleapis.com
@@ -20,7 +20,6 @@
 
     script-src 'self'
         'unsafe-inline'
-        'unsafe-eval'
         https://cdn.tailwindcss.com
         https://unpkg.com
         https://cdn.jsdelivr.net
@@ -49,7 +48,7 @@
 ">
 
 <script src="https://cdn.tailwindcss.com"></script>
-<script src="https://unpkg.com/lucide@latest"></script>
+<script src="https://unpkg.com/lucide@0.475.0/dist/umd/lucide.min.js"></script>
 
 <style>
 
@@ -577,6 +576,7 @@ kbd {
             src=""
             title="Leitor de material"
             frameborder="0"
+            sandbox="allow-scripts allow-same-origin allow-popups allow-forms"
             allow="autoplay"
         ></iframe>
 
@@ -1369,6 +1369,21 @@ const capaPadrao =
     "https://images.unsplash.com/photo-1559757175-5700dde675bc?q=80&w=1000&auto=format&fit=crop";
 
 
+function urlSegura(url) {
+    const limpa = String(url || "").replace(/[\u0000-\u001F\u007F]/g, "").trim();
+    if (!limpa) return null;
+    try {
+        const parsed = new URL(limpa);
+        if (parsed.protocol === "https:" || parsed.protocol === "http:") {
+            return parsed.href;
+        }
+        return null;
+    } catch {
+        return null;
+    }
+}
+
+
 function obterCapa(book) {
 
     const original =
@@ -1382,7 +1397,7 @@ function obterCapa(book) {
         extrairDriveId(original);
 
     if (!driveId) {
-        return original;
+        return urlSegura(original) || capaPadrao;
     }
 
     
@@ -1982,7 +1997,7 @@ function createPdfUrl(url) {
         return `https://drive.google.com/file/d/${driveId}/preview`;
     }
 
-    return String(url);
+    return urlSegura(url);
 }
 
 
@@ -1999,6 +2014,21 @@ function openModal(book) {
 
         alert(
             "Este material não possui um PDF configurado."
+        );
+
+        return;
+    }
+
+    const viewUrl =
+        createPdfUrl(url);
+
+    const linkSeguro =
+        urlSegura(url) || viewUrl;
+
+    if (!viewUrl || !linkSeguro) {
+
+        alert(
+            "Este material possui um link inválido ou não suportado."
         );
 
         return;
@@ -2045,15 +2075,11 @@ function openModal(book) {
         "Material";
 
 
-    const viewUrl =
-        createPdfUrl(url);
-
-
     newTab.href =
-        url;
+        linkSeguro;
 
     fallbackLink.href =
-        url;
+        linkSeguro;
 
     fallback.classList.add(
         "hidden"
@@ -2705,7 +2731,7 @@ function renderBooks() {
 
 
                                 <a
-                                    href="${escapeHtml(book.url_pdf || "#")}"
+                                    href="${escapeHtml(urlSegura(book.url_pdf) || "#")}"
                                     target="_blank"
                                     rel="noopener noreferrer"
                                     class="
