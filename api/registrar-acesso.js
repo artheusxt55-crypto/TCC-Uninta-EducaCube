@@ -13,21 +13,24 @@ import {
 const GEO_TIMEOUT_MS = 3000;
 
 function pegarIP(req) {
-  const forwarded = req.headers["x-forwarded-for"];
-
-  if (forwarded) {
-    const ip = forwarded.split(",")[0].trim();
-
-    if (ip) {
-      return ip;
-    }
+  const realIp = req.headers["x-real-ip"];
+  if (typeof realIp === "string" && realIp.trim()) {
+    return realIp.trim();
   }
 
-  return (
-    req.headers["x-real-ip"] ||
-    req.socket?.remoteAddress ||
-    null
-  );
+  const vercelForwarded = req.headers["x-vercel-forwarded-for"];
+  if (typeof vercelForwarded === "string" && vercelForwarded.trim()) {
+    const ip = vercelForwarded.split(",")[0].trim();
+    if (ip) return ip;
+  }
+
+  const forwarded = req.headers["x-forwarded-for"];
+  if (typeof forwarded === "string" && forwarded.trim()) {
+    const ip = forwarded.split(",")[0].trim();
+    if (ip) return ip;
+  }
+
+  return req.socket?.remoteAddress || null;
 }
 
 function normalizarIP(ip) {

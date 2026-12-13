@@ -1,14 +1,19 @@
 const REDIS_TIMEOUT_MS = 2500;
 
 export function extrairIpCliente(req) {
+  const realIp = req.headers?.["x-real-ip"];
+  if (typeof realIp === "string" && realIp.trim()) {
+    return realIp.trim();
+  }
+  const vercelForwarded = req.headers?.["x-vercel-forwarded-for"];
+  if (typeof vercelForwarded === "string" && vercelForwarded.trim()) {
+    const primeiro = vercelForwarded.split(",")[0].trim();
+    if (primeiro) return primeiro;
+  }
   const forwarded = req.headers?.["x-forwarded-for"];
   if (typeof forwarded === "string" && forwarded.trim()) {
     const primeiro = forwarded.split(",")[0].trim();
     if (primeiro) return primeiro;
-  }
-  const realIp = req.headers?.["x-real-ip"];
-  if (typeof realIp === "string" && realIp.trim()) {
-    return realIp.trim();
   }
   return req.socket?.remoteAddress || "unknown";
 }

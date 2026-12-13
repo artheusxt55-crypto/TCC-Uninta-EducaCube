@@ -13,7 +13,8 @@ export function sanitizarDelimitadores(texto) {
   if (typeof texto !== "string") return "";
   return texto
     .replace(/={5,}/g, "—")
-    .replace(/---\s*(?:FIM DO )?ARQUIVO\b/gi, "[marcador]");
+    .replace(/---\s*(?:FIM DO )?ARQUIVO\b/gi, "[marcador]")
+    .replace(/\[ENTENDIMENTO DO SISTEMA\b/gi, "[nota");
 }
 
 function secaoMemoria(memoria) {

@@ -373,11 +373,12 @@ async function chamarGroq({
     await response.json();
 
   const texto =
-    data
-      ?.choices?.[0]
-      ?.message
-      ?.content
-      ?.trim();
+    limparRaciocinio(
+      data
+        ?.choices?.[0]
+        ?.message
+        ?.content
+    );
 
   if (!texto) {
     throw new Error(
@@ -535,7 +536,11 @@ export default async function handler(
       }
 
       // Criação de prova/plano/material: sem memória, para não misturar assuntos antigos.
-      memoria = ehTurnoDeCriacao(prompt)
+      const temMarcaCriacaoFinal =
+        /\n\n\[ENTENDIMENTO DO SISTEMA SOBRE ESTE PEDIDO DE CRIAÇÃO — [^\[\]\r\n]+\]$/.test(
+          prompt
+        );
+      memoria = temMarcaCriacaoFinal && ehTurnoDeCriacao(prompt)
         ? null
         : await modMemoria.lerMemoriaParaPrompt(uid);
     } catch (erroMemoria) {
