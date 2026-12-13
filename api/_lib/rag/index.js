@@ -8,15 +8,23 @@ export function ehTurnoDeCriacao(prompt) {
   return typeof prompt === "string" && prompt.includes(MARCA_CRIACAO);
 }
 
+/** Neutraliza delimitadores internos em entradas não confiáveis para impedir prompt-section spoofing. */
+export function sanitizarDelimitadores(texto) {
+  if (typeof texto !== "string") return "";
+  return texto
+    .replace(/={5,}/g, "—")
+    .replace(/---\s*(?:FIM DO )?ARQUIVO\b/gi, "[marcador]");
+}
+
 function secaoMemoria(memoria) {
   if (!memoria) return "";
 
   const perfil =
     Array.isArray(memoria.perfil) && memoria.perfil.length > 0
-      ? memoria.perfil.map((item) => `- ${item}`).join("\n")
+      ? memoria.perfil.map((item) => `- ${sanitizarDelimitadores(String(item))}`).join("\n")
       : "";
 
-  const resumo = typeof memoria.resumo === "string" ? memoria.resumo.trim() : "";
+  const resumo = typeof memoria.resumo === "string" ? sanitizarDelimitadores(memoria.resumo).trim() : "";
 
   if (!perfil && !resumo) return "";
 
@@ -69,7 +77,7 @@ function secaoConfig(config) {
   ];
 
   if (typeof config.instrucoes === "string" && config.instrucoes.trim()) {
-    linhas.push(`- Pedido do usuário: ${config.instrucoes.trim()}`);
+    linhas.push(`- Pedido do usuário: ${sanitizarDelimitadores(config.instrucoes).trim()}`);
   }
 
   return `
@@ -91,7 +99,7 @@ function secaoAnexos(anexos) {
   const blocos = anexos
     .map(
       (a, i) =>
-        `--- ARQUIVO ${i + 1}: ${a.nome}${a.cortado ? " (texto cortado por tamanho)" : ""} ---\n${a.texto}\n--- FIM DO ARQUIVO ${i + 1} ---`
+        `--- ARQUIVO ${i + 1}: ${sanitizarDelimitadores(a.nome)}${a.cortado ? " (texto cortado por tamanho)" : ""} ---\n${sanitizarDelimitadores(a.texto)}\n--- FIM DO ARQUIVO ${i + 1} ---`
     )
     .join("\n\n");
 
@@ -112,7 +120,7 @@ ${blocos}
 function instrucaoAnexos(anexos) {
   if (!Array.isArray(anexos) || anexos.length === 0) return "";
 
-  const nomes = anexos.map((a) => a.nome).join(", ");
+  const nomes = anexos.map((a) => sanitizarDelimitadores(a.nome)).join(", ");
 
   return `
 ATENÇÃO: o usuário anexou ${anexos.length === 1 ? "um arquivo" : "arquivos"} (${nomes}) e o texto
@@ -123,7 +131,7 @@ claramente e não invente.
 `;
 }
 
-export async function construirContextoRAG({
+export function construirMensagensRAG({
   pergunta,
   contexto = [],
   uid,
@@ -133,18 +141,20 @@ export async function construirContextoRAG({
 }) {
   const historico =
     Array.isArray(contexto) && contexto.length > 0
-      ? contexto.join("\n")
+      ? contexto.map((item) => sanitizarDelimitadores(String(item))).join("\n")
       : "Nenhum histórico adicional foi fornecido.";
 
-  return `
-${AURA_INSTRUCTIONS}
+  const perguntaSegura = sanitizarDelimitadores(String(pergunta ?? ""));
+
+  const system = `${AURA_INSTRUCTIONS}
 
 ========================================
 CONHECIMENTO DO EDUCACUBE
 ========================================
 
-${EDUCACUBE_KNOWLEDGE}
-${secaoMemoria(memoria)}${secaoConfig(config)}
+${EDUCACUBE_KNOWLEDGE}`;
+
+  const user = `${secaoMemoria(memoria)}${secaoConfig(config)}
 ========================================
 CONTEXTO DA CONVERSA
 ========================================
@@ -155,7 +165,7 @@ ${secaoAnexos(anexos)}
 PERGUNTA ATUAL
 ========================================
 
-${pergunta}
+${perguntaSegura}
 
 ========================================
 IDENTIFICAÇÃO
@@ -173,4 +183,11 @@ o conhecimento disponível e o contexto da conversa.
 Não invente informações que não estejam sustentadas
 pelo conhecimento disponível ou pelo contexto fornecido.
 ${instrucaoAnexos(anexos)}`;
+
+  return { system, user };
+}
+
+export async function construirContextoRAG(opcoes) {
+  const { system, user } = construirMensagensRAG(opcoes);
+  return `${system}\n${user}`;
 }

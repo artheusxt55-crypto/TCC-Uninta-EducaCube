@@ -1,5 +1,5 @@
 import admin from "firebase-admin";
-import { construirContextoRAG, ehTurnoDeCriacao } from "./_lib/rag/index.js";
+import { construirMensagensRAG, ehTurnoDeCriacao } from "./_lib/rag/index.js";
 
                                                             
                  
@@ -388,8 +388,7 @@ function limparRaciocinio(texto) {
 }
 
 async function chamarNemotron({
-  prompt,
-  contextoRAG,
+  mensagensRAG,
 }) {
   if (!AURA_IA_KEY) {
     throw new Error(
@@ -402,8 +401,12 @@ async function chamarNemotron({
 
     messages: [
       {
+        role: "system",
+        content: mensagensRAG.system,
+      },
+      {
         role: "user",
-        content: contextoRAG,
+        content: mensagensRAG.user,
       },
     ],
 
@@ -511,8 +514,7 @@ async function chamarNemotron({
                                                                
 
 async function chamarGroq({
-  prompt,
-  contextoRAG,
+  mensagensRAG,
 }) {
   if (!GROQ_API_KEY) {
     throw new Error(
@@ -539,10 +541,15 @@ async function chamarGroq({
 
           messages: [
             {
+              role: "system",
+              content:
+                mensagensRAG.system,
+            },
+            {
               role: "user",
 
               content:
-                contextoRAG,
+                mensagensRAG.user,
             },
           ],
 
@@ -770,8 +777,8 @@ export default async function handler(
       console.error("[AURA] Config/anexos indisponíveis:", erroDados?.message);
     }
 
-    const contextoRAG =
-      await construirContextoRAG({
+    const mensagensRAG =
+      construirMensagensRAG({
         pergunta: prompt,
 
         contexto,
@@ -792,9 +799,7 @@ export default async function handler(
     try {
       const resultado =
         await chamarNemotron({
-          prompt,
-
-          contextoRAG,
+          mensagensRAG,
         });
 
       await registrarMetrica(
@@ -833,9 +838,7 @@ export default async function handler(
       try {
         const resultado =
           await chamarGroq({
-            prompt,
-
-            contextoRAG,
+            mensagensRAG,
           });
 
         await registrarMetrica(
