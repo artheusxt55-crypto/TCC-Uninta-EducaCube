@@ -4,6 +4,7 @@ import { getFirestore, FieldValue } from "firebase-admin/firestore";
 import {
   autenticar,
   configurarCors,
+  exigirRateLimit,
   verificarOrigem,
   responderErro,
   ErroApi,
@@ -103,6 +104,7 @@ export default async function handler(req, res) {
     }
 
     const decodedToken = await autenticar(req);
+    await exigirRateLimit({ chave: `rl:acesso:${decodedToken.uid}`, limite: 20, janelaSegundos: 300 });
     const db = getFirestore();
 
     const uid = decodedToken.uid;

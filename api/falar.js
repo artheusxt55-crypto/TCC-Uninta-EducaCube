@@ -1,4 +1,11 @@
-import { autenticar, configurarCors, verificarOrigem, responderErro, ErroApi } from "./_lib/seguranca.js";
+import {
+  autenticar,
+  configurarCors,
+  exigirRateLimit,
+  verificarOrigem,
+  responderErro,
+  ErroApi,
+} from "./_lib/seguranca.js";
 
 const TEXTO_MAX = 2000;
 const TIMEOUT_MS = 20000;
@@ -26,7 +33,8 @@ export default async function handler(req, res) {
       throw new ErroApi(405, "METHOD_NOT_ALLOWED", "Método não permitido.");
     }
 
-    await autenticar(req);
+    const { uid } = await autenticar(req);
+    await exigirRateLimit({ chave: `rl:falar:${uid}`, limite: 30, janelaSegundos: 300 });
 
     const corpo = lerCorpo(req);
     const texto = typeof corpo.texto === "string" ? corpo.texto.trim().slice(0, TEXTO_MAX) : "";

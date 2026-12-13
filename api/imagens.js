@@ -1,4 +1,11 @@
-import { autenticar, configurarCors, verificarOrigem, responderErro, ErroApi } from "./_lib/seguranca.js";
+import {
+  autenticar,
+  configurarCors,
+  exigirRateLimit,
+  verificarOrigem,
+  responderErro,
+  ErroApi,
+} from "./_lib/seguranca.js";
 
 const PROMPT_MAX = 1000;
 
@@ -25,7 +32,8 @@ export default async function handler(req, res) {
       throw new ErroApi(405, "METHOD_NOT_ALLOWED", "Método não permitido.");
     }
 
-    await autenticar(req);
+    const { uid } = await autenticar(req);
+    await exigirRateLimit({ chave: `rl:imagens:${uid}`, limite: 15, janelaSegundos: 300 });
 
     const corpo = lerCorpo(req);
     const prompt = typeof corpo.prompt === "string" ? corpo.prompt.trim().slice(0, PROMPT_MAX) : "";

@@ -5,6 +5,11 @@ import {
   responderErro,
   ErroApi,
 } from "./_lib/seguranca.js";
+import {
+  executarPipelineRedis,
+  extrairIpCliente,
+  verificarRateLimit,
+} from "./_lib/ratelimit.js";
 import { construirMensagensRAG, ehTurnoDeCriacao } from "./_lib/rag/index.js";
 
                                                             
@@ -30,219 +35,48 @@ const GROQ_MODEL =
                 
                                                                
 
-const UPSTASH_URL = process.env.UPSTASH_REDIS_REST_URL;
-const UPSTASH_TOKEN = process.env.UPSTASH_REDIS_REST_TOKEN;
-
-                                                            
-             
-                                                               
-
-  
-                                 
-  
-                                        
-  
-           
-  
-                           
-                           
-                           
-  
-                                            
-   
-
 const USER_RATE_LIMIT = 20;
 const USER_RATE_WINDOW_SECONDS = 300;
-
-  
-                            
-  
-                                           
-  
-                                      
-   
 
 const IP_RATE_LIMIT = 300;
 const IP_RATE_WINDOW_SECONDS = 300;
 
-                                                            
-        
-                                                               
-
-async function redisCommand(command) {
-  if (!UPSTASH_URL || !UPSTASH_TOKEN) {
-    return null;
-  }
-
-  try {
-    const response = await fetch(UPSTASH_URL, {
-      method: "POST",
-
-      headers: {
-        Authorization: `Bearer ${UPSTASH_TOKEN}`,
-        "Content-Type": "application/json",
-      },
-
-      body: JSON.stringify(command),
-    });
-
-    if (!response.ok) {
-      return null;
-    }
-
-    return await response.json();
-  } catch (error) {
-    console.error(
-      "[AURA] Erro no Redis:",
-      error?.message
-    );
-
-    return null;
-  }
-}
-
-                                                            
-                         
-                                                               
-
 async function checkUserRateLimit(uid) {
-  if (!UPSTASH_URL || !UPSTASH_TOKEN) {
-    return {
-      allowed: true,
-      remaining: USER_RATE_LIMIT,
-    };
-  }
-
-  const key = `aura:ratelimit:user:${uid}`;
-
-  const result = await redisCommand([
-    ["INCR", key],
-  ]);
-
-  const count = Number(result?.result ?? 0);
-
-    
-                                          
-                  
-     
-
-  if (count === 1) {
-    await redisCommand([
-      ["EXPIRE", key, USER_RATE_WINDOW_SECONDS],
-    ]);
-  }
-
-  return {
-    allowed: count <= USER_RATE_LIMIT,
-
-    remaining: Math.max(
-      USER_RATE_LIMIT - count,
-      0
-    ),
-  };
+  return verificarRateLimit({
+    chave: `aura:ratelimit:user:${uid}`,
+    limite: USER_RATE_LIMIT,
+    janelaSegundos: USER_RATE_WINDOW_SECONDS,
+  });
 }
-
-                                                            
-                    
-                                                               
 
 async function checkIpRateLimit(ip) {
-  if (!UPSTASH_URL || !UPSTASH_TOKEN) {
-    return {
-      allowed: true,
-      remaining: IP_RATE_LIMIT,
-    };
-  }
-
-  const key = `aura:ratelimit:ip:${ip}`;
-
-  const result = await redisCommand([
-    ["INCR", key],
-  ]);
-
-  const count = Number(result?.result ?? 0);
-
-  if (count === 1) {
-    await redisCommand([
-      ["EXPIRE", key, IP_RATE_WINDOW_SECONDS],
-    ]);
-  }
-
-  return {
-    allowed: count <= IP_RATE_LIMIT,
-
-    remaining: Math.max(
-      IP_RATE_LIMIT - count,
-      0
-    ),
-  };
+  return verificarRateLimit({
+    chave: `aura:ratelimit:ip:${ip}`,
+    limite: IP_RATE_LIMIT,
+    janelaSegundos: IP_RATE_WINDOW_SECONDS,
+  });
 }
 
-                                                            
-           
-                                                               
-
 async function registrarMetrica(uid, dados = {}) {
-  if (!UPSTASH_URL || !UPSTASH_TOKEN) {
-    return;
-  }
-
   try {
     const key = `aura:metrics:${uid}`;
-
-      
-                            
-       
-
-    await redisCommand([
-      ["HINCRBY", key, "requests", 1],
-    ]);
-
-      
-             
-       
+    const comandos = [["HINCRBY", key, "requests", 1]];
 
     if (dados.provider === "nemotron") {
-      await redisCommand([
-        ["HINCRBY", key, "nemotron_requests", 1],
-      ]);
+      comandos.push(["HINCRBY", key, "nemotron_requests", 1]);
     }
-
-      
-           
-       
-
     if (dados.provider === "groq") {
-      await redisCommand([
-        ["HINCRBY", key, "groq_requests", 1],
-      ]);
+      comandos.push(["HINCRBY", key, "groq_requests", 1]);
     }
-
-      
-               
-       
-
     if (dados.fallback) {
-      await redisCommand([
-        ["HINCRBY", key, "fallbacks", 1],
-      ]);
+      comandos.push(["HINCRBY", key, "fallbacks", 1]);
     }
-
-      
-            
-       
-
     if (dados.error) {
-      await redisCommand([
-        ["HINCRBY", key, "errors", 1],
-      ]);
+      comandos.push(["HINCRBY", key, "errors", 1]);
     }
-  } catch (error) {
-      
-                                          
-                          
-       
 
+    await executarPipelineRedis(comandos);
+  } catch (error) {
     console.error(
       "[AURA] Erro ao registrar métrica:",
       error?.message
@@ -614,20 +448,7 @@ export default async function handler(
                              
                                                                
 
-    const forwardedFor =
-      req.headers[
-        "x-forwarded-for"
-      ];
-
-    const ip =
-      typeof forwardedFor ===
-      "string"
-        ? forwardedFor
-            .split(",")[0]
-            .trim()
-        : req.socket
-            ?.remoteAddress ||
-          "unknown";
+    const ip = extrairIpCliente(req);
 
                                                             
                                       

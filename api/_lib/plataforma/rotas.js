@@ -1,6 +1,6 @@
 import { randomInt } from "node:crypto";
 import { sql } from "../neon.js";
-import { ErroApi } from "../seguranca.js";
+import { ErroApi, exigirRateLimit } from "../seguranca.js";
 import { decifrar } from "../cripto.js";
 import { uuid, texto, numero, data, booleano, opcao, statusDaEntrega } from "./validacao.js";
 
@@ -283,6 +283,12 @@ const corrigirEntrega = async ({ uid, params, corpo }) => {
 /* =============== ALUNO =============== */
 
 const entrarNaTurma = async ({ uid, corpo }) => {
+  await exigirRateLimit({
+    chave: `rl:matricula:${uid}`,
+    limite: 10,
+    janelaSegundos: 300,
+    mensagem: "Muitas tentativas de matrícula. Aguarde alguns minutos.",
+  });
   const codigo = texto(corpo.codigo, "Código", { min: 4, max: 12, obrigatorio: true }).toUpperCase();
 
   const t = await sql`

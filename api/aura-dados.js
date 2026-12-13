@@ -1,6 +1,7 @@
 import {
   autenticar,
   configurarCors,
+  exigirRateLimit,
   verificarOrigem,
   responderErro,
   ErroApi,
@@ -79,9 +80,11 @@ export default async function handler(req, res) {
           return res.status(200).json({ sucesso: true, config: await salvarConfig(uid, corpo.config) });
 
         case "extrair_arquivo":
+          await exigirRateLimit({ chave: `rl:extrair:${uid}`, limite: 20, janelaSegundos: 300 });
           return res.status(200).json({ sucesso: true, ...(await extrairTextoArquivo(corpo.base64, corpo.nome)) });
 
         case "extrair_pdf":
+          await exigirRateLimit({ chave: `rl:extrair:${uid}`, limite: 20, janelaSegundos: 300 });
           return res.status(200).json({ sucesso: true, ...(await extrairTextoPdf(corpo.base64)) });
 
         default:

@@ -4,6 +4,7 @@ import { sql } from "./neon.js";
 import { avaliarPapel, normalizarPapel, papelPermitido } from "./papel.js";
 import { cifrar, decifrar, garantirCifrado, indiceCego } from "./cripto.js";
 import { configurarCors, origemAutorizada } from "./origem.js";
+import { verificarRateLimit, extrairIpCliente } from "./ratelimit.js";
 
 /* SEGURANÇA DO SERVIDOR
    Camada 1 (plataforma): o Neon é a fonte da verdade do papel.
@@ -34,7 +35,21 @@ export class ErroApi extends Error {
   }
 }
 
-export { configurarCors };
+export { configurarCors, verificarRateLimit, extrairIpCliente };
+
+export async function exigirRateLimit({
+  chave,
+  limite,
+  janelaSegundos,
+  codigo = "RATE_LIMIT",
+  mensagem = "Muitas solicitações. Tente novamente em alguns minutos.",
+}) {
+  const resultado = await verificarRateLimit({ chave, limite, janelaSegundos });
+  if (!resultado.allowed) {
+    throw new ErroApi(429, codigo, mensagem, { remaining: 0 });
+  }
+  return resultado;
+}
 
 export function verificarOrigem(req) {
   if (!origemAutorizada(req)) {

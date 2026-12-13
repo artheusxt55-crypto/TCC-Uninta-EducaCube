@@ -1,4 +1,11 @@
-import { autenticar, configurarCors, verificarOrigem, responderErro, ErroApi } from "./_lib/seguranca.js";
+import {
+  autenticar,
+  configurarCors,
+  exigirRateLimit,
+  verificarOrigem,
+  responderErro,
+  ErroApi,
+} from "./_lib/seguranca.js";
 
 const SYSTEM_CONTEXT = "Você é o Untbot da UNINTA Tianguá.";
 const PROMPT_MAX = 12000;
@@ -50,7 +57,8 @@ export default async function handler(req, res) {
       throw new ErroApi(405, "METHOD_NOT_ALLOWED", "Método não permitido.");
     }
 
-    await autenticar(req);
+    const { uid } = await autenticar(req);
+    await exigirRateLimit({ chave: `rl:analisar:${uid}`, limite: 30, janelaSegundos: 300 });
 
     const corpo = lerCorpo(req);
     const prompt = typeof corpo.prompt === "string" ? corpo.prompt.trim().slice(0, PROMPT_MAX) : "";

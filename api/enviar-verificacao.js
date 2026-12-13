@@ -3,6 +3,7 @@ import {
   autenticar,
   configurarCors,
   definirPapelPendente,
+  exigirRateLimit,
   verificarOrigem,
   responderErro,
   ErroApi,
@@ -25,6 +26,7 @@ export default async function handler(req, res) {
     }
 
     const decodedToken = await autenticar(req, { exigirEmailVerificado: false });
+    await exigirRateLimit({ chave: `rl:verificacao:${decodedToken.uid}`, limite: 5, janelaSegundos: 300 });
     const email = decodedToken.email;
 
     if (!email) {
