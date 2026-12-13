@@ -6,27 +6,51 @@ const ORIGENS = (process.env.ALLOWED_ORIGINS || "")
   .map((o) => o.trim().replace(/\/$/, ""))
   .filter(Boolean);
 
+const HOST_VALIDO = /^[a-z0-9.-]+(?::\d{1,5})?$/i;
+
+function hostSeguro(req) {
+  // Prefere Host (definido pela borda TLS/proxy) antes de X-Forwarded-Host para evitar spoofing.
+  const bruto = req.headers?.host || req.headers?.["x-forwarded-host"];
+  if (typeof bruto !== "string") return "";
+  const limpo = bruto.trim().toLowerCase();
+  return HOST_VALIDO.test(limpo) ? limpo : "";
+}
+
+function normalizarOrigem(valor) {
+  if (typeof valor !== "string") return "";
+  const texto = valor.trim().replace(/\/$/, "");
+  if (!texto) return "";
+  try {
+    const u = new URL(texto);
+    if (u.protocol !== "https:" && u.protocol !== "http:") return "";
+    return u.origin === texto ? u.origin : "";
+  } catch {
+    return "";
+  }
+}
+
 export function origemAutorizada(req) {
-  const origem = req.headers.origin;
+  const origem = req.headers?.origin;
   if (!origem) return true;
 
-  const limpa = String(origem).replace(/\/$/, "");
+  const limpa = normalizarOrigem(origem);
+  if (!limpa) return false;
   if (ORIGENS.includes(limpa)) return true;
 
-  const host = req.headers["x-forwarded-host"] || req.headers.host;
+  const host = hostSeguro(req);
   if (!host) return false;
 
   if (limpa === `https://${host}`) return true;
-  return /^localhost(:\d+)?$/.test(host) && limpa === `http://${host}`;
+  return /^localhost(:\d{1,5})?$/.test(host) && limpa === `http://${host}`;
 }
 
 /** Nunca usa "*": só ecoa a origem se ela for autorizada. */
 export function configurarCors(req, res) {
-  const origem = req.headers.origin ? String(req.headers.origin).replace(/\/$/, "") : "";
+  const limpa = normalizarOrigem(req.headers?.origin);
 
-  if (origem && origemAutorizada(req)) {
-    res.setHeader("Access-Control-Allow-Origin", origem);
-    res.setHeader("Vary", "Origin");
+  res.setHeader("Vary", "Origin");
+  if (limpa && origemAutorizada(req)) {
+    res.setHeader("Access-Control-Allow-Origin", limpa);
   }
 
   res.setHeader("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE, OPTIONS");

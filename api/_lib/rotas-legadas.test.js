@@ -125,3 +125,41 @@ test("registrar-acesso: descarta IP sintaticamente inválido sem consultar ipwho
     globalThis.fetch = fetchOrig;
   }
 });
+
+test("registrar-acesso: prioriza cf-connecting-ip valido e ignora cf-connecting-ip spoofado", async () => {
+  const fetchOrig = globalThis.fetch;
+  let urlGeo = "";
+  globalThis.fetch = async (url) => {
+    urlGeo = String(url);
+    return {
+      ok: true,
+      json: async () => ({ success: true, country: "Brasil", region: "CE", city: "Tianguá" }),
+    };
+  };
+  try {
+    firestoreWrites.length = 0;
+    const r = await chamar(H.acesso, {
+      token: "ok",
+      headers: {
+        "cf-connecting-ip": "198.51.100.88",
+        "x-real-ip": "203.0.113.5",
+        "x-forwarded-for": "203.0.113.9",
+      },
+    });
+    assert.equal(r.status, 200);
+    assert.equal(r.json.ip, "198.51.100.88");
+    assert.equal(urlGeo, "https://ipwho.is/198.51.100.88");
+
+    const rSpoof = await chamar(H.acesso, {
+      token: "ok",
+      headers: {
+        "cf-connecting-ip": "999.999.999.999/../../evil",
+        "x-real-ip": "203.0.113.5",
+      },
+    });
+    assert.equal(rSpoof.status, 200);
+    assert.equal(rSpoof.json.ip, "203.0.113.5");
+  } finally {
+    globalThis.fetch = fetchOrig;
+  }
+});

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { verificarRateLimit } from "./ratelimit.js";
+import { extrairIpCliente, verificarRateLimit } from "./ratelimit.js";
 
 test("verificarRateLimit falha aberto sem env do Upstash", async () => {
   const prevUrl = process.env.UPSTASH_REDIS_REST_URL;
@@ -54,4 +54,49 @@ test("verificarRateLimit envia pipeline atômico INCR + EXPIRE NX e bloqueia aci
     if (prevTok !== undefined) process.env.UPSTASH_REDIS_REST_TOKEN = prevTok;
     else delete process.env.UPSTASH_REDIS_REST_TOKEN;
   }
+});
+
+test("extrairIpCliente prioriza cf-connecting-ip valido e ignora spoof/invalido", () => {
+  assert.equal(
+    extrairIpCliente({
+      headers: {
+        "cf-connecting-ip": "198.51.100.42",
+        "x-real-ip": "10.0.0.1",
+        "x-vercel-forwarded-for": "10.0.0.2",
+        "x-forwarded-for": "10.0.0.3, 10.0.0.4",
+      },
+    }),
+    "198.51.100.42",
+  );
+
+  assert.equal(
+    extrairIpCliente({
+      headers: {
+        "cf-connecting-ip": "2001:db8::1",
+        "x-forwarded-for": "10.0.0.3",
+      },
+    }),
+    "2001:db8::1",
+  );
+
+  // cf-connecting-ip invalido cai para o proximo cabecalho valido
+  assert.equal(
+    extrairIpCliente({
+      headers: {
+        "cf-connecting-ip": "127.0.0.1/../../admin",
+        "x-real-ip": "198.51.100.77",
+      },
+    }),
+    "198.51.100.77",
+  );
+
+  assert.equal(
+    extrairIpCliente({
+      headers: {
+        "cf-connecting-ip": "invalido",
+        "x-forwarded-for": "spoof<script>",
+      },
+    }),
+    "unknown",
+  );
 });

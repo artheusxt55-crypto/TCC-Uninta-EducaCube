@@ -1,21 +1,37 @@
+import { isIP } from "node:net";
+
 const REDIS_TIMEOUT_MS = 2500;
 
+function limparIpValido(valor) {
+  if (typeof valor !== "string") return null;
+  let ip = valor.trim();
+  if (!ip) return null;
+  if (ip.startsWith("::ffff:")) {
+    ip = ip.slice(7);
+  }
+  return isIP(ip) ? ip : null;
+}
+
 export function extrairIpCliente(req) {
-  const realIp = req.headers?.["x-real-ip"];
-  if (typeof realIp === "string" && realIp.trim()) {
-    return realIp.trim();
+  const headers = req?.headers || {};
+  const candidatos = [
+    headers["cf-connecting-ip"],
+    headers["x-real-ip"],
+    typeof headers["x-vercel-forwarded-for"] === "string"
+      ? headers["x-vercel-forwarded-for"].split(",")[0]
+      : null,
+    typeof headers["x-forwarded-for"] === "string"
+      ? headers["x-forwarded-for"].split(",")[0]
+      : null,
+    req?.socket?.remoteAddress,
+  ];
+
+  for (const candidato of candidatos) {
+    const valido = limparIpValido(candidato);
+    if (valido) return valido;
   }
-  const vercelForwarded = req.headers?.["x-vercel-forwarded-for"];
-  if (typeof vercelForwarded === "string" && vercelForwarded.trim()) {
-    const primeiro = vercelForwarded.split(",")[0].trim();
-    if (primeiro) return primeiro;
-  }
-  const forwarded = req.headers?.["x-forwarded-for"];
-  if (typeof forwarded === "string" && forwarded.trim()) {
-    const primeiro = forwarded.split(",")[0].trim();
-    if (primeiro) return primeiro;
-  }
-  return req.socket?.remoteAddress || "unknown";
+
+  return "unknown";
 }
 
 export async function executarPipelineRedis(comandos) {

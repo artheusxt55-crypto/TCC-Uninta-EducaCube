@@ -25,7 +25,7 @@ function lerBody(req) {
       return {};
     }
   }
-  return typeof b === "object" ? b : {};
+  return b && typeof b === "object" && !Array.isArray(b) ? b : {};
 }
 
 export default async function handler(req, res) {

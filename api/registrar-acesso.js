@@ -5,6 +5,7 @@ import {
   autenticar,
   configurarCors,
   exigirRateLimit,
+  extrairIpCliente,
   verificarOrigem,
   responderErro,
   ErroApi,
@@ -12,29 +13,8 @@ import {
 
 const GEO_TIMEOUT_MS = 3000;
 
-function pegarIP(req) {
-  const realIp = req.headers["x-real-ip"];
-  if (typeof realIp === "string" && realIp.trim()) {
-    return realIp.trim();
-  }
-
-  const vercelForwarded = req.headers["x-vercel-forwarded-for"];
-  if (typeof vercelForwarded === "string" && vercelForwarded.trim()) {
-    const ip = vercelForwarded.split(",")[0].trim();
-    if (ip) return ip;
-  }
-
-  const forwarded = req.headers["x-forwarded-for"];
-  if (typeof forwarded === "string" && forwarded.trim()) {
-    const ip = forwarded.split(",")[0].trim();
-    if (ip) return ip;
-  }
-
-  return req.socket?.remoteAddress || null;
-}
-
 function normalizarIP(ip) {
-  if (!ip) return null;
+  if (!ip || ip === "unknown") return null;
 
   let resultado = String(ip).trim();
 
@@ -122,7 +102,7 @@ export default async function handler(req, res) {
       decodedToken.picture || "";
 
     const ip =
-      normalizarIP(pegarIP(req));
+      normalizarIP(extrairIpCliente(req));
 
     const geo =
       await localizarIP(ip);
