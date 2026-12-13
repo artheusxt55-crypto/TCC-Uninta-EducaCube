@@ -165,26 +165,26 @@
         scroll-margin-block-start: 84px;
     }
 
-    /* Botões modernos Linear / Vercel style */
+    /* Botões de produto — alto contraste tipográfico, sem gradiente/glow roxo de IA */
     .ec-btn {
         display: inline-flex;
         align-items: center;
         justify-content: center;
         gap: 0.5rem;
-        min-height: 46px;
-        padding: 0 1.25rem;
+        min-height: 44px;
+        padding: 0 1.35rem;
         font-family: var(--font-body);
-        font-size: 0.9375rem;
+        font-size: 0.875rem;
         font-weight: 500;
-        letter-spacing: -0.005em;
-        border-radius: 10px;
+        letter-spacing: -0.01em;
+        border-radius: 999px;
         text-decoration: none;
         white-space: nowrap;
         transition:
             background-color var(--dur-fast) var(--ease-out),
             border-color var(--dur-fast) var(--ease-out),
             color var(--dur-fast) var(--ease-out),
-            opacity var(--dur-fast) var(--ease-out),
+            box-shadow var(--dur-fast) var(--ease-out),
             transform var(--dur-press) var(--ease-out);
     }
 
@@ -193,28 +193,30 @@
     }
 
     .ec-btn--primary {
-        background: linear-gradient(180deg, #8B5CF6 0%, #6D28D9 100%);
-        color: var(--color-white);
-        border: 1px solid rgba(255, 255, 255, 0.16);
-        box-shadow:
-            inset 0 1px 0 rgba(255, 255, 255, 0.24),
-            0 10px 24px -10px rgba(109, 40, 217, 0.55);
+        background: #F4F2F8;
+        color: #0B0A10;
+        border: 1px solid rgba(255, 255, 255, 0.92);
+        font-weight: 600;
+        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
     }
 
     .ec-btn--secondary {
-        background: rgba(255, 255, 255, 0.05);
-        color: var(--edu-text);
-        border: 1px solid rgba(255, 255, 255, 0.12);
-        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+        background: rgba(255, 255, 255, 0.03);
+        color: #ECE8F5;
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        backdrop-filter: blur(8px);
+        -webkit-backdrop-filter: blur(8px);
     }
 
     .ec-btn--primary:focus-visible {
         border-color: var(--color-lavender);
+        outline: 2px solid var(--color-lavender);
+        outline-offset: 2px;
     }
 
     .ec-btn--secondary:focus-visible {
         border-color: var(--color-lavender);
-        background: rgba(255, 255, 255, 0.09);
+        background: rgba(255, 255, 255, 0.08);
     }
 
     .ec-arrow {
@@ -224,17 +226,19 @@
 
     @media (hover: hover) and (pointer: fine) {
         .ec-btn--primary:hover {
-            background: linear-gradient(180deg, #956DF7 0%, #7C3AED 100%);
-            border-color: rgba(255, 255, 255, 0.24);
+            background: #FFFFFF;
+            border-color: #FFFFFF;
+            box-shadow: 0 6px 18px -6px rgba(0, 0, 0, 0.7);
         }
 
         .ec-btn--primary:hover .ec-arrow {
-            transform: translateX(4px);
+            transform: translateX(3px);
         }
 
         .ec-btn--secondary:hover {
-            background: rgba(255, 255, 255, 0.09);
-            border-color: rgba(255, 255, 255, 0.22);
+            background: rgba(255, 255, 255, 0.08);
+            border-color: rgba(255, 255, 255, 0.28);
+            color: #FFFFFF;
         }
     }
 }
@@ -347,19 +351,20 @@
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        min-height: 44px;
-        padding: 0 1rem;
-        border-radius: 10px;
-        font-size: 0.875rem;
-        font-weight: 500;
-        color: var(--color-white);
-        background: var(--color-purple-strong);
-        border: 1px solid rgba(255, 255, 255, 0.14);
-        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22);
+        min-height: 36px;
+        padding: 0 1.05rem;
+        border-radius: 999px;
+        font-size: 0.8125rem;
+        font-weight: 600;
+        letter-spacing: -0.01em;
+        color: #0B0A10;
+        background: #F4F2F8;
+        border: 1px solid rgba(255, 255, 255, 0.92);
         text-decoration: none;
         white-space: nowrap;
         transition:
             background-color var(--dur-fast) var(--ease-out),
+            border-color var(--dur-fast) var(--ease-out),
             transform var(--dur-press) var(--ease-out);
     }
 
@@ -439,7 +444,8 @@
         }
 
         .ec-header__cta:hover {
-            background: var(--color-purple);
+            background: #FFFFFF;
+            border-color: #FFFFFF;
         }
 
         .ec-menu-toggle:hover {
@@ -1036,15 +1042,16 @@
         min-height: 46px;
         margin-block-start: var(--space-2);
         padding: 0.75rem 1.25rem;
-        border-radius: 10px;
-        background: linear-gradient(180deg, #8B5CF6 0%, #6D28D9 100%);
-        color: var(--color-white);
-        border: 1px solid rgba(255, 255, 255, 0.16);
-        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22);
-        font-size: 0.9375rem;
-        font-weight: 500;
+        border-radius: 999px;
+        background: #F4F2F8;
+        color: #0B0A10;
+        border: 1px solid rgba(255, 255, 255, 0.92);
+        font-size: 0.875rem;
+        font-weight: 600;
+        letter-spacing: -0.01em;
         transition:
-            background var(--dur-fast) var(--ease-out),
+            background-color var(--dur-fast) var(--ease-out),
+            border-color var(--dur-fast) var(--ease-out),
             transform var(--dur-press) var(--ease-out);
     }
 
@@ -1101,7 +1108,8 @@
         }
 
         .btn-ink:hover {
-            background: linear-gradient(180deg, #956DF7 0%, #7C3AED 100%);
+            background: #FFFFFF;
+            border-color: #FFFFFF;
         }
 
         .tool-aura-link:hover {
@@ -1177,8 +1185,8 @@
 
     .cookie-btn {
         min-height: 44px;
-        padding: 0.5rem 0.625rem;
-        border-radius: 8px;
+        padding: 0.5rem 0.75rem;
+        border-radius: 999px;
         font-size: 0.8125rem;
         font-weight: 500;
         border: 1px solid rgba(255, 255, 255, 0.12);
@@ -1198,19 +1206,21 @@
     }
 
     .cookie-btn-accept {
-        background: var(--color-purple-strong);
-        border-color: rgba(255, 255, 255, 0.14);
-        color: var(--color-white);
+        background: #F4F2F8;
+        border-color: rgba(255, 255, 255, 0.92);
+        color: #0B0A10;
+        font-weight: 600;
     }
 
     @media (hover: hover) and (pointer: fine) {
         .cookie-btn:hover {
-            border-color: rgba(204, 185, 248, 0.32);
+            border-color: rgba(255, 255, 255, 0.28);
             color: var(--color-white);
         }
 
         .cookie-btn-accept:hover {
-            background: var(--color-purple);
+            background: #FFFFFF;
+            color: #0B0A10;
         }
 
         .cookie-link:hover {
