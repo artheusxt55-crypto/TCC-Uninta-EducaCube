@@ -1,19 +1,21 @@
-/* Página de Login — usa tokens unificados de tokens.css (Fraunces + IBM Plex Sans) */
+/* Página de Login — Identidade original (#0A090D + #170033) elevada ao padrão Kinetic Luxe */
 
 .login-page {
-  --login-bg: var(--edu-bg, #060210);
-  --login-surface: var(--edu-bg-raised, #0c0320);
-  --login-panel: var(--edu-bg-panel, #150638);
+  --login-bg: #0a090d;
+  --login-surface: #121017;
+  --login-surface-focus: #171420;
+  --login-panel: #170033;
   --login-accent: #7c3aed;
   --login-accent-hover: #6d28d9;
-  --login-lavender: var(--edu-purple-400, #ccb9f8);
+  --login-lavender: #ccb9f8;
 
-  --login-white: var(--edu-text, #f2f0f4);
-  --login-gray: var(--edu-text-muted, #c4bfd2);
-  --login-gray-muted: var(--edu-text-faint, #9891a8);
+  --login-white: #f7f5f1;
+  --login-gray: #c8c3d4;
+  --login-gray-muted: #a49db6;
 
-  --login-border: var(--edu-line, rgba(139, 92, 246, 0.16));
-  --login-border-strong: var(--edu-line-strong, rgba(139, 92, 246, 0.36));
+  --login-border: rgba(247, 245, 241, 0.1);
+  --login-border-strong: rgba(247, 245, 241, 0.18);
+  --login-ease-expo: cubic-bezier(0.16, 1, 0.3, 1);
 
   width: 100%;
   min-height: 100vh;
@@ -100,7 +102,7 @@
   flex-shrink: 0;
 
   border-radius: 0.625rem;
-  border: 1px solid var(--login-border-strong);
+  border: 1px solid rgba(204, 185, 248, 0.28);
 
   background: var(--login-panel);
   color: var(--login-lavender);
@@ -114,10 +116,11 @@
 .login-page .login-logo-text {
   color: var(--login-white);
   font-family: var(--font-display, "Fraunces", Georgia, serif);
+  font-optical-sizing: auto;
   font-size: 1.375rem;
   line-height: 1;
-  font-weight: 600;
-  letter-spacing: -0.02em;
+  font-weight: 400;
+  letter-spacing: -0.025em;
 }
 
 .login-page .login-logo-text span {
@@ -133,14 +136,15 @@
 
 .login-page .login-eyebrow {
   display: block;
-  margin: 0 0 0.5rem;
+  margin: 0 0 0.625rem;
 
   color: var(--login-lavender);
-  font-family: var(--font-label, "IBM Plex Sans Condensed", sans-serif);
+  font-family: var(--font-body, "IBM Plex Sans", sans-serif);
   font-size: 0.75rem;
   line-height: 1.2;
-  font-weight: 600;
-  letter-spacing: 0.12em;
+  font-weight: 500;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
 }
 
 .login-page .login-title {
@@ -148,9 +152,10 @@
 
   color: var(--login-white);
   font-family: var(--font-display, "Fraunces", Georgia, serif);
-  font-size: clamp(1.75rem, 1.45rem + 1vw, 2.25rem);
-  line-height: 1.12;
-  font-weight: 500;
+  font-optical-sizing: auto;
+  font-size: clamp(1.875rem, 1.45rem + 1.2vw, 2.375rem);
+  line-height: 1.02;
+  font-weight: 300;
   letter-spacing: -0.025em;
   text-wrap: balance;
 }
@@ -196,33 +201,32 @@
   appearance: none;
   min-height: 3.5rem;
   border: 1px solid var(--login-border);
-  border-radius: 0.75rem;
+  border-radius: 0.6875rem;
   background: var(--login-surface);
   color: inherit;
   padding: 0.75rem 0.875rem;
   text-align: left;
   cursor: pointer;
   transition:
-    border-color var(--dur-fast, 160ms) var(--ease-out),
-    background var(--dur-fast, 160ms) var(--ease-out),
-    transform var(--dur-press, 140ms) var(--ease-out);
+    border-color 220ms var(--login-ease-expo),
+    background-color 220ms var(--login-ease-expo),
+    transform 160ms var(--login-ease-expo);
 }
 
 .login-role-option:active:not(:disabled) {
-  transform: scale(0.97);
+  transform: scale(0.98);
 }
 
 @media (hover: hover) and (pointer: fine) {
   .login-role-option:hover:not(:disabled) {
-    border-color: var(--login-border-strong);
-    background: color-mix(in srgb, var(--color-purple, #8b5cf6) 10%, var(--login-surface));
+    border-color: rgba(204, 185, 248, 0.35);
+    background: var(--login-surface-focus);
   }
 }
 
 .login-role-option.is-active {
-  border-color: var(--color-purple, #8b5cf6);
-  background: color-mix(in srgb, var(--color-purple, #8b5cf6) 16%, var(--login-surface));
-  box-shadow: inset 0 0 0 1px rgba(139, 92, 246, 0.2);
+  border-color: var(--login-lavender);
+  background: rgba(124, 58, 237, 0.14);
 }
 
 .login-role-option:disabled {
@@ -314,19 +318,20 @@
   padding: 0 0.8125rem;
 
   background: var(--login-surface);
-  border: 1px solid var(--login-border-strong);
+  border: 1px solid var(--login-border);
   border-radius: 0.6875rem;
 
   color: var(--login-gray-muted);
 
   transition:
-    border-color var(--dur-fast, 160ms) var(--ease-out),
-    background var(--dur-fast, 160ms) var(--ease-out);
+    border-color 220ms var(--login-ease-expo),
+    background-color 220ms var(--login-ease-expo),
+    color 220ms var(--login-ease-expo);
 }
 
 .login-page .login-input-wrapper:focus-within {
   border-color: var(--login-lavender);
-  background: color-mix(in srgb, var(--login-panel) 45%, var(--login-bg));
+  background: var(--login-surface-focus);
   color: var(--login-lavender);
 }
 
@@ -373,13 +378,13 @@
   cursor: pointer;
 
   transition:
-    color var(--dur-fast, 160ms) var(--ease-out),
-    background var(--dur-fast, 160ms) var(--ease-out),
-    transform var(--dur-press, 140ms) var(--ease-out);
+    color 220ms var(--login-ease-expo),
+    background-color 220ms var(--login-ease-expo),
+    transform 160ms var(--login-ease-expo);
 }
 
 .login-page .login-password-toggle:active:not(:disabled) {
-  transform: scale(0.95);
+  transform: scale(0.98);
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -443,12 +448,12 @@
   font-weight: 500;
   cursor: pointer;
 
-  transition: color var(--dur-fast, 160ms) var(--ease-out);
+  transition: color 220ms var(--login-ease-expo);
 }
 
 @media (hover: hover) and (pointer: fine) {
   .login-page .login-forgot:hover {
-    color: var(--color-white, #f7f5fa);
+    color: var(--login-white);
     text-decoration: underline;
   }
 }
@@ -467,11 +472,11 @@
   margin: 0.25rem 0 0;
   padding: 0.625rem 1rem;
 
-  border: 1px solid rgba(167, 139, 250, 0.35);
+  border: 1px solid rgba(204, 185, 248, 0.28);
   border-radius: 0.6875rem;
 
   background: var(--login-accent);
-  color: #ffffff;
+  color: var(--login-white);
 
   font-family: var(--font-body, "IBM Plex Sans", sans-serif);
   font-size: 0.9375rem;
@@ -481,12 +486,13 @@
   cursor: pointer;
 
   transition:
-    background var(--dur-fast, 160ms) var(--ease-out),
-    transform var(--dur-press, 140ms) var(--ease-out);
+    background-color 220ms var(--login-ease-expo),
+    border-color 220ms var(--login-ease-expo),
+    transform 160ms var(--login-ease-expo);
 }
 
 .login-page .login-primary-button:active:not(:disabled) {
-  transform: scale(0.97);
+  transform: scale(0.98);
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -548,19 +554,19 @@
   cursor: pointer;
 
   transition:
-    border-color var(--dur-fast, 160ms) var(--ease-out),
-    background var(--dur-fast, 160ms) var(--ease-out),
-    transform var(--dur-press, 140ms) var(--ease-out);
+    border-color 220ms var(--login-ease-expo),
+    background-color 220ms var(--login-ease-expo),
+    transform 160ms var(--login-ease-expo);
 }
 
 .login-page .login-google-button:active:not(:disabled) {
-  transform: scale(0.97);
+  transform: scale(0.98);
 }
 
 @media (hover: hover) and (pointer: fine) {
   .login-page .login-google-button:hover:not(:disabled) {
     border-color: var(--login-lavender);
-    background: color-mix(in srgb, var(--login-panel) 55%, var(--login-bg));
+    background: var(--login-surface-focus);
   }
 }
 
@@ -607,12 +613,12 @@
   font-weight: 600;
   cursor: pointer;
 
-  transition: color var(--dur-fast, 160ms) var(--ease-out);
+  transition: color 220ms var(--login-ease-expo);
 }
 
 @media (hover: hover) and (pointer: fine) {
   .login-page .login-switch button:hover {
-    color: var(--color-white, #f7f5fa);
+    color: var(--login-white);
     text-decoration: underline;
   }
 }
@@ -626,7 +632,7 @@
   text-align: center;
 }
 
-/* ---------- coluna direita (apresentação) ---------- */
+/* ---------- coluna direita (painel roxo #170033 + profundidade editorial Kinetic Luxe) ---------- */
 
 .login-page .login-right {
   position: relative;
@@ -636,9 +642,33 @@
   overflow: hidden;
 
   background:
-    radial-gradient(circle at 80% 18%, rgba(139, 92, 246, 0.22), transparent 52%),
+    radial-gradient(ellipse at 28% 18%, rgba(204, 185, 248, 0.08) 0%, transparent 60%),
     var(--login-panel);
-  border-left: 1px solid var(--login-border);
+  border-left: 1px solid rgba(247, 245, 241, 0.08);
+}
+
+.login-page .login-right::before {
+  content: "";
+  position: absolute;
+  width: 31.25rem;
+  height: 31.25rem;
+  top: -13.75rem;
+  right: -11.25rem;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.035);
+  pointer-events: none;
+}
+
+.login-page .login-right::after {
+  content: "";
+  position: absolute;
+  width: 23.75rem;
+  height: 23.75rem;
+  bottom: -13.125rem;
+  left: -10rem;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.025);
+  pointer-events: none;
 }
 
 .login-page .login-right-content {
@@ -651,7 +681,23 @@
 
   display: flex;
   flex-direction: column;
-  padding: clamp(2rem, 4vw, 3.5rem);
+  padding: clamp(2.5rem, 4.5vw, 4rem);
+}
+
+.login-page .login-right-content::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  opacity: 0.03;
+  mix-blend-mode: overlay;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.login-page .login-right-content > * {
+  position: relative;
+  z-index: 1;
 }
 
 .login-page .login-right-brand {
@@ -661,9 +707,11 @@
 
   color: var(--login-white);
   font-family: var(--font-display, "Fraunces", Georgia, serif);
+  font-optical-sizing: auto;
   font-size: 1.25rem;
   line-height: 1;
-  font-weight: 600;
+  font-weight: 400;
+  letter-spacing: -0.02em;
 }
 
 .login-page .login-right-brand-text span {
@@ -679,14 +727,14 @@
   flex-shrink: 0;
 
   border-radius: 0.5625rem;
-  border: 1px solid var(--login-border-strong);
+  border: 1px solid rgba(204, 185, 248, 0.25);
   background: var(--login-bg);
   color: var(--login-lavender);
+}
 
-  font-family: var(--font-display, "Fraunces", Georgia, serif);
-  font-size: 1rem;
-  line-height: 1;
-  font-weight: 600;
+.login-page .login-right-mark svg {
+  width: 1.125rem;
+  height: 1.125rem;
 }
 
 .login-page .login-right-main {
@@ -697,32 +745,34 @@
 
 .login-page .login-right-kicker {
   display: block;
-  margin: 0 0 0.875rem;
+  margin: 0 0 1rem;
 
   color: var(--login-lavender);
-  font-family: var(--font-label, "IBM Plex Sans Condensed", sans-serif);
+  font-family: var(--font-body, "IBM Plex Sans", sans-serif);
   font-size: 0.75rem;
   line-height: 1.2;
-  font-weight: 600;
-  letter-spacing: 0.13em;
+  font-weight: 500;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
 }
 
 .login-page .login-right-main h2 {
-  max-width: 18ch;
+  max-width: 16ch;
   margin: 0;
 
   color: var(--login-white);
   font-family: var(--font-display, "Fraunces", Georgia, serif);
-  font-size: clamp(2rem, 1.5rem + 1.8vw, 3rem);
-  line-height: 1.08;
-  font-weight: 400;
+  font-optical-sizing: auto;
+  font-size: clamp(2.125rem, 1.55rem + 2vw, 3.25rem);
+  line-height: 1.02;
+  font-weight: 300;
   letter-spacing: -0.025em;
   text-wrap: balance;
 }
 
 .login-page .login-right-main > p {
   max-width: 44ch;
-  margin: 1.375rem 0 0;
+  margin: 1.5rem 0 0;
 
   color: var(--login-gray);
   font-size: 1.0625rem;
@@ -733,16 +783,15 @@
   display: flex;
   align-items: flex-start;
   gap: 0.875rem;
-  max-width: 27rem;
-  margin: 1.75rem 0 0;
+  max-width: 28rem;
+  margin: 2rem 0 0;
 }
 
 .login-page .login-detail-line {
-  width: 3px;
-  min-width: 3px;
+  width: 1px;
+  min-width: 1px;
   height: 2.375rem;
   margin-top: 0.2rem;
-  border-radius: 999px;
   background: var(--login-lavender);
 }
 
@@ -767,13 +816,13 @@
   font-family: var(--font-mono, monospace);
   font-size: 0.75rem;
   line-height: 1;
-  font-weight: 600;
-  letter-spacing: 0.08em;
+  font-weight: 500;
+  letter-spacing: 0.1em;
 }
 
 .login-page .login-right-footer span {
   padding-left: 0.625rem;
-  border-left: 1px solid var(--login-border-strong);
+  border-left: 1px solid rgba(247, 245, 241, 0.16);
 }
 
 /* ---------- responsividade ---------- */
@@ -820,7 +869,10 @@
   .login-page .login-password-toggle,
   .login-page .login-primary-button,
   .login-page .login-google-button,
-  .login-role-option {
+  .login-role-option,
+  .login-page .login-forgot,
+  .login-page .login-switch button {
+    transition: none;
     transform: none !important;
   }
 }

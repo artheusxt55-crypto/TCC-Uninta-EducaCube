@@ -854,7 +854,7 @@ export default function LoginPage() {
           </div>
         </section>
 
-        <section className="login-right">
+        <section className="login-right" aria-label="Apresentação do EducaCube">
           <div className="login-right-content">
 
             <div className="login-right-brand">
@@ -886,7 +886,7 @@ export default function LoginPage() {
               </p>
 
               <div className="login-right-detail">
-                <div className="login-detail-line" />
+                <div className="login-detail-line" aria-hidden="true" />
 
                 <p>
                   {tipoUsuario === "professor"
