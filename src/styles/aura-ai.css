@@ -23,9 +23,9 @@
   --purple-soft: var(--aura-glow-soft);
 
   --aura-text: #f1edf8;
-  --aura-text-soft: #b3aec0;
-  --aura-text-muted: #726c80;
-  --aura-text-faint: #4a4453;
+  --aura-text-soft: #c4bfd2;
+  --aura-text-muted: #9d97ac;
+  --aura-text-faint: #827c90;
 
   --aura-border: rgba(255, 255, 255, 0.055);
   --aura-border-soft: rgba(255, 255, 255, 0.035);
@@ -732,6 +732,20 @@
     0 0 8px rgba(133, 61, 219, 0.65);
 }
 
+.aura-history-item-trigger {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
 .aura-history-item-title {
   flex: 1;
 
@@ -767,8 +781,23 @@
 }
 
 .aura-history-item:hover .aura-history-item-actions,
+.aura-history-item:focus-within .aura-history-item-actions,
 .aura-history-item.active .aura-history-item-actions {
   opacity: 1;
+}
+
+.aura-history-confirm {
+  color: #fca5a5;
+}
+
+.aura-history-confirm:hover {
+  background: rgba(239, 68, 68, 0.16);
+  color: #fecaca;
+}
+
+.aura-sidebar-user-link {
+  text-decoration: none;
+  color: inherit;
 }
 
 .aura-history-action {
@@ -2447,8 +2476,17 @@
 }
 
 .aura-history-item:hover .aura-history-item-actions,
+.aura-history-item:focus-within .aura-history-item-actions,
 .aura-history-item.active .aura-history-item-actions {
   transform: translateX(0);
+}
+
+@media (hover: none) {
+  .aura-history-item-actions {
+    opacity: 1;
+    pointer-events: auto;
+    transform: translateX(0);
+  }
 }
 
 
@@ -3594,19 +3632,13 @@
   }
 
   .aura-history-item-actions {
-    opacity: 0;
-
-    pointer-events: none;
-  }
-
-  .aura-history-item.active .aura-history-item-actions {
     opacity: 1;
 
     pointer-events: auto;
   }
 
   .aura-history-item-title {
-    padding-right: 60px;
+    padding-right: 68px;
   }
 
   .aura-tooltip {

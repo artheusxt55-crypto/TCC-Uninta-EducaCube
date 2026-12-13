@@ -15,6 +15,8 @@ import {
   useReducedMotion,
 } from "motion/react";
 
+import { Link } from "react-router-dom";
+
 import {
   Box,
   MessageCircle,
@@ -27,7 +29,8 @@ import {
   Send,
   Square,
   Mic,
-  Crown,
+  ArrowLeft,
+  Check,
   User,
   WifiOff,
   Search,
@@ -95,6 +98,7 @@ import {
   limparConversasLocaisAura,
   salvarConversasAura,
 } from "../lib/aura-storage";
+import { buscarPapel, rotaDoPapel, type Papel } from "../lib/plataforma";
 
 import "../styles/aura-ai.css";
 
@@ -755,6 +759,19 @@ export default function AuraEducacube() {
     () => auth.currentUser?.uid ?? null
   );
 
+  const [usuarioNome, setUsuarioNome] = useState<string>(
+    () => auth.currentUser?.displayName || auth.currentUser?.email?.split("@")[0] || ""
+  );
+
+  const [usuarioEmail, setUsuarioEmail] = useState<string>(
+    () => auth.currentUser?.email || ""
+  );
+
+  const [usuarioPapel, setUsuarioPapel] = useState<Papel | null>(null);
+
+  const [confirmandoExclusaoId, setConfirmandoExclusaoId] =
+    useState<string | null>(null);
+
   const [
     conversations,
     setConversations,
@@ -888,16 +905,34 @@ export default function AuraEducacube() {
     messages.length > 0;
 
   useEffect(() => {
-    return onAuthStateChanged(auth, (user) => {
+    let ativo = true;
+
+    const unsub = onAuthStateChanged(auth, (user) => {
       if (!user) {
         limparConversasLocaisAura();
         setUsuarioUid(null);
+        setUsuarioNome("");
+        setUsuarioEmail("");
+        setUsuarioPapel(null);
         setConversations([]);
         messagesRef.current = [];
         setMessages([]);
         setActiveConversationId(null);
         return;
       }
+
+      setUsuarioNome(
+        user.displayName || user.email?.split("@")[0] || "Usuário"
+      );
+      setUsuarioEmail(user.email || "");
+
+      void buscarPapel(user)
+        .then((papel) => {
+          if (ativo && auth.currentUser?.uid === user.uid) {
+            setUsuarioPapel(papel);
+          }
+        })
+        .catch(() => undefined);
 
       setUsuarioUid((prevUid) => {
         if (prevUid !== user.uid) {
@@ -909,6 +944,11 @@ export default function AuraEducacube() {
         return user.uid;
       });
     });
+
+    return () => {
+      ativo = false;
+      unsub();
+    };
   }, []);
 
   useEffect(() => {
@@ -1422,22 +1462,12 @@ export default function AuraEducacube() {
 
     setAuraState("thinking");
 
-    thinkingTimeoutRef.current =
-      window.setTimeout(() => {
-        if (
-          token !==
-          generationTokenRef.current
-        ) {
-          return;
-        }
-
-        void appendAssistantResponse(
-          conversationId,
-          token,
-          promptText,
-          historyForContext
-        );
-      }, 600);
+    void appendAssistantResponse(
+      conversationId,
+      token,
+      promptText,
+      historyForContext
+    );
   }
 
                                                                      
@@ -2311,24 +2341,13 @@ export default function AuraEducacube() {
            
                                                                         
 
-  function deleteConversation(
+  function confirmarExcluirConversa(
     event: MouseEvent,
     id: string
   ) {
     event.stopPropagation();
 
-    const conversation =
-      conversations.find(
-        (item) => item.id === id
-      );
-
-    if (!conversation) return;
-
-    const confirmed = window.confirm(
-      `Excluir a conversa "${conversation.title}"?`
-    );
-
-    if (!confirmed) return;
+    setConfirmandoExclusaoId(null);
 
     setConversations((previous) =>
       previous.filter(
@@ -2343,10 +2362,10 @@ export default function AuraEducacube() {
 
       setActiveConversationId(null);
       messagesRef.current = [];
-    setMessages([]);
+      setMessages([]);
 
       setAuraState(
-        isOnline ? "idle" : "offline"
+        isOnlineRef.current ? "idle" : "offline"
       );
     }
   }
@@ -2813,8 +2832,9 @@ export default function AuraEducacube() {
                     opacity: 0,
                   }}
                 >
-                  Nenhuma conversa
-                  encontrada.
+                  {historySearch.trim()
+                    ? "Nenhuma conversa encontrada."
+                    : "Suas conversas com a AURA aparecerão aqui."}
                 </motion.p>
               )}
             </AnimatePresence>
@@ -2865,15 +2885,6 @@ export default function AuraEducacube() {
                                 ? "active"
                                 : ""
                             }`}
-                            onClick={() =>
-                              openConversation(
-                                conversation.id
-                              )
-                            }
-                            role="button"
-                            tabIndex={
-                              0
-                            }
                             variants={
                               reducedMotion
                                 ? undefined
@@ -2884,22 +2895,6 @@ export default function AuraEducacube() {
                                 x: 2,
                               }
                             )}
-                            onKeyDown={(
-                              event
-                            ) => {
-                              if (
-                                event.key ===
-                                  "Enter" ||
-                                event.key ===
-                                  " "
-                              ) {
-                                event.preventDefault();
-
-                                openConversation(
-                                  conversation.id
-                                );
-                              }
-                            }}
                           >
                             {isEditing ? (
                               <input
@@ -2938,76 +2933,116 @@ export default function AuraEducacube() {
                               />
                             ) : (
                               <>
-                                <div className="aura-history-item-title">
-                                  {
-                                    conversation.title
-                                  }
-                                </div>
+                                <button
+                                  type="button"
+                                  className="aura-history-item-trigger"
+                                  onClick={() => {
+                                    setConfirmandoExclusaoId(null);
+                                    openConversation(
+                                      conversation.id
+                                    );
+                                  }}
+                                >
+                                  <span className="aura-history-item-title">
+                                    {
+                                      conversation.title
+                                    }
+                                  </span>
+                                </button>
 
                                 <div className="aura-history-item-actions">
-                                  <motion.button
-                                    type="button"
-                                    className="aura-history-action"
-                                    aria-label="Renomear conversa"
-                                    onClick={(
-                                      event
-                                    ) =>
-                                      startRenameConversation(
-                                        event,
-                                        conversation
-                                      )
-                                    }
-                                    whileHover={hoverProps(
-                                      {
-                                        scale: 1.12,
-                                      }
-                                    )}
-                                    whileTap={
-                                      reducedMotion
-                                        ? undefined
-                                        : {
-                                            scale: 0.9,
+                                  {confirmandoExclusaoId === conversation.id ? (
+                                    <>
+                                      <button
+                                        type="button"
+                                        className="aura-history-action aura-history-confirm"
+                                        aria-label={`Confirmar exclusão de ${conversation.title}`}
+                                        onClick={(event) =>
+                                          confirmarExcluirConversa(
+                                            event,
+                                            conversation.id
+                                          )
+                                        }
+                                      >
+                                        <Check size={14} />
+                                      </button>
+                                      <button
+                                        type="button"
+                                        className="aura-history-action"
+                                        aria-label="Cancelar exclusão"
+                                        onClick={(event) => {
+                                          event.stopPropagation();
+                                          setConfirmandoExclusaoId(null);
+                                        }}
+                                      >
+                                        <X size={14} />
+                                      </button>
+                                    </>
+                                  ) : (
+                                    <>
+                                      <motion.button
+                                        type="button"
+                                        className="aura-history-action"
+                                        aria-label="Renomear conversa"
+                                        onClick={(
+                                          event
+                                        ) =>
+                                          startRenameConversation(
+                                            event,
+                                            conversation
+                                          )
+                                        }
+                                        whileHover={hoverProps(
+                                          {
+                                            scale: 1.12,
                                           }
-                                    }
-                                  >
-                                    <Pencil
-                                      size={
-                                        14
-                                      }
-                                    />
-                                  </motion.button>
+                                        )}
+                                        whileTap={
+                                          reducedMotion
+                                            ? undefined
+                                            : {
+                                                scale: 0.9,
+                                              }
+                                        }
+                                      >
+                                        <Pencil
+                                          size={
+                                            14
+                                          }
+                                        />
+                                      </motion.button>
 
-                                  <motion.button
-                                    type="button"
-                                    className="aura-history-action"
-                                    aria-label="Excluir conversa"
-                                    onClick={(
-                                      event
-                                    ) =>
-                                      deleteConversation(
-                                        event,
-                                        conversation.id
-                                      )
-                                    }
-                                    whileHover={hoverProps(
-                                      {
-                                        scale: 1.12,
-                                      }
-                                    )}
-                                    whileTap={
-                                      reducedMotion
-                                        ? undefined
-                                        : {
-                                            scale: 0.9,
+                                      <motion.button
+                                        type="button"
+                                        className="aura-history-action"
+                                        aria-label="Excluir conversa"
+                                        onClick={(
+                                          event
+                                        ) => {
+                                          event.stopPropagation();
+                                          setConfirmandoExclusaoId(conversation.id);
+                                        }}
+                                        whileHover={hoverProps(
+                                          {
+                                            scale: 1.12,
                                           }
-                                    }
-                                  >
-                                    <Trash2
-                                      size={
-                                        14
-                                      }
-                                    />
-                                  </motion.button>
+                                        )}
+                                        whileTap={
+                                          reducedMotion
+                                            ? undefined
+                                            : {
+                                                scale: 0.9,
+                                              }
+                                        }
+                                      >
+                                        <Trash2
+                                          size={
+                                            14
+                                          }
+                                        />
+                                      </motion.button>
+                                    </>
+                                  )}
                                 </div>
                               </>
                             )}
@@ -3043,14 +3078,12 @@ export default function AuraEducacube() {
               ease: easePremium,
             }}
           >
-            <motion.div
-              className="aura-sidebar-user"
-              whileHover={hoverProps({
-                x: 2,
-              })}
+            <Link
+              to={usuarioPapel ? rotaDoPapel(usuarioPapel) : "/login"}
+              className="aura-sidebar-user aura-sidebar-user-link"
             >
               <div className="aura-sidebar-user-avatar">
-                <Crown
+                <ArrowLeft
                   size={14}
                   strokeWidth={2}
                 />
@@ -3058,21 +3091,20 @@ export default function AuraEducacube() {
 
               <div className="aura-sidebar-user-info">
                 <div className="aura-sidebar-user-name">
-                  Plano Estudante
+                  Voltar ao painel
                 </div>
 
                 <div className="aura-sidebar-user-status">
-                  EducaCube AURA
+                  {usuarioPapel === "professor"
+                    ? "Docente · EducaCube"
+                    : usuarioPapel === "aluno"
+                      ? "Discente · EducaCube"
+                      : "EducaCube AURA"}
                 </div>
               </div>
-            </motion.div>
+            </Link>
 
-            <motion.div
-              className="aura-sidebar-user"
-              whileHover={hoverProps({
-                x: 2,
-              })}
-            >
+            <div className="aura-sidebar-user">
               <div className="aura-sidebar-user-avatar">
                 <User
                   size={14}
@@ -3082,14 +3114,14 @@ export default function AuraEducacube() {
 
               <div className="aura-sidebar-user-info">
                 <div className="aura-sidebar-user-name">
-                  Aluno(a)
+                  {usuarioNome || "Usuário autenticado"}
                 </div>
 
                 <div className="aura-sidebar-user-status">
-                  @educacube
+                  {usuarioEmail || "Conta verificada"}
                 </div>
               </div>
-            </motion.div>
+            </div>
           </motion.div>
         </motion.aside>
 
@@ -3174,6 +3206,8 @@ export default function AuraEducacube() {
                 <img
                   src="/LogoIA.png"
                   alt="AURA"
+                  width={32}
+                  height={32}
                   className="aura-header-logo"
                 />
               </motion.div>
@@ -4385,7 +4419,7 @@ export default function AuraEducacube() {
                       </span>
                     </div>
 
-                    <AnimatePresence mode="wait">
+                    <AnimatePresence>
                       {isBusy ? (
                         <motion.button
                           key="stop"

@@ -21,10 +21,7 @@
 
 .aw-orbe {
   position: absolute;
-
   border-radius: 50%;
-
-  filter: blur(70px);
   pointer-events: none;
 }
 
@@ -32,35 +29,20 @@
   top: -120px;
   left: -80px;
 
-  width: 380px;
-  height: 380px;
+  width: 440px;
+  height: 440px;
 
-  background: rgba(124, 58, 237, 0.4);
-
-  animation: aw-flutua 11s ease-in-out infinite;
+  background: radial-gradient(circle, rgba(124, 58, 237, 0.28) 0%, transparent 70%);
 }
 
 .aw-orbe-2 {
   right: -100px;
   bottom: -140px;
 
-  width: 420px;
-  height: 420px;
+  width: 480px;
+  height: 480px;
 
-  background: rgba(168, 85, 247, 0.26);
-
-  animation: aw-flutua 14s ease-in-out infinite reverse;
-}
-
-@keyframes aw-flutua {
-  0%,
-  100% {
-    transform: translate(0, 0) scale(1);
-  }
-
-  50% {
-    transform: translate(60px, 40px) scale(1.15);
-  }
+  background: radial-gradient(circle, rgba(168, 85, 247, 0.22) 0%, transparent 70%);
 }
 
 .aw-fechar {

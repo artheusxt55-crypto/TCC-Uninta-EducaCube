@@ -253,7 +253,7 @@ export function AssistenteCriacaoAura({
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
-      transition={{ duration: reduzir ? 0 : 0.35 }}
+      transition={{ duration: reduzir ? 0 : 0.22 }}
     >
       {!reduzir && (
         <>
@@ -268,9 +268,9 @@ export function AssistenteCriacaoAura({
 
       <motion.div
         className="aw-painel"
-        initial={{ opacity: 0, y: reduzir ? 0 : 28, scale: reduzir ? 1 : 0.97 }}
+        initial={{ opacity: 0, y: reduzir ? 0 : 18, scale: reduzir ? 1 : 0.97 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
-        transition={{ duration: reduzir ? 0 : 0.55, ease }}
+        transition={{ duration: reduzir ? 0 : 0.26, ease }}
       >
         <header className="aw-topo">
           <motion.span
@@ -302,7 +302,7 @@ export function AssistenteCriacaoAura({
                 className="aw-segmento-preenchido"
                 initial={false}
                 animate={{ scaleX: i <= posicao ? 1 : 0 }}
-                transition={{ duration: reduzir ? 0 : 0.5, ease }}
+                transition={{ duration: reduzir ? 0 : 0.24, ease }}
               />
             </span>
           ))}
@@ -315,7 +315,7 @@ export function AssistenteCriacaoAura({
                 key="resumo"
                 className="aw-etapa"
                 {...slide}
-                transition={{ duration: reduzir ? 0 : 0.38, ease }}
+                transition={{ duration: reduzir ? 0 : 0.24, ease }}
               >
                 <p className="aw-contador">Tudo certo?</p>
                 <h3 className="aw-pergunta">Confira o que a AURA vai criar</h3>
@@ -329,9 +329,9 @@ export function AssistenteCriacaoAura({
                     return (
                       <motion.li
                         key={p.id}
-                        initial={reduzir ? false : { opacity: 0, x: -14 }}
+                        initial={reduzir ? false : { opacity: 0, x: -10 }}
                         animate={{ opacity: 1, x: 0 }}
-                        transition={{ delay: reduzir ? 0 : 0.05 * i, duration: 0.35, ease }}
+                        transition={{ delay: reduzir ? 0 : 0.03 * i, duration: 0.22, ease }}
                       >
                         <span className="aw-resumo-pergunta">{p.pergunta}</span>
                         <span className="aw-resumo-resposta">{v || "Você decide"}</span>
@@ -358,7 +358,7 @@ export function AssistenteCriacaoAura({
                   key={passo.id}
                   className="aw-etapa"
                   {...slide}
-                  transition={{ duration: reduzir ? 0 : 0.38, ease }}
+                  transition={{ duration: reduzir ? 0 : 0.24, ease }}
                 >
                   <p className="aw-contador">
                     Pergunta {posicao + 1} de {indices.length}
@@ -390,8 +390,8 @@ export function AssistenteCriacaoAura({
                             className={`aw-opcao ${ativa ? "ativa" : ""}`}
                             aria-pressed={ativa}
                             variants={{
-                              oculto: { opacity: 0, y: reduzir ? 0 : 16 },
-                              visivel: { opacity: 1, y: 0, transition: { duration: 0.4, ease } },
+                              oculto: { opacity: 0, y: reduzir ? 0 : 12 },
+                              visivel: { opacity: 1, y: 0, transition: { duration: 0.22, ease } },
                             }}
                             whileHover={reduzir ? undefined : { y: -3, scale: 1.015 }}
                             whileTap={reduzir ? undefined : { scale: 0.97 }}
@@ -404,10 +404,10 @@ export function AssistenteCriacaoAura({
                               {ativa && (
                                 <motion.span
                                   className="aw-marca"
-                                  initial={{ scale: 0, rotate: -90 }}
-                                  animate={{ scale: 1, rotate: 0 }}
-                                  exit={{ scale: 0 }}
-                                  transition={{ type: "spring", stiffness: 520, damping: 22 }}
+                                  initial={{ scale: 0.9, opacity: 0 }}
+                                  animate={{ scale: 1, opacity: 1 }}
+                                  exit={{ scale: 0.9, opacity: 0 }}
+                                  transition={{ duration: 0.16, ease }}
                                 >
                                   <Check size={14} />
                                 </motion.span>
