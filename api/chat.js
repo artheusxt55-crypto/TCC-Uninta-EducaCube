@@ -1,21 +1,11 @@
-import admin from "firebase-admin";
+import {
+  autenticar,
+  configurarCors,
+  verificarOrigem,
+  responderErro,
+  ErroApi,
+} from "./_lib/seguranca.js";
 import { construirMensagensRAG, ehTurnoDeCriacao } from "./_lib/rag/index.js";
-
-                                                            
-                 
-                                                               
-
-if (!admin.apps.length) {
-  admin.initializeApp({
-    credential: admin.credential.cert({
-      projectId: process.env.FIREBASE_PROJECT_ID,
-      clientEmail: process.env.FIREBASE_CLIENT_EMAIL,
-      privateKey: process.env.FIREBASE_PRIVATE_KEY?.replace(/\\n/g, "\n"),
-    }),
-  });
-}
-
-const auth = admin.auth();
 
                                                             
                            
@@ -264,41 +254,16 @@ async function registrarMetrica(uid, dados = {}) {
                
                                                                
 
-async function autenticarUsuario(req) {
-  const authorization =
-    req.headers.authorization || "";
-
-    
-                            
-    
-                                         
-     
-
-  if (!authorization.startsWith("Bearer ")) {
-    throw new Error("AUTH_REQUIRED");
+function lerCorpo(req) {
+  let b = req.body;
+  if (typeof b === "string") {
+    try {
+      b = JSON.parse(b);
+    } catch {
+      return {};
+    }
   }
-
-  const token =
-    authorization
-      .slice(7)
-      .trim();
-
-  if (!token) {
-    throw new Error("AUTH_REQUIRED");
-  }
-
-    
-                                      
-                                            
-     
-
-  const decoded = await auth.verifyIdToken(token);
-
-  if (decoded.email_verified !== true) {
-    throw new Error("EMAIL_NOT_VERIFIED");
-  }
-
-  return decoded;
+  return b && typeof b === "object" && !Array.isArray(b) ? b : {};
 }
 
                                                             
@@ -557,6 +522,7 @@ async function chamarGroq({
 
           max_tokens: 2048,
         }),
+        signal: AbortSignal.timeout(AURA_IA_TIMEOUT_MS),
       }
     );
 
@@ -600,40 +566,28 @@ export default async function handler(
   req,
   res
 ) {
-    
-                                             
-     
+  configurarCors(req, res);
 
   res.setHeader(
     "Cache-Control",
     "no-store"
   );
 
-                                                            
-                
-                                                               
-
-  if (req.method !== "POST") {
-    return res.status(405).json({
-      error:
-        "Método não permitido.",
-    });
-  }
-
-    
-                                  
-                     
-     
-
   let uid = null;
 
   try {
-                                                            
-                      
-                                                               
+    verificarOrigem(req);
+
+    if (req.method === "OPTIONS") {
+      return res.status(204).end();
+    }
+
+    if (req.method !== "POST") {
+      throw new ErroApi(405, "METHOD_NOT_ALLOWED", "Método não permitido.");
+    }
 
     const usuario =
-      await autenticarUsuario(req);
+      await autenticar(req);
 
     uid = usuario.uid;
 
@@ -705,7 +659,7 @@ export default async function handler(
 
       anexos:
         anexosOriginais = [],
-    } = req.body || {};
+    } = lerCorpo(req);
 
                                                             
                      
@@ -894,65 +848,14 @@ export default async function handler(
       }
     }
   } catch (error) {
-                                                            
-                   
-                                                               
+    if (error instanceof ErroApi) {
+      return responderErro(res, error);
+    }
 
     console.error(
       "[AURA] Erro:",
       error?.message
     );
-
-                                                            
-                           
-                                                               
-
-    if (error?.message === "EMAIL_NOT_VERIFIED") {
-      return res.status(403).json({
-        error: "Confirme seu e-mail para utilizar a AURA.",
-        code: "EMAIL_NOT_VERIFIED",
-      });
-    }
-
-    if (
-      error?.message ===
-      "AUTH_REQUIRED"
-    ) {
-      return res.status(401).json({
-        error:
-          "É necessário estar autenticado para utilizar a AURA.",
-
-        code:
-          "AUTH_REQUIRED",
-      });
-    }
-
-                                                            
-                                       
-                                                               
-
-    if (
-      error?.code ===
-        "auth/id-token-expired" ||
-
-      error?.code ===
-        "auth/argument-error" ||
-
-      error?.code ===
-        "auth/id-token-revoked"
-    ) {
-      return res.status(401).json({
-        error:
-          "Sua sessão expirou. Faça login novamente.",
-
-        code:
-          "AUTH_INVALID",
-      });
-    }
-
-                                                            
-                      
-                                                               
 
     if (uid) {
       await registrarMetrica(
@@ -964,16 +867,6 @@ export default async function handler(
       );
     }
 
-                                                            
-                   
-                                                               
-
-    return res.status(500).json({
-      error:
-        "Não foi possível processar a solicitação.",
-
-      code:
-        "AURA_INTERNAL_ERROR",
-    });
+    return responderErro(res, error);
   }
 }

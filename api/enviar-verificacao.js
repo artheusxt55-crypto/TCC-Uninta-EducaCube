@@ -1,68 +1,46 @@
-import { getApps, initializeApp, cert } from "firebase-admin/app";
 import { getAuth } from "firebase-admin/auth";
-import { definirPapelPendente, verificarOrigem } from "./_lib/seguranca.js";
+import {
+  autenticar,
+  configurarCors,
+  definirPapelPendente,
+  verificarOrigem,
+  responderErro,
+  ErroApi,
+} from "./_lib/seguranca.js";
 
-function getFirebaseAdmin() {
-  if (getApps().length > 0) {
-    return getAuth();
-  }
-
-  const serviceAccount = JSON.parse(
-    process.env.FIREBASE_SERVICE_ACCOUNT_KEY
-  );
-
-  initializeApp({
-    credential: cert(serviceAccount),
-  });
-
-  return getAuth();
-}
+const RESEND_TIMEOUT_MS = 15000;
 
 export default async function handler(req, res) {
-  if (req.method !== "POST") {
-    return res.status(405).json({
-      error: "Método não permitido",
-    });
-  }
+  configurarCors(req, res);
 
   try {
     verificarOrigem(req);
 
-    const authorization = req.headers.authorization || "";
-
-    if (!authorization.startsWith("Bearer ")) {
-      return res.status(401).json({
-        error: "Token Bearer não informado",
-      });
+    if (req.method === "OPTIONS") {
+      return res.status(204).end();
     }
 
-    const token = authorization.substring(7).trim();
-
-    if (!token) {
-      return res.status(401).json({
-        error: "Token vazio",
-      });
+    if (req.method !== "POST") {
+      throw new ErroApi(405, "METHOD_NOT_ALLOWED", "Método não permitido.");
     }
 
-    const adminAuth = getFirebaseAdmin();
-
-                                                              
-                                                              
-                                                                      
-    const decodedToken = await adminAuth.verifyIdToken(token);
+    const decodedToken = await autenticar(req, { exigirEmailVerificado: false });
     const email = decodedToken.email;
 
     if (!email) {
-      return res.status(400).json({
-        error: "Esta conta não possui e-mail associado.",
-      });
+      throw new ErroApi(400, "EMAIL_MISSING", "Esta conta não possui e-mail associado.");
     }
 
     // Cadastro: o servidor registra o papel escolhido. Depois disso a conta não assume o outro.
-    const corpo =
-      typeof req.body === "string"
-        ? (() => { try { return JSON.parse(req.body); } catch { return {}; } })()
-        : req.body || {};
+    let corpo = req.body;
+    if (typeof corpo === "string") {
+      try {
+        corpo = JSON.parse(corpo);
+      } catch {
+        corpo = {};
+      }
+    }
+    corpo = corpo && typeof corpo === "object" && !Array.isArray(corpo) ? corpo : {};
 
     if (corpo.papel !== undefined) {
       await definirPapelPendente(decodedToken, corpo.papel);
@@ -75,7 +53,7 @@ export default async function handler(req, res) {
       });
     }
 
-                                               
+    const adminAuth = getAuth();
     const verificationLink =
       await adminAuth.generateEmailVerificationLink(email);
 
@@ -83,6 +61,7 @@ export default async function handler(req, res) {
       "https://api.resend.com/emails",
       {
         method: "POST",
+        signal: AbortSignal.timeout(RESEND_TIMEOUT_MS),
 
         headers: {
           "Content-Type": "application/json",
@@ -549,14 +528,9 @@ export default async function handler(req, res) {
       }
     );
 
-    const data = await response.json();
-
     if (!response.ok) {
-      console.error("Erro Resend:", data);
-
-      return res.status(500).json({
-        error: "Erro ao enviar e-mail de verificação.",
-      });
+      console.error("[VERIFICACAO] Falha no provedor de e-mail:", response.status);
+      throw new ErroApi(502, "EMAIL_SEND_FAILED", "Erro ao enviar e-mail de verificação.");
     }
 
     return res.status(200).json({
@@ -565,18 +539,6 @@ export default async function handler(req, res) {
     });
 
   } catch (error) {
-    if (error?.status && error?.codigo) {
-      return res.status(error.status).json({ error: error.message, codigo: error.codigo, ...error.extra });
-    }
-
-
-    console.error(
-      "ERRO API VERIFICAÇÃO:",
-      error
-    );
-
-    return res.status(500).json({
-      error: "Erro interno ao enviar verificação",
-    });
+    return responderErro(res, error);
   }
 }
