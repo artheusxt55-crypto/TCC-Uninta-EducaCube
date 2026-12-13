@@ -4,7 +4,7 @@ import { useNavigate } from "react-router-dom";
 
 import { IconCube } from "../components/home/icons";
 
-import { auth, googleProvider } from "../lib/firebase";
+import { auth, firebaseConfigurado, googleProvider } from "../lib/firebase";
 import { limparConversasLocaisAura } from "../lib/aura-storage";
 
 import {
@@ -209,8 +209,14 @@ export default function LoginPage() {
   }
 
   async function handleReenviarVerificacao() {
-    const user = auth.currentUser;
     limparMensagens();
+
+    if (!firebaseConfigurado) {
+      setMensagemErro("Autenticação Firebase não configurada neste ambiente local (.env).");
+      return;
+    }
+
+    const user = auth.currentUser;
 
     if (!user) {
       setMensagemErro("Entre com seu e-mail e senha para reenviar a confirmação.");
@@ -256,6 +262,11 @@ export default function LoginPage() {
     event.preventDefault();
     limparMensagens();
 
+    if (!firebaseConfigurado) {
+      setMensagemErro("Autenticação Firebase não configurada neste ambiente local (.env).");
+      return;
+    }
+
     const email = emailInput.trim();
 
     if (!email || !senhaInput) {
@@ -288,6 +299,11 @@ export default function LoginPage() {
   ) {
     event.preventDefault();
     limparMensagens();
+
+    if (!firebaseConfigurado) {
+      setMensagemErro("Autenticação Firebase não configurada neste ambiente local (.env).");
+      return;
+    }
 
     const nome = nomeInput.trim();
     const email = emailInput.trim();
@@ -361,6 +377,12 @@ export default function LoginPage() {
 
   async function handleGoogleLogin() {
     limparMensagens();
+
+    if (!firebaseConfigurado) {
+      setMensagemErro("Autenticação Firebase não configurada neste ambiente local (.env).");
+      return;
+    }
+
     setCarregandoAuth(true);
 
     try {
@@ -383,6 +405,11 @@ export default function LoginPage() {
 
   async function handleEsqueciSenha() {
     limparMensagens();
+
+    if (!firebaseConfigurado) {
+      setMensagemErro("Autenticação Firebase não configurada neste ambiente local (.env).");
+      return;
+    }
 
     const email = emailInput.trim();
 
@@ -491,6 +518,15 @@ export default function LoginPage() {
                   </button>
                 </div>
               </div>
+
+              {!firebaseConfigurado && !mensagemErro && (
+                <div
+                  className="login-message login-message-error"
+                  role="alert"
+                >
+                  Autenticação Firebase não configurada neste ambiente local (.env).
+                </div>
+              )}
 
               {mensagemErro && (
                 <div

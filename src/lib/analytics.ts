@@ -1,4 +1,6 @@
 const GA_MEASUREMENT_ID = "G-3ZRNDZFYER";
+const GTAG_SCRIPT_ID = "educacube-gtag-js";
+const GTAG_SCRIPT_SRC = `https://www.googletagmanager.com/gtag/js?id=${GA_MEASUREMENT_ID}`;
 
 declare global {
     interface Window {
@@ -19,6 +21,22 @@ function prepararGtag() {
             window.dataLayer.push(args);
         };
     }
+}
+
+function carregarScriptAnalytics() {
+    if (typeof document === "undefined") return;
+    if (
+        document.getElementById(GTAG_SCRIPT_ID) ||
+        document.querySelector(`script[src="${GTAG_SCRIPT_SRC}"]`)
+    ) {
+        return;
+    }
+
+    const script = document.createElement("script");
+    script.id = GTAG_SCRIPT_ID;
+    script.async = true;
+    script.src = GTAG_SCRIPT_SRC;
+    document.head.appendChild(script);
 }
 
 export function recusarAnalytics() {
@@ -50,6 +68,8 @@ export function aceitarAnalytics() {
         return;
     }
 
+    carregarScriptAnalytics();
+    window.gtag("js", new Date());
     window.gtag("config", GA_MEASUREMENT_ID, {
         send_page_view: true,
         anonymize_ip: true,

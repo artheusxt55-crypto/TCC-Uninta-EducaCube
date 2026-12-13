@@ -2,8 +2,8 @@ import { lazy, Suspense } from "react";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 
 import LabPage from "./pages/LabPage";
-import ProtectedRoute from "./components/ProtectedRoute";
 
+const ProtectedRoute = lazy(() => import("./components/ProtectedRoute"));
 const AuraAI = lazy(() => import("./pages/AuraAI"));
 const LoginPage = lazy(() => import("./pages/LoginPage"));
 const DashboardAluno = lazy(() => import("./pages/DashboardAluno"));

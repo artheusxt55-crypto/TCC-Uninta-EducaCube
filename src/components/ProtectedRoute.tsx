@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Navigate, useLocation } from "react-router-dom";
+import { Link, Navigate, useLocation } from "react-router-dom";
 import { onAuthStateChanged, type User } from "firebase/auth";
 
-import { auth } from "../lib/firebase";
+import { auth, firebaseConfigurado } from "../lib/firebase";
 import { limparConversasLocaisAura } from "../lib/aura-storage";
 import { ErroPlataforma, buscarPapel, rotaDoPapel, type Papel } from "../lib/plataforma";
 
@@ -84,6 +84,9 @@ export default function ProtectedRoute({ children, papel }: ProtectedRouteProps)
     );
 
     useEffect(() => {
+        if (!firebaseConfigurado) {
+            return;
+        }
         setEstado({ status: "carregando" });
         const unsub = onAuthStateChanged(auth, (u) => void resolver(u));
         return () => {
@@ -91,6 +94,18 @@ export default function ProtectedRoute({ children, papel }: ProtectedRouteProps)
             unsub();
         };
     }, [resolver, tentativa]);
+
+    if (!firebaseConfigurado) {
+        return (
+            <div style={telaCheia} role="alert">
+                <b>Autenticação Firebase não configurada</b>
+                <span>Autenticação Firebase não configurada neste ambiente local (.env).</span>
+                <Link to="/" style={{ color: "#ccb9f8", textDecoration: "underline" }}>
+                    Voltar para a página inicial
+                </Link>
+            </div>
+        );
+    }
 
     if (estado.status === "carregando") {
         return (
