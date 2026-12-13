@@ -263,12 +263,14 @@
     width: min(20rem, 88vw);
     transform: translateX(-102%);
     visibility: hidden;
+    pointer-events: none;
     transition: transform 0.28s var(--ease, ease), visibility 0s linear 0.28s;
     box-shadow: var(--shadow-overlay, 0 30px 70px -30px rgba(0, 0, 0, 0.55));
   }
   .edc-lateral-aberta {
     transform: none;
     visibility: visible;
+    pointer-events: auto;
     transition: transform 0.28s var(--ease, ease), visibility 0s;
   }
   .edc-cortina {
@@ -378,6 +380,7 @@
   font-size: clamp(1.75rem, 1.4rem + 1.2vw, 2.4rem);
   font-weight: 600;
   line-height: 1.1;
+  font-variant-numeric: tabular-nums;
 }
 .edc-metrica-rotulo {
   color: var(--edc-muted);
@@ -751,6 +754,7 @@ a.edc-item:hover {
   text-align: left;
   border-bottom: 1px solid var(--edc-line);
   vertical-align: middle;
+  overflow-wrap: anywhere;
 }
 .edc-tabela th {
   color: var(--edc-faint);

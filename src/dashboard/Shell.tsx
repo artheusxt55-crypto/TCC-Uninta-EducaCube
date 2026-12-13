@@ -21,6 +21,20 @@ type Props = {
 };
 
 /* Casca dos dashboards: menu lateral no desktop, gaveta no mobile, conteúdo via <Outlet />. */
+const segmenter =
+  typeof Intl !== "undefined" && "Segmenter" in Intl
+    ? new Intl.Segmenter("pt-BR", { granularity: "grapheme" })
+    : null;
+
+function inicialDoUsuario(texto: string): string {
+  const limpo = texto.trim();
+  if (!limpo) return "?";
+  const primeiro = segmenter
+    ? (segmenter.segment(limpo)[Symbol.iterator]().next().value?.segment ?? limpo.charAt(0))
+    : Array.from(limpo)[0] ?? limpo.charAt(0);
+  return primeiro.toLocaleUpperCase("pt-BR");
+}
+
 export default function Shell({ papel, itens, nome, email }: Props) {
   const [aberto, setAberto] = useState(false);
   const { pathname } = useLocation();
@@ -114,7 +128,7 @@ export default function Shell({ papel, itens, nome, email }: Props) {
         <div className="edc-lateral-rodape">
           <div className="edc-usuario">
             <span className="edc-avatar" aria-hidden="true">
-              {(nome || email || "?").charAt(0).toLocaleUpperCase("pt-BR")}
+              {inicialDoUsuario(nome || email || "?")}
             </span>
             <span className="edc-usuario-texto">
               <strong>{nome || "Sem nome"}</strong>

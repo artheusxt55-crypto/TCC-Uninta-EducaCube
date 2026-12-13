@@ -16,7 +16,7 @@ const MOBILE_NAV_LINKS = [
     { href: "#como-funciona", label: "Como funciona" },
     { href: "#ferramentas", label: "Módulos" },
     { href: ROUTES.biblioteca, label: "Biblioteca" },
-    { href: ROUTES.atlas, label: "Mapa da aprendizagem" },
+    { href: "#ecossistema", label: "Ecossistema" },
 ] as const;
 
 function getCurrentMenuItem(): MenuItemKey {
@@ -129,7 +129,7 @@ export default function SiteHeader({
                         href={ROUTES.login}
                         className="btn-ghost"
                     >
-                        Área do Aluno
+                        Entrar no Painel
                     </a>
 
                     <a
@@ -179,14 +179,7 @@ export default function SiteHeader({
                         href={ROUTES.login}
                         onClick={onCloseMenu}
                     >
-                        Área do Aluno
-                    </a>
-
-                    <a
-                        href={ROUTES.aura}
-                        onClick={onCloseMenu}
-                    >
-                        AURA AI
+                        Entrar no Painel
                     </a>
                 </div>
             )}

@@ -277,7 +277,7 @@ export default function ToolPanels({
 
             <Panel
                 active={activeModule === "bncc"}
-                eyebrow="Módulo 02"
+                eyebrow="Módulo 03"
                 title="Consulta Curricular"
                 subtitle="Pesquisa de habilidades e organização curricular."
                 onClose={onClose}
@@ -345,7 +345,7 @@ export default function ToolPanels({
 
             <Panel
                 active={activeModule === "planejamento"}
-                eyebrow="Módulo 03"
+                eyebrow="Módulo 02"
                 title="Planejamento Pedagógico"
                 subtitle="Estruture objetivos e estratégias para sua prática."
                 onClose={onClose}

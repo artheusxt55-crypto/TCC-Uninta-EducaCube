@@ -154,6 +154,8 @@ export default function Hero({ isFull }: HeroProps) {
                             <img
                                 src="/educacubelogo.webp"
                                 alt="Coruja do EducaCube"
+                                width={380}
+                                height={380}
                                 className="owl-mobile-image"
                             />
                         )}

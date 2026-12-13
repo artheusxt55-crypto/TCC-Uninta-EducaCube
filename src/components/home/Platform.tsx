@@ -59,7 +59,7 @@ export default function Platform() {
                             Não é uma coleção de ferramentas soltas.
                             Cada módulo continua o trabalho do
                             anterior, e todos partem da mesma base
-                            curricular
+                            curricular.
                         
                         </p>
                     </div>
