@@ -47,7 +47,11 @@ export function AlunoDados({ children }: { children: ReactNode }) {
       ]);
       if (minha === geracao.current) setEstado({ status: "pronto", turmas, atividades, progresso });
     } catch (e) {
-      if (minha === geracao.current) setEstado({ status: "erro", mensagem: mensagemDe(e) });
+      if (minha === geracao.current) {
+        setEstado((prev) =>
+          silencioso && prev.status === "pronto" ? prev : { status: "erro", mensagem: mensagemDe(e) },
+        );
+      }
     }
   }, []);
 

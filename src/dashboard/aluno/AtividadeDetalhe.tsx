@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { Link, useParams } from "react-router-dom";
 import { ArrowLeft, Send } from "lucide-react";
 import { auth } from "../../lib/firebase";
@@ -22,17 +22,22 @@ export default function AtividadeDetalheTela() {
   const [ocupado, setOcupado] = useState(false);
   const [aviso, setAviso] = useState<{ tipo: "sucesso" | "erro"; texto: string } | null>(null);
 
+  const geracaoRef = useRef(0);
+
   useTitulo(atv?.titulo ?? "Atividade");
 
   const carregar = useCallback(async () => {
+    const minha = ++geracaoRef.current;
     setErro(null);
     try {
       const u = auth.currentUser;
       if (!u) throw new Error("Sessão expirada. Entre novamente.");
       const d = await apiAluno.atividade(u, id);
+      if (minha !== geracaoRef.current) return;
       setAtv(d);
       setResposta(d.resposta ?? "");
     } catch (e) {
+      if (minha !== geracaoRef.current) return;
       setErro(msg(e));
     }
   }, [id]);
@@ -41,6 +46,9 @@ export default function AtividadeDetalheTela() {
     setAtv(null);
     setAviso(null);
     void carregar();
+    return () => {
+      geracaoRef.current += 1;
+    };
   }, [carregar]);
 
   if (erro) {

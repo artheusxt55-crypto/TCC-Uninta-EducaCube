@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { FormEvent } from "react";
 
 import {
@@ -92,6 +92,25 @@ export function ModalSalvarAura({
   const [salvando, setSalvando] = useState(false);
   const [erro, setErro] = useState("");
   const [salvo, setSalvo] = useState(false);
+  const fecharTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (fecharTimerRef.current !== null) {
+        window.clearTimeout(fecharTimerRef.current);
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    const aoTeclar = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && !salvando) {
+        onFechar();
+      }
+    };
+    window.addEventListener("keydown", aoTeclar);
+    return () => window.removeEventListener("keydown", aoTeclar);
+  }, [onFechar, salvando]);
 
   async function salvar(evento: FormEvent) {
     evento.preventDefault();
@@ -104,7 +123,7 @@ export function ModalSalvarAura({
     try {
       await criarItemAura({ tipo, titulo, conteudo });
       setSalvo(true);
-      window.setTimeout(onFechar, 900);
+      fecharTimerRef.current = window.setTimeout(onFechar, 900);
     } catch (e) {
       setErro(mensagemDeErro(e));
     } finally {
@@ -231,10 +250,12 @@ export function PainelItensAura({
   const [ocupado, setOcupado] = useState(false);
   const [criando, setCriando] = useState(false);
   const [confirmarExcluir, setConfirmarExcluir] = useState(false);
+  const geracaoRef = useRef(0);
 
   const tiposDaTela: AuraTipoItem[] = tipo === "todos" ? TIPOS : [tipo];
 
   const carregar = useCallback(async () => {
+    const minha = ++geracaoRef.current;
     setCarregando(true);
     setErro("");
 
@@ -242,6 +263,8 @@ export function PainelItensAura({
       const listas = await Promise.all(
         (tipo === "todos" ? TIPOS : [tipo]).map((t) => listarItensAura(t))
       );
+
+      if (minha !== geracaoRef.current) return;
 
       setItens(
         listas
@@ -252,9 +275,12 @@ export function PainelItensAura({
           )
       );
     } catch (e) {
+      if (minha !== geracaoRef.current) return;
       setErro(mensagemDeErro(e));
     } finally {
-      setCarregando(false);
+      if (minha === geracaoRef.current) {
+        setCarregando(false);
+      }
     }
   }, [tipo]);
 
@@ -264,6 +290,9 @@ export function PainelItensAura({
     setCriando(false);
     setBusca("");
     void carregar();
+    return () => {
+      geracaoRef.current += 1;
+    };
   }, [carregar]);
 
   const filtrados = useMemo(() => {

@@ -172,47 +172,50 @@ export function AssistenteCriacaoAura({
   function concluir() {
     if (enviando) return;
 
+    limparTimer();
     setEnviando(true);
-    window.setTimeout(() => onConcluir(respostas), reduzir ? 0 : 650);
+    avancarTimer.current = window.setTimeout(() => onConcluir(respostas), reduzir ? 0 : 650);
   }
+
+  const aoTeclarRef = useRef<(e: KeyboardEvent) => void>(() => {});
+  aoTeclarRef.current = (e: KeyboardEvent) => {
+    if (enviando) return;
+
+    if (e.key === "Escape") {
+      e.preventDefault();
+      onFechar();
+      return;
+    }
+
+    const emCampo = e.target instanceof HTMLElement && e.target.tagName === "INPUT";
+
+    if (e.key === "Enter") {
+      e.preventDefault();
+
+      if (etapa === "resumo") concluir();
+      else if (podeAvancar) avancar();
+
+      return;
+    }
+
+    if (emCampo) return;
+
+    if (/^[1-9]$/.test(e.key) && passo) {
+      const opcao = passo.opcoes[Number(e.key) - 1];
+      if (opcao) escolher(opcao);
+    }
+
+    if (e.key === "ArrowLeft") voltar();
+    if (e.key === "ArrowRight" && podeAvancar) avancar();
+  };
 
   // Teclado: Esc fecha, Enter avança, 1-9 escolhem opção, setas navegam.
   useEffect(() => {
-    function aoTeclar(e: KeyboardEvent) {
-      if (enviando) return;
-
-      if (e.key === "Escape") {
-        e.preventDefault();
-        onFechar();
-        return;
-      }
-
-      const emCampo = e.target instanceof HTMLElement && e.target.tagName === "INPUT";
-
-      if (e.key === "Enter") {
-        e.preventDefault();
-
-        if (etapa === "resumo") concluir();
-        else if (podeAvancar) avancar();
-
-        return;
-      }
-
-      if (emCampo) return;
-
-      if (/^[1-9]$/.test(e.key) && passo) {
-        const opcao = passo.opcoes[Number(e.key) - 1];
-        if (opcao) escolher(opcao);
-      }
-
-      if (e.key === "ArrowLeft") voltar();
-      if (e.key === "ArrowRight" && podeAvancar) avancar();
-    }
-
+    const aoTeclar = (e: KeyboardEvent) => aoTeclarRef.current(e);
     window.addEventListener("keydown", aoTeclar);
 
     return () => window.removeEventListener("keydown", aoTeclar);
-  });
+  }, []);
 
   useEffect(() => {
     if (passo && passo.opcoes.length === 0) {
@@ -259,7 +262,7 @@ export function AssistenteCriacaoAura({
         </>
       )}
 
-      <button type="button" className="aw-fechar" aria-label="Fechar" onClick={onFechar}>
+      <button type="button" className="aw-fechar" aria-label="Fechar" disabled={enviando} onClick={onFechar}>
         <X size={18} />
       </button>
 

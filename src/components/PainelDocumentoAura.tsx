@@ -130,6 +130,14 @@ export function PainelDocumentoAura({
   }, [conteudo, editando]);
 
   useEffect(() => {
+    const aoTeclar = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onFechar();
+    };
+    window.addEventListener("keydown", aoTeclar);
+    return () => window.removeEventListener("keydown", aoTeclar);
+  }, [onFechar]);
+
+  useEffect(() => {
     const el = areaRef.current;
     if (!el) return;
 
