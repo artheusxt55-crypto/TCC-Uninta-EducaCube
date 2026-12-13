@@ -2,6 +2,7 @@ import {
   autenticar,
   configurarCors,
   exigirRateLimit,
+  extrairIpCliente,
   verificarOrigem,
   responderErro,
   ErroApi,
@@ -56,8 +57,18 @@ export default async function handler(req, res) {
       throw new ErroApi(405, "METHOD_NOT_ALLOWED", "Método não permitido.");
     }
 
-    const { uid } = await autenticar(req);
     const corpo = lerBody(req);
+
+    // Acervo público da CubeTeca: sem login obrigatório, protegido por origem + rate limit por IP.
+    if (corpo.acao === "listar_biblioteca") {
+      const ip = extrairIpCliente(req);
+      await exigirRateLimit({ chave: `rl:bib:${ip}`, limite: 60, janelaSegundos: 300 });
+      const materiais = await listarMateriaisBiblioteca();
+      res.setHeader("Cache-Control", "public, s-maxage=120, stale-while-revalidate=300");
+      return res.status(200).json({ sucesso: true, materiais });
+    }
+
+    const { uid } = await autenticar(req);
 
     try {
       switch (corpo.acao) {
@@ -87,10 +98,6 @@ export default async function handler(req, res) {
         case "extrair_pdf":
           await exigirRateLimit({ chave: `rl:extrair:${uid}`, limite: 20, janelaSegundos: 300 });
           return res.status(200).json({ sucesso: true, ...(await extrairTextoPdf(corpo.base64)) });
-
-        case "listar_biblioteca":
-          await exigirRateLimit({ chave: `rl:bib:${uid}`, limite: 60, janelaSegundos: 300 });
-          return res.status(200).json({ sucesso: true, materiais: await listarMateriaisBiblioteca() });
 
         default:
           throw new ErroApi(400, "ACTION_INVALID", "Ação inválida.");

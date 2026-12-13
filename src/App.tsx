@@ -73,24 +73,9 @@ function App() {
             }
           />
 
-          {/* Biblioteca Digital protegida por autenticação */}
-          <Route
-            path="/biblioteca"
-            element={
-              <ProtectedRoute>
-                <BibliotecaPage />
-              </ProtectedRoute>
-            }
-          />
-
-          <Route
-            path="/biblioteca/"
-            element={
-              <ProtectedRoute>
-                <BibliotecaPage />
-              </ProtectedRoute>
-            }
-          />
+          {/* CubeTeca (Biblioteca Digital) acessível publicamente */}
+          <Route path="/biblioteca" element={<BibliotecaPage />} />
+          <Route path="/biblioteca/" element={<BibliotecaPage />} />
 
           {/* Demais páginas do EducaCube */}
           <Route path="/*" element={<LabPage />} />

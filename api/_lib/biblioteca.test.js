@@ -97,9 +97,11 @@ function chamarAuraDados({ token, headers = {}, method = "POST", body = { acao: 
       ...headers,
     },
   };
-  const saida = { status: 200, json: null };
+  const saida = { status: 200, json: null, headers: {} };
   const res = {
-    setHeader() {},
+    setHeader(k, v) {
+      saida.headers[k] = v;
+    },
     status(c) {
       saida.status = c;
       return this;
@@ -152,37 +154,74 @@ test("listarMateriaisBiblioteca normaliza campos, bloqueia URLs inseguras e orde
   assert.equal(lista[2].url_pdf, null);
 });
 
-test("api/aura-dados listar_biblioteca recusa sem token -> 401", async () => {
+test("api/aura-dados listar_biblioteca funciona sem token -> 200 com cache e materiais sanitizados", async () => {
   const r = await chamarAuraDados({});
-  assert.equal(r.status, 401);
-  assert.equal(r.json.codigo, "AUTH_REQUIRED");
-});
-
-test("api/aura-dados listar_biblioteca recusa token inválido -> 401 com checkRevoked=true", async () => {
-  ultimoCheckRevoked = null;
-  const r = await chamarAuraDados({ token: "invalido" });
-  assert.equal(r.status, 401);
-  assert.equal(r.json.codigo, "AUTH_INVALID");
-  assert.equal(ultimoCheckRevoked, true);
-});
-
-test("api/aura-dados listar_biblioteca recusa e-mail não verificado -> 403", async () => {
-  const r = await chamarAuraDados({ token: "naoverif" });
-  assert.equal(r.status, 403);
-  assert.equal(r.json.codigo, "EMAIL_NOT_VERIFIED");
-});
-
-test("api/aura-dados listar_biblioteca recusa origem externa -> 403 mesmo com token válido", async () => {
-  const r = await chamarAuraDados({ token: "ok", headers: { origin: "https://evil.com" } });
-  assert.equal(r.status, 403);
-  assert.equal(r.json.codigo, "ORIGIN_NOT_ALLOWED");
-});
-
-test("api/aura-dados listar_biblioteca retorna materiais sanitizados para usuário autenticado", async () => {
-  const r = await chamarAuraDados({ token: "ok" });
   assert.equal(r.status, 200);
   assert.equal(r.json.sucesso, true);
   assert.equal(r.json.materiais.length, 3);
   assert.equal(r.json.materiais[0].capa, null);
   assert.equal(r.json.materiais[1].url_pdf, null);
+  assert.equal(r.headers["Cache-Control"], "public, s-maxage=120, stale-while-revalidate=300");
+});
+
+test("api/aura-dados listar_biblioteca continua recusando origem externa -> 403", async () => {
+  const r = await chamarAuraDados({ headers: { origin: "https://evil.com" } });
+  assert.equal(r.status, 403);
+  assert.equal(r.json.codigo, "ORIGIN_NOT_ALLOWED");
+});
+
+test("api/aura-dados listar_biblioteca aplica rate limit por IP -> 429", async () => {
+  const prevUrl = process.env.UPSTASH_REDIS_REST_URL;
+  const prevTok = process.env.UPSTASH_REDIS_REST_TOKEN;
+  const prevFetch = globalThis.fetch;
+
+  process.env.UPSTASH_REDIS_REST_URL = "https://upstash.local";
+  process.env.UPSTASH_REDIS_REST_TOKEN = "token-teste";
+
+  let chaveConsultada = "";
+  globalThis.fetch = async (_url, init) => {
+    const comandos = JSON.parse(init.body);
+    chaveConsultada = comandos[0][1];
+    return {
+      ok: true,
+      json: async () => [{ result: 61 }, { result: 1 }],
+    };
+  };
+
+  try {
+    const r = await chamarAuraDados({
+      headers: { "cf-connecting-ip": "203.0.113.42" },
+    });
+    assert.equal(chaveConsultada, "rl:bib:203.0.113.42");
+    assert.equal(r.status, 429);
+    assert.equal(r.json.codigo, "RATE_LIMIT");
+  } finally {
+    globalThis.fetch = prevFetch;
+    if (prevUrl === undefined) delete process.env.UPSTASH_REDIS_REST_URL;
+    else process.env.UPSTASH_REDIS_REST_URL = prevUrl;
+    if (prevTok === undefined) delete process.env.UPSTASH_REDIS_REST_TOKEN;
+    else process.env.UPSTASH_REDIS_REST_TOKEN = prevTok;
+  }
+});
+
+test("api/aura-dados outras acoes (listar) continuam exigindo token e email verificado", async () => {
+  const semToken = await chamarAuraDados({ body: { acao: "listar", tipo: "prova" } });
+  assert.equal(semToken.status, 401);
+  assert.equal(semToken.json.codigo, "AUTH_REQUIRED");
+
+  ultimoCheckRevoked = null;
+  const tokenInvalido = await chamarAuraDados({
+    token: "invalido",
+    body: { acao: "listar", tipo: "prova" },
+  });
+  assert.equal(tokenInvalido.status, 401);
+  assert.equal(tokenInvalido.json.codigo, "AUTH_INVALID");
+  assert.equal(ultimoCheckRevoked, true);
+
+  const naoVerif = await chamarAuraDados({
+    token: "naoverif",
+    body: { acao: "listar", tipo: "prova" },
+  });
+  assert.equal(naoVerif.status, 403);
+  assert.equal(naoVerif.json.codigo, "EMAIL_NOT_VERIFIED");
 });

@@ -7,8 +7,10 @@ import {
   extrairCategorias,
   extrairDriveId,
   filtrarMateriais,
+  listarBiblioteca,
   normalizarTexto,
   obterCandidatosCapa,
+  obterChaveUsuarioBiblioteca,
   registrarRecente,
   salvarFavoritos,
   urlExternaSegura,
@@ -180,7 +182,11 @@ test("filtrarMateriais aplica busca sem acento, categoria, favoritos e ordenaç�
   );
 });
 
-test("favoritos e recentes isolam por uid e mantêm limite de 8 recentes únicos", () => {
+test("favoritos e recentes funcionam no modo visitante e isolam por uid", () => {
+  assert.equal(obterChaveUsuarioBiblioteca(null), "visitante");
+  assert.equal(obterChaveUsuarioBiblioteca("   "), "visitante");
+  assert.equal(obterChaveUsuarioBiblioteca(" user-a "), "user-a");
+
   const store = new Map<string, string>();
   const prevWindow = (globalThis as { window?: unknown }).window;
 
@@ -194,11 +200,16 @@ test("favoritos e recentes isolam por uid e mantêm limite de 8 recentes únicos
   };
 
   try {
+    salvarFavoritos(null, ["b3"]);
     salvarFavoritos("user-a", ["b1", "b2", "b1"]);
-    salvarFavoritos("user-b", ["b3"]);
+    salvarFavoritos("user-b", ["b4"]);
+    assert.deepEqual(carregarFavoritos(), ["b3"]);
     assert.deepEqual(carregarFavoritos("user-a"), ["b1", "b2"]);
-    assert.deepEqual(carregarFavoritos("user-b"), ["b3"]);
-    assert.deepEqual(carregarFavoritos(null), []);
+    assert.deepEqual(carregarFavoritos("user-b"), ["b4"]);
+
+    registrarRecente(null, "b2");
+    registrarRecente(undefined, "b1");
+    assert.deepEqual(carregarRecentes(), ["b1", "b2"]);
 
     for (let i = 1; i <= 10; i += 1) {
       registrarRecente("user-a", `m${i}`);
@@ -215,5 +226,47 @@ test("favoritos e recentes isolam por uid e mantêm limite de 8 recentes únicos
     } else {
       (globalThis as { window?: unknown }).window = prevWindow;
     }
+  }
+});
+
+test("listarBiblioteca busca acervo publico sem exigir token nem usuario", async () => {
+  const prevFetch = globalThis.fetch;
+  let chamada: { url: string; headers: Record<string, string>; body: string } | null = null;
+
+  globalThis.fetch = (async (url: string, init?: RequestInit) => {
+    chamada = {
+      url,
+      headers: (init?.headers as Record<string, string>) || {},
+      body: String(init?.body || ""),
+    };
+    return {
+      ok: true,
+      json: async () => ({
+        sucesso: true,
+        materiais: [
+          {
+            id: "b1",
+            titulo: "CubeTeca Teste",
+            autor: "EducaCube",
+            categoria: "Geral",
+            descricao: "Descrição",
+            capa: "javascript:alert(1)",
+            url_pdf: "https://drive.google.com/file/d/ID_OK/view",
+          },
+        ],
+      }),
+    } as Response;
+  }) as typeof fetch;
+
+  try {
+    const lista = await listarBiblioteca();
+    assert.equal(chamada?.url, "/api/aura-dados");
+    assert.equal(chamada?.headers["Authorization"], undefined);
+    assert.deepEqual(JSON.parse(chamada?.body || "{}"), { acao: "listar_biblioteca" });
+    assert.equal(lista.length, 1);
+    assert.equal(lista[0].capa, null);
+    assert.equal(lista[0].url_pdf, "https://drive.google.com/file/d/ID_OK/view");
+  } finally {
+    globalThis.fetch = prevFetch;
   }
 });

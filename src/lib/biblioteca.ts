@@ -1,5 +1,5 @@
 import type { User } from "firebase/auth";
-import { chamarVerificado } from "./plataforma.ts";
+import { ErroPlataforma } from "./plataforma.ts";
 
 export type MaterialBiblioteca = {
   id: string;
@@ -228,14 +228,17 @@ export function filtrarMateriais(
   return [...filtrados];
 }
 
-function chaveComUid(prefixo: string, uid: string | null | undefined): string | null {
-  return uid ? `${prefixo}:${uid}` : null;
+export function obterChaveUsuarioBiblioteca(uid?: string | null): string {
+  return uid?.trim() || "visitante";
+}
+
+function chaveComUid(prefixo: string, uid: string | null | undefined): string {
+  return `${prefixo}:${obterChaveUsuarioBiblioteca(uid)}`;
 }
 
 function lerListaStorage(prefixo: string, uid: string | null | undefined): string[] {
   if (typeof window === "undefined") return [];
   const chave = chaveComUid(prefixo, uid);
-  if (!chave) return [];
 
   try {
     const bruto = window.localStorage.getItem(chave);
@@ -255,7 +258,6 @@ function salvarListaStorage(
 ): void {
   if (typeof window === "undefined") return;
   const chave = chaveComUid(prefixo, uid);
-  if (!chave) return;
 
   try {
     const unicos = Array.from(
@@ -267,7 +269,7 @@ function salvarListaStorage(
   }
 }
 
-export function carregarFavoritos(uid: string | null | undefined): string[] {
+export function carregarFavoritos(uid?: string | null): string[] {
   return lerListaStorage(FAV_PREFIX, uid);
 }
 
@@ -275,7 +277,7 @@ export function salvarFavoritos(uid: string | null | undefined, ids: string[]): 
   salvarListaStorage(FAV_PREFIX, uid, ids);
 }
 
-export function carregarRecentes(uid: string | null | undefined): string[] {
+export function carregarRecentes(uid?: string | null): string[] {
   return lerListaStorage(REC_PREFIX, uid).slice(0, MAX_RECENTES);
 }
 
@@ -289,11 +291,33 @@ export function registrarRecente(uid: string | null | undefined, id: string): st
   return proximos;
 }
 
-export async function listarBiblioteca(user: User): Promise<MaterialBiblioteca[]> {
-  const corpo = await chamarVerificado(user, "/api/aura-dados", {
-    method: "POST",
-    body: JSON.stringify({ acao: "listar_biblioteca" }),
-  });
+export async function listarBiblioteca(_user?: User | null): Promise<MaterialBiblioteca[]> {
+  let resposta: Response;
+  try {
+    resposta = await fetch("/api/aura-dados", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ acao: "listar_biblioteca" }),
+    });
+  } catch {
+    throw new ErroPlataforma(
+      "Não foi possível conectar ao servidor. Verifique sua internet.",
+      "NETWORK",
+    );
+  }
+
+  const corpo = await resposta.json().catch(() => ({}));
+
+  if (!resposta.ok || corpo?.sucesso === false) {
+    const mensagem = corpo?.erro ?? corpo?.error;
+    const codigo = corpo?.codigo ?? corpo?.code;
+    throw new ErroPlataforma(
+      typeof mensagem === "string"
+        ? mensagem
+        : "Não foi possível carregar o acervo da CubeTeca.",
+      typeof codigo === "string" ? codigo : "UNKNOWN",
+    );
+  }
 
   if (!Array.isArray(corpo?.materiais)) {
     return [];
