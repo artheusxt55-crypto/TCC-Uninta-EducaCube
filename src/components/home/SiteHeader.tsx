@@ -97,14 +97,8 @@ export default function SiteHeader({
                         alt=""
                         className="brand-glyph"
                         aria-hidden="true"
-                        width={55}
-                        height={55}
-                        style={{
-                            width: "55px",
-                            height: "55px",
-                            objectFit: "contain",
-                            flexShrink: 0,
-                        }}
+                        width={32}
+                        height={32}
                     />
 
                     <span className="brand-name">

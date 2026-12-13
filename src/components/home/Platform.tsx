@@ -1,4 +1,3 @@
-import BlockTextReveal from "../BlockTextReveal";
 import { AUDIENCE, STAGES } from "./content";
 
 
@@ -11,37 +10,12 @@ export default function Platform() {
         >
             <div className="wrap">
                 <div className="platform__intro">
-                    <div
+                    <h2
                         id="platform-title"
                         className="h-section"
-                        role="heading"
-                        aria-level={2}
                     >
-                        <BlockTextReveal
-                            text="O que é o EducaCube?"
-                            align="left"
-                            textColor="inherit"
-                            blockColor="#8b5cf6"
-                            revealType="lines"
-                            direction="left"
-                            rounded={0}
-                            speed={50}
-                            highlight={[]}
-                            font={{
-                                fontFamily: "inherit",
-                                fontWeight: "inherit",
-                                fontSize: "inherit",
-                                lineHeight: "inherit",
-                                letterSpacing: "inherit",
-                            }}
-                            style={{
-                                minHeight: "auto",
-                                height: "auto",
-                                alignItems: "flex-start",
-                                justifyContent: "flex-start",
-                            }}
-                        />
-                    </div>
+                        O que é o EducaCube?
+                    </h2>
 
                     <div
                         className="platform__text"

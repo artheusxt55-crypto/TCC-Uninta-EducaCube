@@ -1,0 +1,117 @@
+/* ==========================================================================
+   EducaCube — Design Tokens Unificados
+   Fonte única de verdade para tipografia, cores (AA/AAA), superfícies,
+   espaçamento, raios e curvas de movimento em Home, Login, AURA e Dashboards.
+   ========================================================================== */
+
+:root {
+    color-scheme: dark;
+
+    /* Escala cromática base (monocromia roxa editorial) */
+    --color-mono-1: #060210;
+    --color-mono-2: #0c0320;
+    --color-mono-3: #150638;
+    --color-mono-4: #210858;
+    --color-mono-5: #330e8b;
+    --color-mono-6: #4d15d1;
+    --color-mono-7: #8b5cf6;
+    --color-mono-8: #ccb9f8;
+
+    --color-bg-0: var(--color-mono-1);
+    --color-surface-1: var(--color-mono-2);
+    --color-surface-2: var(--color-mono-3);
+    --color-surface-3: var(--color-mono-4);
+
+    --color-purple-deep: var(--color-mono-4);
+    --color-purple-mid: var(--color-mono-5);
+    --color-purple-strong: var(--color-mono-6);
+    --color-purple: var(--color-mono-7);
+    --color-lavender: var(--color-mono-8);
+
+    /* Texto com contraste validado sobre #060210 / #0c0320 (WCAG AA+) */
+    --color-text-primary: #f2f0f4;
+    --color-text-secondary: #c4bfd2;
+    --color-text-muted: #9891a8;
+    --color-text-disabled: #6b657a;
+    --color-white: #f7f5fa;
+
+    /* Tokens semânticos EducaCube */
+    --edu-black: #000000;
+    --edu-near-black: var(--color-bg-0);
+    --edu-bg-alt: var(--color-surface-1);
+    --edu-purple-deep: var(--color-purple-deep);
+    --edu-purple-dark: var(--color-mono-2);
+    --edu-purple-vibrant: var(--color-purple);
+    --edu-purple-light: var(--color-lavender);
+
+    --edu-bg: var(--edu-near-black);
+    --edu-bg-raised: var(--edu-bg-alt);
+    --edu-bg-panel: var(--color-surface-2);
+    --edu-bg-elevated: var(--color-surface-3);
+    --edu-bg-sunken: var(--edu-black);
+    --edu-line: color-mix(in srgb, var(--color-purple) 16%, transparent);
+    --edu-line-strong: color-mix(in srgb, var(--color-purple) 36%, transparent);
+    --edu-text: var(--color-text-primary);
+    --edu-text-muted: var(--color-text-secondary);
+    --edu-text-faint: var(--color-text-muted);
+    --edu-text-disabled: var(--color-text-disabled);
+
+    --edu-purple-900: var(--edu-purple-dark);
+    --edu-purple-700: var(--color-purple-deep);
+    --edu-purple-600: var(--color-purple-mid);
+    --edu-purple-500: var(--color-purple);
+    --edu-purple-400: var(--color-lavender);
+    --edu-purple-200: color-mix(in srgb, var(--color-lavender) 55%, var(--color-white) 45%);
+
+    --edu-brass: var(--color-purple);
+    --edu-brass-soft: color-mix(in srgb, var(--color-purple) 18%, transparent);
+    --edu-focus: var(--color-lavender);
+
+    /* Tipografia unificada */
+    --font-display: "Fraunces", "Iowan Old Style", Georgia, serif;
+    --font-body: "IBM Plex Sans", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    --font-label: "IBM Plex Sans Condensed", "IBM Plex Sans", system-ui, sans-serif;
+    --font-editorial: "Fraunces", Georgia, serif;
+    --font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+
+    /* Escala tipográfica fluida */
+    --step-meta: 0.8125rem;
+    --step-body: clamp(0.9375rem, 0.9rem + 0.15vw, 1rem);
+    --step-lede: clamp(1.0625rem, 1rem + 0.3vw, 1.1875rem);
+    --step-section: clamp(1.375rem, 1.2rem + 0.7vw, 1.75rem);
+    --step-display: clamp(2.15rem, 1.25rem + 4.4vw, 5rem);
+    --step-h2: clamp(1.75rem, 1.2rem + 2.4vw, 3.1rem);
+    --step-h3: clamp(1.125rem, 1.02rem + 0.4vw, 1.35rem);
+    --step-lead: clamp(1.2rem, 1.02rem + 0.9vw, 1.8rem);
+
+    /* Espaçamento fluido */
+    --space-3xs: 0.375rem;
+    --space-2xs: 0.625rem;
+    --space-xs: 0.875rem;
+    --space-sm: clamp(1rem, 0.92rem + 0.4vw, 1.25rem);
+    --space-md: clamp(1.5rem, 1.2rem + 1.4vw, 2.5rem);
+    --space-lg: clamp(2.25rem, 1.7rem + 2.4vw, 3.75rem);
+    --space-xl: clamp(3.25rem, 2.3rem + 4vw, 5.5rem);
+    --space-2xl: clamp(4.5rem, 2.8rem + 6.5vw, 9.5rem);
+    --wrap: 1180px;
+
+    /* Raios e elevação */
+    --radius-xs: 4px;
+    --radius-sm: 8px;
+    --radius-md: 12px;
+    --radius-lg: 16px;
+    --shadow-panel: -28px 0 60px -22px rgba(0, 0, 0, 0.6);
+    --shadow-overlay: 0 30px 70px -30px rgba(0, 0, 0, 0.55);
+
+    /* Curvas de movimento (Emil Kowalski / Apple Fluid Interfaces) */
+    --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+    --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+    --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+    --ease: var(--ease-out);
+
+    --dur-press: 140ms;
+    --dur-fast: 160ms;
+    --dur-base: 220ms;
+    --dur-drawer: 280ms;
+    --dur-entrance: 280ms;
+}

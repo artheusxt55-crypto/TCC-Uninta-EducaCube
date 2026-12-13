@@ -1,4 +1,3 @@
-import BlockTextReveal from "../BlockTextReveal";
 import { ROUTES } from "./content";
 
 
@@ -10,37 +9,12 @@ export default function Closing() {
             aria-labelledby="closing-title"
         >
             <div className="wrap closing__inner">
-                <div
+                <h2
                     id="closing-title"
                     className="closing__statement"
-                    role="heading"
-                    aria-level={2}
                 >
-                    <BlockTextReveal
-                        text="Uma plataforma para transformar conhecimento em prática pedagógica."
-                        align="left"
-                        textColor="inherit"
-                        blockColor="#8b5cf6"
-                        revealType="lines"
-                        direction="left"
-                        rounded={0}
-                        speed={50}
-                        highlight={[]}
-                        font={{
-                            fontFamily: "inherit",
-                            fontWeight: "inherit",
-                            fontSize: "inherit",
-                            lineHeight: "inherit",
-                            letterSpacing: "inherit",
-                        }}
-                        style={{
-                            minHeight: "auto",
-                            height: "auto",
-                            alignItems: "flex-start",
-                            justifyContent: "flex-start",
-                        }}
-                    />
-                </div>
+                    Uma plataforma para transformar conhecimento em prática pedagógica.
+                </h2>
 
                 <div
                     className="closing__actions"

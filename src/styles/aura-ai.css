@@ -24,8 +24,8 @@
 
   --aura-text: #f1edf8;
   --aura-text-soft: #c4bfd2;
-  --aura-text-muted: #9d97ac;
-  --aura-text-faint: #827c90;
+  --aura-text-muted: #a49eb4;
+  --aura-text-faint: #8e889f;
 
   --aura-border: rgba(255, 255, 255, 0.055);
   --aura-border-soft: rgba(255, 255, 255, 0.035);
@@ -48,31 +48,17 @@
   --aura-radius-lg: 18px;
   --aura-radius-pill: 999px;
 
-  --aura-ease: cubic-bezier(0.22, 1, 0.36, 1);
-  --aura-fast: 180ms;
-  --aura-base: 240ms;
-  --aura-slow: 420ms;
+  --aura-ease: var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1));
+  --aura-fast: 150ms;
+  --aura-base: 220ms;
+  --aura-slow: 280ms;
 
-  --aura-font-sans:
-    Inter,
-    ui-sans-serif,
-    system-ui,
-    -apple-system,
-    BlinkMacSystemFont,
-    "Segoe UI",
-    sans-serif;
+  --aura-font-sans: var(--font-body, "IBM Plex Sans", system-ui, sans-serif);
+  --aura-font-serif: var(--font-display, "Fraunces", Georgia, serif);
 
-  --aura-font-serif:
-    "Iowan Old Style",
-    "Palatino Linotype",
-    Palatino,
-    Georgia,
-    ui-serif,
-    serif;
-
-  --aura-motion-distance: 18px;
-  --aura-motion-duration: 720ms;
-  --aura-motion-spring: cubic-bezier(0.22, 1, 0.36, 1);
+  --aura-motion-distance: 12px;
+  --aura-motion-duration: 240ms;
+  --aura-motion-spring: var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1));
 }
 
 
@@ -345,10 +331,10 @@
 .aura-brand-name b {
   color: var(--aura-text-faint);
 
-  font-size: 8.5px;
-  font-weight: 550;
+  font-size: 0.75rem;
+  font-weight: 500;
 
-  letter-spacing: 0.09em;
+  letter-spacing: 0.06em;
 
   text-transform: uppercase;
 }
@@ -502,16 +488,19 @@
   left: 4px;
 
   width: 2px;
-  height: 0;
+  height: 16px;
 
   border-radius: var(--aura-radius-pill);
 
   background: var(--aura-purple-400);
+  opacity: 0;
 
-  transform: translateY(-50%);
+  transform: translateY(-50%) scaleY(0);
+  transform-origin: center;
 
   transition:
-    height var(--aura-base) var(--aura-ease);
+    transform var(--aura-base) var(--aura-ease),
+    opacity var(--aura-fast) var(--aura-ease);
 }
 
 .aura-nav-item svg {
@@ -540,7 +529,8 @@
 }
 
 .aura-nav-item.active::before {
-  height: 16px;
+  opacity: 1;
+  transform: translateY(-50%) scaleY(1);
 
   box-shadow:
     0 0 10px rgba(133, 61, 219, 0.6);
@@ -653,10 +643,10 @@
 
   color: var(--aura-text-faint);
 
-  font-size: 9px;
-  font-weight: 650;
+  font-size: 0.75rem;
+  font-weight: 600;
 
-  letter-spacing: 0.1em;
+  letter-spacing: 0.08em;
 
   text-transform: uppercase;
 }
@@ -759,7 +749,7 @@
 
   padding-right: 44px;
 
-  font-size: 11.5px;
+  font-size: 0.8125rem;
 
   line-height: 1.4;
 }
@@ -921,7 +911,7 @@
 
   color: var(--aura-text-soft);
 
-  font-size: 10.5px;
+  font-size: 0.8125rem;
   font-weight: 600;
 
   white-space: nowrap;
@@ -932,7 +922,7 @@
 .aura-sidebar-user-status {
   color: var(--aura-text-faint);
 
-  font-size: 9px;
+  font-size: 0.75rem;
 }
 
 
@@ -1055,10 +1045,10 @@
 .aura-header-title {
   color: var(--aura-text);
 
-  font-size: 12.5px;
-  font-weight: 650;
+  font-size: 0.875rem;
+  font-weight: 600;
 
-  letter-spacing: 0.03em;
+  letter-spacing: 0.02em;
 }
 
 .aura-header-status {
@@ -1069,14 +1059,14 @@
 
   color: var(--aura-text-muted);
 
-  font-size: 9px;
+  font-size: 0.75rem;
 
   letter-spacing: 0.01em;
 }
 
 .aura-header-status-dot {
-  width: 5px;
-  height: 5px;
+  width: 6px;
+  height: 6px;
 
   border-radius: 50%;
 
@@ -1084,9 +1074,6 @@
 
   box-shadow:
     0 0 9px rgba(133, 61, 219, 0.75);
-
-  animation:
-    auraStatusPulse 2.6s var(--aura-ease) infinite;
 }
 
 
@@ -1428,11 +1415,11 @@
 
   color: var(--aura-text);
 
-  font-size: 11.5px;
+  font-size: 0.875rem;
 
   font-weight: 600;
 
-  line-height: 1.5;
+  line-height: 1.45;
 }
 
 .aura-suggestion-title svg {
@@ -1446,7 +1433,7 @@
 
   color: var(--aura-text-muted);
 
-  font-size: 10px;
+  font-size: 0.75rem;
 
   line-height: 1.5;
 }
@@ -1557,11 +1544,11 @@
 
   color: var(--aura-purple-300);
 
-  font-size: 10px;
+  font-size: 0.75rem;
 
   font-weight: 700;
 
-  letter-spacing: 0.09em;
+  letter-spacing: 0.08em;
 
   text-transform: uppercase;
 }
@@ -1683,9 +1670,11 @@
   left: 50%;
   bottom: calc(100% + 8px);
 
+  transform-origin: bottom center;
   transform:
     translateX(-50%)
-    translateY(3px);
+    translateY(3px)
+    scale(0.97);
 
   padding: 5px 9px;
 
@@ -1697,7 +1686,7 @@
 
   color: var(--aura-text-soft);
 
-  font-size: 9px;
+  font-size: 0.75rem;
 
   white-space: nowrap;
 
@@ -1706,8 +1695,8 @@
   pointer-events: none;
 
   transition:
-    opacity var(--aura-fast) var(--aura-ease),
-    transform var(--aura-fast) var(--aura-ease);
+    opacity 125ms var(--aura-ease),
+    transform 125ms var(--aura-ease);
 
   z-index: 100;
 }
@@ -1717,7 +1706,8 @@
 
   transform:
     translateX(-50%)
-    translateY(0);
+    translateY(0)
+    scale(1);
 }
 
 
@@ -1846,7 +1836,7 @@
 
   color: var(--aura-text-soft);
 
-  font-size: 10px;
+  font-size: 0.75rem;
 
   font-weight: 600;
 
@@ -2266,7 +2256,7 @@
 
   color: var(--aura-text-faint);
 
-  font-size: 9px;
+  font-size: 0.75rem;
 }
 
 .aura-composer-hint {
@@ -2279,17 +2269,12 @@
 .aura-composer-model {
   color: var(--aura-text-faint);
 
-  font-size: 8px;
+  font-size: 0.75rem;
 
-  font-weight: 650;
+  font-weight: 600;
 
-  letter-spacing: 0.09em;
+  letter-spacing: 0.06em;
 }
-
-
-                                                                   
-                     
-                                                                      
 
 .aura-mobile-overlay {
   display: none;
@@ -2298,7 +2283,7 @@
 
   inset: 0;
 
-  width: 100vw;
+  width: 100%;
   height: 100dvh;
 
   background: rgba(0, 0, 0, 0.62);
@@ -2340,113 +2325,10 @@
              
                                                                       
 
-.aura-layout {
-  animation:
-    auraPageReveal 700ms var(--aura-motion-spring) both;
-}
-
-@keyframes auraPageReveal {
-  from {
-    opacity: 0;
-  }
-
-  to {
-    opacity: 1;
-  }
-}
-
-
-  
-             
-                                          
-                                              
-                
-  
-
-.aura-sidebar {
-  animation:
-    auraSidebarFade 720ms var(--aura-motion-spring) both;
-}
-
-@keyframes auraSidebarFade {
-  from {
-    opacity: 0;
-  }
-
-  to {
-    opacity: 1;
-  }
-}
-
-
-.aura-brand {
-  animation:
-    auraBrandReveal 650ms 80ms var(--aura-motion-spring) both;
-}
-
-.aura-new-chat {
-  animation:
-    auraElementReveal 600ms 140ms var(--aura-motion-spring) both;
-}
-
-.aura-navigation {
-  animation:
-    auraElementReveal 600ms 190ms var(--aura-motion-spring) both;
-}
-
-.aura-history {
-  animation:
-    auraElementReveal 600ms 240ms var(--aura-motion-spring) both;
-}
-
-.aura-sidebar-bottom {
-  animation:
-    auraElementReveal 600ms 300ms var(--aura-motion-spring) both;
-}
-
-@keyframes auraBrandReveal {
-  from {
-    opacity: 0;
-
-    transform: translateY(-7px);
-  }
-
-  to {
-    opacity: 1;
-
-    transform: translateY(0);
-  }
-}
-
-@keyframes auraElementReveal {
-  from {
-    opacity: 0;
-
-    transform: translateY(9px);
-  }
-
-  to {
-    opacity: 1;
-
-    transform: translateY(0);
-  }
-}
-
-
-                                 
-
-.aura-nav-item {
-  transform: translateZ(0);
-
-  will-change: transform;
-}
+/* Casca fixa da AURA sem entradas lentas (uso diário de alta frequência); apenas micro-interações táteis */
 
 .aura-nav-item:hover {
   transform: translateX(2px);
-}
-
-.aura-nav-item svg {
-  transform: translateZ(0);
 }
 
 .aura-nav-item:hover svg {
@@ -2458,13 +2340,6 @@
 .aura-nav-item.active svg {
   filter:
     drop-shadow(0 0 7px rgba(133, 61, 219, 0.32));
-}
-
-
-                              
-
-.aura-history-item {
-  transform: translateZ(0);
 }
 
 .aura-history-item:hover {
@@ -2489,154 +2364,6 @@
   }
 }
 
-
-                      
-
-.aura-header {
-  animation:
-    auraHeaderReveal 620ms var(--aura-motion-spring) both;
-}
-
-@keyframes auraHeaderReveal {
-  from {
-    opacity: 0;
-
-    transform: translateY(-8px);
-  }
-
-  to {
-    opacity: 1;
-
-    transform: translateY(0);
-  }
-}
-
-.aura-header-logo {
-  animation:
-    auraLogoFloat 4.5s ease-in-out infinite;
-
-  will-change: transform;
-}
-
-@keyframes auraLogoFloat {
-  0%,
-  100% {
-    transform:
-      translateY(0)
-      scale(1);
-  }
-
-  50% {
-    transform:
-      translateY(-1px)
-      scale(1.015);
-  }
-}
-
-.aura-header-title-group {
-  animation:
-    auraHeaderTextReveal 700ms 100ms var(--aura-motion-spring) both;
-}
-
-@keyframes auraHeaderTextReveal {
-  from {
-    opacity: 0;
-
-    transform: translateX(-6px);
-  }
-
-  to {
-    opacity: 1;
-
-    transform: translateX(0);
-  }
-}
-
-
-                      
-
-.aura-header-status-dot {
-  animation:
-    auraStatusPulse 2.6s var(--aura-ease) infinite,
-    auraStatusGlow 2.6s var(--aura-ease) infinite;
-}
-
-@keyframes auraStatusPulse {
-  0%,
-  100% {
-    opacity: 1;
-  }
-
-  50% {
-    opacity: 0.45;
-  }
-}
-
-@keyframes auraStatusGlow {
-  0%,
-  100% {
-    box-shadow:
-      0 0 7px rgba(133, 61, 219, 0.55);
-  }
-
-  50% {
-    box-shadow:
-      0 0 13px rgba(133, 61, 219, 0.9);
-  }
-}
-
-
-                   
-
-.aura-orb-slot {
-  animation:
-    auraOrbEntrance 1000ms 80ms var(--aura-motion-spring) both,
-    auraOrbFloat 5.5s 1100ms ease-in-out infinite;
-}
-
-@keyframes auraOrbEntrance {
-  0% {
-    opacity: 0;
-
-    transform:
-      translateY(20px)
-      scale(0.82);
-
-    filter: blur(8px);
-  }
-
-  60% {
-    opacity: 1;
-
-    transform:
-      translateY(-3px)
-      scale(1.025);
-
-    filter: blur(0);
-  }
-
-  100% {
-    opacity: 1;
-
-    transform:
-      translateY(0)
-      scale(1);
-
-    filter: blur(0);
-  }
-}
-
-@keyframes auraOrbFloat {
-  0%,
-  100% {
-    transform: translateY(0);
-  }
-
-  50% {
-    transform: translateY(-4px);
-  }
-}
-
 .aura-orb-slot::before {
   animation:
     auraOrbHalo 4.8s ease-in-out infinite;
@@ -2646,13 +2373,11 @@
   0%,
   100% {
     opacity: 0.62;
-
     transform: scale(0.94);
   }
 
   50% {
     opacity: 1;
-
     transform: scale(1.08);
   }
 }
@@ -2665,16 +2390,12 @@
   justify-content: center;
 
   transform:
-    scale(var(--orb-scale, 1))
-    translateZ(0);
+    scale(var(--orb-scale, 1));
 
   transform-origin: center;
 
   transition:
-    transform 300ms var(--aura-motion-spring),
-    filter 400ms var(--aura-motion-spring);
-
-  will-change: transform, filter;
+    transform 220ms var(--aura-motion-spring);
 }
 
 .aura-orb-svg {
@@ -2890,211 +2611,49 @@
 
                                  
 
-.aura-welcome-title {
-  animation:
-    auraTitleReveal 900ms 300ms var(--aura-motion-spring) both;
-}
-
-@keyframes auraTitleReveal {
-  from {
-    opacity: 0;
-
-    transform: translateY(18px);
-
-    filter: blur(8px);
-  }
-
-  to {
-    opacity: 1;
-
-    transform: translateY(0);
-
-    filter: blur(0);
-  }
-}
-
 .aura-welcome-title em {
   display: inline-block;
-
-  animation:
-    auraEducaWordGlow 1.2s 850ms var(--aura-motion-spring) both;
-}
-
-@keyframes auraEducaWordGlow {
-  from {
-    opacity: 0;
-
-    transform:
-      translateY(8px)
-      scale(0.96);
-
-    filter: blur(5px);
-  }
-
-  to {
-    opacity: 1;
-
-    transform:
-      translateY(0)
-      scale(1);
-
-    filter: blur(0);
-  }
-}
-
-.aura-welcome-subtitle {
-  animation:
-    auraSubtitleReveal 800ms 520ms var(--aura-motion-spring) both;
-}
-
-@keyframes auraSubtitleReveal {
-  from {
-    opacity: 0;
-
-    transform: translateY(10px);
-
-    filter: blur(4px);
-  }
-
-  to {
-    opacity: 1;
-
-    transform: translateY(0);
-
-    filter: blur(0);
-  }
-}
-
-
-                           
-
-.aura-suggestions {
-  animation:
-    auraSuggestionsReveal 800ms 650ms var(--aura-motion-spring) both;
-}
-
-@keyframes auraSuggestionsReveal {
-  from {
-    opacity: 0;
-
-    transform: translateY(14px);
-  }
-
-  to {
-    opacity: 1;
-
-    transform: translateY(0);
-  }
-}
-
-.aura-suggestion {
-  transform: translateZ(0);
-
-  will-change: transform;
 }
 
 .aura-suggestion:hover {
   transform:
-    translateY(-3px)
+    translateY(-2px)
     scale(1.005);
 }
 
 .aura-suggestion:active {
   transform:
-    translateY(-1px)
-    scale(0.99);
+    scale(0.97);
 }
 
 .aura-suggestion-title svg {
   transition:
-    transform 280ms var(--aura-motion-spring),
-    filter 280ms var(--aura-motion-spring);
+    transform 200ms var(--aura-motion-spring);
 }
 
 .aura-suggestion:hover .aura-suggestion-title svg {
   transform:
-    translateX(3px)
-    scale(1.06);
-
-  filter:
-    drop-shadow(0 0 7px rgba(167, 139, 250, 0.45));
-}
-
-
-                        
-
-.aura-message {
-  animation:
-    auraMessageReveal 500ms var(--aura-motion-spring) both;
-}
-
-@keyframes auraMessageReveal {
-  from {
-    opacity: 0;
-
-    transform: translateY(10px);
-
-    filter: blur(3px);
-  }
-
-  to {
-    opacity: 1;
-
-    transform: translateY(0);
-
-    filter: blur(0);
-  }
+    translateX(3px);
 }
 
 .aura-user-message {
   transition:
-    border-color 240ms var(--aura-motion-spring),
-    box-shadow 240ms var(--aura-motion-spring),
-    transform 240ms var(--aura-motion-spring);
+    border-color 200ms var(--aura-motion-spring);
 }
 
 .aura-user-message:hover {
   border-color: var(--aura-border-purple-soft);
-
-  box-shadow:
-    0 8px 30px rgba(0, 0, 0, 0.18);
 }
 
 .aura-assistant-avatar {
   transition:
-    transform 280ms var(--aura-motion-spring),
-    box-shadow 280ms var(--aura-motion-spring);
+    transform 200ms var(--aura-motion-spring);
 }
 
 .aura-assistant-message:hover .aura-assistant-avatar {
   transform:
     translateY(-1px)
-    scale(1.025);
-
-  box-shadow:
-    0 0 24px rgba(91, 33, 158, 0.12);
-}
-
-
-                        
-
-.aura-thinking {
-  animation:
-    auraThinkingReveal 420ms var(--aura-motion-spring) both;
-}
-
-@keyframes auraThinkingReveal {
-  from {
-    opacity: 0;
-
-    transform: translateY(5px);
-  }
-
-  to {
-    opacity: 1;
-
-    transform: translateY(0);
-  }
+    scale(1.02);
 }
 
 .aura-thinking-dots {
@@ -3115,68 +2674,22 @@
     0 0 7px rgba(167, 139, 250, 0.42);
 }
 
-
-                               
-
-.aura-message-action {
-  transform: translateZ(0);
-}
-
 .aura-message-action:hover {
   transform: translateY(-1px);
 }
 
 .aura-message-action:active {
-  transform: translateY(0) scale(0.94);
-}
-
-
-                                  
-
-.aura-composer-area {
-  animation:
-    auraComposerReveal 700ms 180ms var(--aura-motion-spring) both;
-}
-
-@keyframes auraComposerReveal {
-  from {
-    opacity: 0;
-
-    transform: translateY(12px);
-  }
-
-  to {
-    opacity: 1;
-
-    transform: translateY(0);
-  }
+  transform: scale(0.95);
 }
 
 .aura-composer-box {
-  transform: translateZ(0);
-
   transition:
-    border-color 320ms var(--aura-motion-spring),
-    box-shadow 320ms var(--aura-motion-spring),
-    transform 320ms var(--aura-motion-spring);
+    border-color 180ms var(--aura-motion-spring),
+    box-shadow 180ms var(--aura-motion-spring);
 }
 
 .aura-composer-box:hover {
-  border-color: rgba(255, 255, 255, 0.12);
-
-  transform: translateY(-1px);
-}
-
-.aura-composer-box:focus-within {
-  transform: translateY(-2px);
-}
-
-.aura-composer-button,
-.aura-microphone-button,
-.aura-send-button {
-  transform: translateZ(0);
-
-  will-change: transform;
+  border-color: rgba(255, 255, 255, 0.14);
 }
 
 .aura-composer-button:hover,
@@ -3188,77 +2701,21 @@
 
 .aura-composer-button:active,
 .aura-microphone-button:active {
-  transform: scale(0.92);
+  transform: scale(0.95);
 }
 
 .aura-send-button:hover:not(:disabled) {
   transform:
-    translateY(-2px)
-    scale(1.035);
+    translateY(-1px)
+    scale(1.03);
 }
 
 .aura-send-button:active:not(:disabled) {
-  transform:
-    translateY(0)
-    scale(0.91);
-}
-
-
-                           
-
-.aura-attachment-chip {
-  animation:
-    auraAttachmentReveal 350ms var(--aura-motion-spring) both;
-}
-
-@keyframes auraAttachmentReveal {
-  from {
-    opacity: 0;
-
-    transform:
-      translateY(5px)
-      scale(0.96);
-  }
-
-  to {
-    opacity: 1;
-
-    transform:
-      translateY(0)
-      scale(1);
-  }
-}
-
-
-                             
-
-.aura-scroll-latest {
-  animation:
-    auraScrollButtonReveal 420ms var(--aura-motion-spring) both;
-}
-
-@keyframes auraScrollButtonReveal {
-  from {
-    opacity: 0;
-
-    transform:
-      translateY(8px)
-      scale(0.94);
-  }
-
-  to {
-    opacity: 1;
-
-    transform:
-      translateY(0)
-      scale(1);
-  }
+  transform: scale(0.95);
 }
 
 .aura-scroll-latest:active {
-  transform:
-    translateY(1px)
-    scale(0.96);
+  transform: scale(0.97);
 }
 
 
@@ -3279,7 +2736,7 @@
 
     inset: 0 !important;
 
-    width: 100vw !important;
+    width: 100% !important;
     height: 100dvh !important;
 
     background: rgba(0, 0, 0, 0.62) !important;
@@ -3346,27 +2803,15 @@
       18px 0 60px rgba(0, 0, 0, 0.5);
 
     transition:
-      transform 350ms cubic-bezier(0.22, 1, 0.36, 1),
-      visibility 0s linear 350ms !important;
-
-      
-                                        
-                          
-      
+      transform 280ms var(--ease-drawer, cubic-bezier(0.32, 0.72, 0, 1)),
+      visibility 0s linear 280ms !important;
 
     animation: none !important;
-
-    will-change: transform;
 
     padding-top: env(safe-area-inset-top);
 
     padding-bottom: env(safe-area-inset-bottom);
   }
-
-
-                                                     
-                   
-                                                        
 
   .aura-sidebar.open {
     transform: translateX(0) !important;
@@ -3376,14 +2821,9 @@
     pointer-events: auto !important;
 
     transition:
-      transform 350ms cubic-bezier(0.22, 1, 0.36, 1),
+      transform 280ms var(--ease-drawer, cubic-bezier(0.32, 0.72, 0, 1)),
       visibility 0s linear 0s !important;
   }
-
-
-                                                     
-                 
-                                                        
 
   .aura-drawer-close {
     display: flex;
@@ -3393,20 +2833,15 @@
 
     position: absolute;
 
-    top: calc(19px + env(safe-area-inset-top));
+    top: calc(14px + env(safe-area-inset-top));
 
-    right: 15px;
+    right: 12px;
 
-    width: 34px;
-    height: 34px;
+    width: 44px;
+    height: 44px;
 
     z-index: 5;
   }
-
-
-                                                     
-                
-                                                        
 
   .aura-mobile-menu-button {
     display: flex;
@@ -3414,8 +2849,8 @@
     align-items: center;
     justify-content: center;
 
-    width: 40px;
-    height: 40px;
+    width: 44px;
+    height: 44px;
   }
 
 
@@ -3654,21 +3089,21 @@
 @media (max-width: 520px) {
 
   .aura-header-title {
-    font-size: 12px;
+    font-size: 0.875rem;
   }
 
   .aura-header-status {
-    font-size: 8.5px;
+    font-size: 0.75rem;
   }
 
   .aura-welcome-title {
-    font-size: 24px;
+    font-size: 1.5rem;
   }
 
   .aura-welcome-subtitle {
-    font-size: 11.5px;
+    font-size: 0.8125rem;
 
-    line-height: 1.65;
+    line-height: 1.6;
   }
 
   .aura-orb-slot {
@@ -3693,7 +3128,7 @@
 
   .aura-markdown,
   .aura-user-message {
-    font-size: 13px;
+    font-size: 0.875rem;
   }
 
   .aura-input-wrapper {
@@ -3707,19 +3142,14 @@
   .aura-composer-button,
   .aura-microphone-button,
   .aura-send-button {
-    width: 36px;
-    height: 36px;
+    width: 44px;
+    height: 44px;
   }
 
   .aura-composer-hint {
-    font-size: 8.5px;
+    font-size: 0.75rem;
   }
 }
-
-
-                                                                   
-                    
-                                                                      
 
 .aura-page button:focus-visible,
 .aura-page input:focus-visible,
@@ -3732,11 +3162,6 @@
   border-radius: var(--aura-radius-xs);
 }
 
-
-                                                                   
-                 
-                                                                      
-
 @media (prefers-reduced-motion: reduce) {
 
   .aura-page *,
@@ -3746,15 +3171,18 @@
 
     animation-iteration-count: 1 !important;
 
-    transition-duration: 0.01ms !important;
-
     scroll-behavior: auto !important;
   }
 
-    
-                        
-                                 
-    
+  .aura-orb,
+  .aura-suggestion,
+  .aura-composer-button,
+  .aura-microphone-button,
+  .aura-send-button,
+  .aura-message-action,
+  .aura-scroll-latest {
+    transform: none !important;
+  }
 
   @media (max-width: 900px) {
 

@@ -47,31 +47,37 @@
 
 .aw-fechar {
   position: absolute;
-  top: 18px;
-  right: 18px;
+  top: 16px;
+  right: 16px;
   z-index: 2;
 
   display: inline-flex;
   align-items: center;
   justify-content: center;
 
-  width: 38px;
-  height: 38px;
+  width: 44px;
+  height: 44px;
 
   border: 1px solid var(--aura-border-strong, rgba(255, 255, 255, 0.14));
   border-radius: 50%;
 
-  background: rgba(255, 255, 255, 0.04);
+  background: rgba(255, 255, 255, 0.06);
   color: var(--aura-text, #f4f1fb);
 
   cursor: pointer;
 
-  transition: transform 0.2s ease, background 0.2s ease;
+  transition: transform 0.16s var(--ease-out, ease-out), background 0.16s var(--ease-out, ease-out);
 }
 
-.aw-fechar:hover {
-  background: rgba(255, 255, 255, 0.1);
-  transform: rotate(90deg);
+.aw-fechar:active {
+  transform: scale(0.95);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .aw-fechar:hover {
+    background: rgba(255, 255, 255, 0.12);
+    transform: rotate(90deg);
+  }
 }
 
 .aw-painel {
@@ -192,7 +198,8 @@
   min-height: 1.3em;
   margin: 0;
 
-  font-size: 24px;
+  font-family: var(--font-display, "Fraunces", Georgia, serif);
+  font-size: clamp(1.25rem, 1.1rem + 0.8vw, 1.5rem);
   font-weight: 600;
   line-height: 1.25;
 }
@@ -411,7 +418,7 @@
   justify-content: center;
   gap: 7px;
 
-  min-height: 40px;
+  min-height: 42px;
   padding: 0 18px;
 
   border: 1px solid var(--aura-border-strong, rgba(255, 255, 255, 0.14));
@@ -421,13 +428,20 @@
   color: inherit;
 
   font: inherit;
-  font-size: 13px;
+  font-size: 0.875rem;
 
   cursor: pointer;
+  transition: background 0.16s var(--ease-out, ease-out), transform 0.14s var(--ease-out, ease-out);
 }
 
-.aw-botao:hover:not(:disabled) {
-  background: rgba(255, 255, 255, 0.1);
+.aw-botao:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .aw-botao:hover:not(:disabled) {
+    background: rgba(255, 255, 255, 0.1);
+  }
 }
 
 .aw-botao:disabled {
@@ -443,25 +457,6 @@
 
 .aw-botao.brilho {
   position: relative;
-
-  overflow: hidden;
-}
-
-.aw-botao.brilho::after {
-  position: absolute;
-  inset: 0;
-
-  background: linear-gradient(110deg, transparent 30%, rgba(255, 255, 255, 0.35) 50%, transparent 70%);
-  content: "";
-  transform: translateX(-120%);
-
-  animation: aw-brilho 2.4s ease-in-out infinite;
-}
-
-@keyframes aw-brilho {
-  to {
-    transform: translateX(120%);
-  }
 }
 
 .aw-gira {
@@ -477,27 +472,31 @@
 @media (max-width: 640px) {
   .aw-painel {
     padding: 20px 16px;
+    margin-top: 24px;
   }
 
   .aw-opcoes {
     grid-template-columns: 1fr;
   }
 
-  .aw-pergunta {
-    font-size: 20px;
-  }
-
   .aw-atalho {
     display: none;
+  }
+
+  .aw-botao,
+  .aw-editar {
+    min-height: 44px;
+    min-width: 44px;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .aw-orbe,
   .aw-cursor,
-  .aw-botao.brilho::after,
-  .aw-fechar {
+  .aw-gira {
     animation: none;
-    transition: none;
+  }
+  .aw-fechar,
+  .aw-botao {
+    transform: none !important;
   }
 }

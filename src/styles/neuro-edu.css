@@ -1,9 +1,3 @@
-@import url("https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..700;1,9..144,300..700&family=IBM+Plex+Sans+Condensed:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500&display=swap");
-
-                                                                        
-                             
-                                                                           
-
 @layer reset, tokens, base, header, hero, workspace, showcase, home, panel, cookie, motion, responsive;
 
                                                                         
@@ -37,9 +31,9 @@
         --color-lavender: var(--color-mono-8);
 
         --color-text-primary: #f2f0f4;
-        --color-text-secondary: #bfbcc8;
-        --color-text-muted: #868093;
-        --color-text-disabled: #54515d;
+        --color-text-secondary: #c4bfd2;
+        --color-text-muted: #9891a8;
+        --color-text-disabled: #6b657a;
 
         --color-white: #f7f5fa;
 
@@ -102,26 +96,21 @@
         --shadow-panel: -28px 0 60px -22px rgba(0, 0, 0, 0.6);
         --shadow-overlay: 0 30px 70px -30px rgba(0, 0, 0, 0.55);
 
-        --ease: cubic-bezier(0.22, 0.61, 0.36, 1);
+        --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+        --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+        --ease: var(--ease-out);
         --dur-fast: 0.16s;
-        --dur-base: 0.28s;
-        --dur-entrance: 0.9s;
+        --dur-base: 0.22s;
+        --dur-entrance: 0.28s;
 
-                                                                          
-                                                                          
-                                                                            
-                              
-                                                                     
-                                                                  
+        --font-label: "IBM Plex Sans Condensed", "IBM Plex Sans", system-ui, sans-serif;
 
-        --font-label: "IBM Plex Sans Condensed", "IBM Plex Sans", "Segoe UI", sans-serif;
+        --step-display: clamp(2.15rem, 1.25rem + 4.4vw, 5rem);
+        --step-h2: clamp(1.75rem, 1.2rem + 2.4vw, 3.1rem);
+        --step-h3: clamp(1.125rem, 1.02rem + 0.4vw, 1.35rem);
+        --step-lead: clamp(1.2rem, 1.02rem + 0.9vw, 1.8rem);
 
-        --step-display: clamp(2.7rem, 1.4rem + 4.6vw, 5rem);
-        --step-h2: clamp(1.9rem, 1.25rem + 2.4vw, 3.1rem);
-        --step-h3: clamp(1.15rem, 1.05rem + 0.4vw, 1.35rem);
-        --step-lead: clamp(1.3rem, 1.05rem + 1vw, 1.8rem);
-
-        --space-2xl: clamp(5rem, 3rem + 7vw, 9.5rem);
+        --space-2xl: clamp(4.5rem, 2.8rem + 6.5vw, 9.5rem);
         --wrap: 1180px;
     }
 }
@@ -151,6 +140,7 @@
         font-family: var(--font-body);
         font-size: var(--step-body);
         line-height: 1.6;
+        overflow-x: clip;
         -webkit-font-smoothing: antialiased;
     }
 
@@ -220,7 +210,6 @@
             animation-duration: 0.001ms !important;
             animation-delay: 0s !important;
             animation-iteration-count: 1 !important;
-            transition-duration: 0.001ms !important;
         }
     }
 
@@ -347,17 +336,19 @@
         display: flex;
         align-items: center;
         justify-content: space-between;
-        gap: var(--space-md);
+        gap: var(--space-sm);
+        min-height: 64px;
         padding:
-            var(--space-xs)
-            clamp(20px, 4vw, 40px);
+            var(--space-2xs)
+            clamp(16px, 4vw, 40px);
         background:
             color-mix(
                 in srgb,
-                var(--edu-bg) 82%,
+                var(--edu-bg) 84%,
                 transparent
             );
         backdrop-filter: blur(8px);
+        -webkit-backdrop-filter: blur(8px);
         border-block-end: 1px solid var(--edu-line);
     }
 
@@ -380,8 +371,9 @@
     }
 
     .brand-glyph {
-        width: 22px;
-        height: 22px;
+        width: 32px;
+        height: 32px;
+        object-fit: contain;
         color: var(--edu-purple-400);
         flex-shrink: 0;
     }
@@ -627,7 +619,7 @@
         width: 100%;
         max-width: var(--wrap);
         margin-inline: auto;
-        padding-inline: clamp(20px, 4vw, 40px);
+        padding-inline: clamp(16px, 4vw, 40px);
     }
 
     .hero {
@@ -701,9 +693,8 @@
 
     .hero-title__static {
         display: inline-block;
-        opacity: 0;
-        transform: translate3d(0, 0.2em, 0);
-        animation: hero-title-in 0.7s cubic-bezier(0.19, 1, 0.22, 1) forwards;
+        opacity: 1;
+        transform: none;
     }
 
     .hero-title__reveal {
@@ -723,21 +714,6 @@
 
     .hero-title__letter--accent {
         text-shadow: 0 0 28px color-mix(in srgb, var(--color-purple) 22%, transparent);
-    }
-
-    @media (prefers-reduced-motion: no-preference) {
-        :root:not(.perf-reduced) .hero-title__letter {
-            opacity: 0;
-            color: color-mix(in srgb, var(--color-white) 55%, transparent);
-            transform: translate3d(0, 0.22em, 0);
-            animation: hero-letter-in 0.7s cubic-bezier(0.19, 1, 0.22, 1) forwards;
-            animation-delay: calc(0.16s + (var(--i) * 0.026s));
-            will-change: transform, opacity, color;
-        }
-
-        :root:not(.perf-reduced) .hero-title__letter--accent {
-            animation-name: hero-letter-in-accent;
-        }
     }
 
     @keyframes hero-title-in {
@@ -2163,10 +2139,10 @@
         inset-block: 0;
         inset-inline-end: 0;
         z-index: 69;
-        width: min(560px, 94vw);
+        width: min(560px, 100vw);
         padding:
             clamp(72px, 8vw, 88px)
-            clamp(24px, 4vw, 48px)
+            clamp(16px, 4vw, 48px)
             96px;
         background: var(--edu-bg-elevated);
         color: var(--edu-text);
@@ -2177,8 +2153,8 @@
         visibility: hidden;
         pointer-events: none;
         transition:
-            transform 0.32s var(--ease),
-            visibility 0s linear 0.32s;
+            transform 0.28s var(--ease-drawer),
+            visibility 0s linear 0.28s;
         box-shadow: var(--shadow-panel);
 
         &.active {
@@ -2441,8 +2417,9 @@
     }
 
     .cookie-btn {
+        min-height: 40px;
         padding: 8px 14px;
-        font-size: 0.8rem;
+        font-size: 0.8125rem;
         font-weight: 500;
         border-radius: var(--radius-sm);
         border: 1px solid var(--edu-line-strong);
@@ -2450,9 +2427,16 @@
         white-space: nowrap;
         transition:
             border-color var(--dur-fast) var(--ease),
-            color var(--dur-fast) var(--ease);
+            color var(--dur-fast) var(--ease),
+            transform var(--dur-press) var(--ease);
 
-        &:hover {
+        &:active {
+            transform: scale(0.97);
+        }
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+        .cookie-btn:hover {
             border-color: var(--edu-purple-400);
             color: var(--edu-text);
         }
@@ -2473,6 +2457,10 @@
             width: 100%;
             justify-content: flex-end;
         }
+
+        .cookie-btn {
+            min-height: 44px;
+        }
     }
 }
 
@@ -2490,18 +2478,18 @@
                 both;
         }
 
-        .hero-content > :nth-child(2) { animation-delay: 0.07s; }
-        .hero-content > :nth-child(3) { animation-delay: 0.14s; }
-        .hero-content > :nth-child(4) { animation-delay: 0.21s; }
-        .hero-content > :nth-child(5) { animation-delay: 0.28s; }
-        .hero-content > :nth-child(6) { animation-delay: 0.34s; }
+        .hero-content > :nth-child(2) { animation-delay: 0.03s; }
+        .hero-content > :nth-child(3) { animation-delay: 0.06s; }
+        .hero-content > :nth-child(4) { animation-delay: 0.09s; }
+        .hero-content > :nth-child(5) { animation-delay: 0.12s; }
+        .hero-content > :nth-child(6) { animation-delay: 0.15s; }
 
         #brain-viewport {
             animation:
                 rise var(--dur-entrance)
                 var(--ease)
                 both;
-            animation-delay: 0.16s;
+            animation-delay: 0.08s;
         }
 
         @keyframes rise {
@@ -2531,8 +2519,15 @@
                                                                 
                                                                           
 
+    @media (max-width: 1260px) {
+        .brand-affiliation {
+            display: none;
+        }
+    }
+
     @media (max-width: 1100px) {
-        .site-nav {
+        .site-nav,
+        .educacube-animated-menu {
             display: none;
         }
 
@@ -2540,20 +2535,18 @@
             display: inline-flex;
         }
 
-        .brand-affiliation {
-            display: none;
-        }
-
         .mobile-menu {
             position: fixed;
-            inset-block-start: 72px;
+            inset-block-start: 64px;
             inset-inline: 0;
             z-index: 49;
             display: flex;
             flex-direction: column;
+            max-height: calc(100dvh - 64px);
+            overflow-y: auto;
             padding:
-                var(--space-sm)
-                clamp(20px, 4vw, 40px)
+                var(--space-xs)
+                clamp(16px, 4vw, 40px)
                 var(--space-md);
             background: var(--edu-bg-raised);
             border-block-end: 1px solid var(--edu-line);
@@ -2561,7 +2554,10 @@
 
         .mobile-menu a,
         .mobile-menu button {
-            padding-block: var(--space-xs);
+            display: flex;
+            align-items: center;
+            min-height: 44px;
+            padding-block: var(--space-2xs);
             font-size: 1rem;
             color: var(--edu-text-muted);
             text-align: start;
@@ -2572,8 +2568,9 @@
 
     @media (min-width: 981px) and (max-width: 1100px) {
         .mobile-menu {
-            inset-block-start: 88px;
+            inset-block-start: 84px;
             inset-inline: 14px;
+            max-height: calc(100dvh - 98px);
             border: 1px solid var(--edu-line);
             border-radius: var(--radius-md);
         }
@@ -2726,7 +2723,7 @@
         }
 
         .mobile-menu {
-            inset-block-start: 72px;
+            inset-block-start: 64px;
             inset-inline: 0;
             border: 0;
             border-block-end: 1px solid var(--edu-line);
@@ -2836,6 +2833,10 @@
             gap: var(--space-sm);
         }
 
+        .journey__step {
+            padding-inline-start: 2.15rem;
+        }
+
         .eco-nodes {
             grid-template-columns: 1fr;
         }
@@ -2897,48 +2898,41 @@
                                                                    
                                                                            
         .problem__list.is-visible .problem__row {
-            animation: edu-item-in 650ms var(--ease) both;
+            animation: edu-item-in 260ms var(--ease) both;
         }
 
-        .problem__list.is-visible .problem__row:nth-child(1) { animation-delay: 80ms; }
-        .problem__list.is-visible .problem__row:nth-child(2) { animation-delay: 150ms; }
-        .problem__list.is-visible .problem__row:nth-child(3) { animation-delay: 220ms; }
-        .problem__list.is-visible .problem__row:nth-child(4) { animation-delay: 290ms; }
-        .problem__list.is-visible .problem__row:nth-child(5) { animation-delay: 360ms; }
+        .problem__list.is-visible .problem__row:nth-child(1) { animation-delay: 30ms; }
+        .problem__list.is-visible .problem__row:nth-child(2) { animation-delay: 65ms; }
+        .problem__list.is-visible .problem__row:nth-child(3) { animation-delay: 100ms; }
+        .problem__list.is-visible .problem__row:nth-child(4) { animation-delay: 135ms; }
+        .problem__list.is-visible .problem__row:nth-child(5) { animation-delay: 170ms; }
 
-                                                                        
-                                                                       
-                                                                           
         .journey__step.is-visible .journey__body {
-            animation: edu-item-in 700ms var(--ease) both;
+            animation: edu-item-in 280ms var(--ease) both;
         }
 
         .journey__step.is-visible .journey__numeral {
-            animation: edu-numeral-in 900ms var(--ease) both;
+            animation: edu-numeral-in 320ms var(--ease) both;
         }
 
         .journey__step:nth-child(2) .journey__body,
-        .journey__step:nth-child(2) .journey__numeral { animation-delay: 70ms; }
+        .journey__step:nth-child(2) .journey__numeral { animation-delay: 40ms; }
         .journey__step:nth-child(3) .journey__body,
-        .journey__step:nth-child(3) .journey__numeral { animation-delay: 140ms; }
+        .journey__step:nth-child(3) .journey__numeral { animation-delay: 80ms; }
         .journey__step:nth-child(4) .journey__body,
-        .journey__step:nth-child(4) .journey__numeral { animation-delay: 210ms; }
+        .journey__step:nth-child(4) .journey__numeral { animation-delay: 120ms; }
         .journey__step:nth-child(5) .journey__body,
-        .journey__step:nth-child(5) .journey__numeral { animation-delay: 280ms; }
+        .journey__step:nth-child(5) .journey__numeral { animation-delay: 160ms; }
 
-                                                                        
-                                                                      
-                                                    
-                                                                           
         .modules__lists .module-row.is-visible {
-            animation: edu-item-in 650ms var(--ease) both;
+            animation: edu-item-in 260ms var(--ease) both;
         }
 
-        .modules__lists .module-row:nth-child(1) { animation-delay: 60ms; }
-        .modules__lists .module-row:nth-child(2) { animation-delay: 130ms; }
-        .modules__lists .module-row:nth-child(3) { animation-delay: 200ms; }
-        .modules__lists .module-row:nth-child(4) { animation-delay: 270ms; }
-        .modules__lists .module-row:nth-child(5) { animation-delay: 340ms; }
+        .modules__lists .module-row:nth-child(1) { animation-delay: 30ms; }
+        .modules__lists .module-row:nth-child(2) { animation-delay: 65ms; }
+        .modules__lists .module-row:nth-child(3) { animation-delay: 100ms; }
+        .modules__lists .module-row:nth-child(4) { animation-delay: 135ms; }
+        .modules__lists .module-row:nth-child(5) { animation-delay: 170ms; }
 
         .modules__lists .module-row.is-visible .module-row__link {
             transition:
@@ -2947,9 +2941,14 @@
                 translate var(--dur-base) var(--ease);
         }
 
-        .modules__lists .module-row__link:hover,
         .modules__lists .module-row__link:focus-visible {
             translate: 4px 0;
+        }
+
+        @media (hover: hover) and (pointer: fine) {
+            .modules__lists .module-row__link:hover {
+                translate: 4px 0;
+            }
         }
 
                                                                         
@@ -3139,115 +3138,61 @@
 
 .educacube-menu-item {
     position: relative;
-
     display: inline-flex;
     align-items: center;
     justify-content: center;
-
     flex: 0 0 auto;
-
     height: 40px;
     min-width: 40px;
-
-    padding: 0 8px;
-
+    padding: 0 11px;
     border: 1px solid transparent;
-    border-radius: 11px;
-
-    color: inherit;
+    border-radius: 10px;
+    color: var(--edu-text-muted);
     text-decoration: none;
-
     white-space: nowrap;
-
-      
-                                             
-       
     transition:
-        background-color 360ms
-            cubic-bezier(0.22, 1, 0.36, 1),
-        border-color 360ms
-            cubic-bezier(0.22, 1, 0.36, 1);
+        background-color var(--dur-base) var(--ease-out),
+        border-color var(--dur-base) var(--ease-out),
+        color var(--dur-fast) var(--ease-out),
+        transform var(--dur-press) var(--ease-out);
 }
 
-
-                                                            
-                 
-                                                               
+.educacube-menu-item:active {
+    transform: scale(0.97);
+}
 
 @media (hover: hover) and (pointer: fine) {
     .educacube-menu-item:hover {
+        color: var(--edu-text);
         background: rgba(255, 255, 255, 0.055);
-        border-color: rgba(255, 255, 255, 0.075);
-    }
-
-    .educacube-menu-item:hover
-    .educacube-menu-item__icon {
-        transform: translateY(-1px);
+        border-color: rgba(255, 255, 255, 0.08);
     }
 }
 
+.educacube-menu-item.is-active {
+    color: var(--edu-text);
+    background: rgba(255, 255, 255, 0.075);
+    border-color: var(--edu-line-strong);
+}
 
-                                                            
-        
-                                                               
+.educacube-menu-item__icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 18px;
+    height: 18px;
+    flex: 0 0 18px;
+    color: var(--edu-purple-400);
+}
 
 .educacube-menu-item__label {
     display: block;
-
-    max-width: 0;
-
-    margin-left: 0;
-
-    overflow: hidden;
-
-    opacity: 0;
-
+    margin-left: 7px;
     white-space: nowrap;
-
-    font-size: 0.79rem;
+    font-size: 0.8125rem;
     font-weight: 500;
     line-height: 1;
-
-    transform: translateX(-4px);
-
-    transition:
-        max-width 280ms
-            cubic-bezier(0.16, 1, 0.3, 1),
-
-        margin-left 240ms
-            cubic-bezier(0.16, 1, 0.3, 1),
-
-        opacity 220ms ease,
-
-        transform 280ms
-            cubic-bezier(0.16, 1, 0.3, 1);
 }
-
-.educacube-menu-item__label.is-visible {
-    max-width: 190px;
-
-    margin-left: 7px;
-
-    opacity: 1;
-
-    transform: translateX(0);
-}
-
-.educacube-menu-item.is-active
-.educacube-menu-item__label {
-    max-width: 190px;
-
-    margin-left: 7px;
-
-    opacity: 1;
-
-    transform: translateX(0);
-}
-
-
-                                                            
-         
-                                                               
 
 @media (max-width: 1180px) {
     .educacube-animated-menu {
@@ -3255,38 +3200,20 @@
     }
 
     .educacube-menu-item {
-        padding-left: 6px;
-        padding-right: 6px;
-    }
-
-    .educacube-menu-item__label.is-visible,
-    .educacube-menu-item.is-active
-    .educacube-menu-item__label {
-        max-width: 145px;
+        padding-inline: 8px;
     }
 }
 
-
-                                                            
-         
-                                                               
-
-@media (max-width: 900px) {
+@media (max-width: 1100px) {
     .educacube-animated-menu {
         display: none;
     }
 }
 
-
-                                                            
-                 
-                                                               
-
 @media (prefers-reduced-motion: reduce) {
     .educacube-menu-item,
     .educacube-menu-item__icon,
     .educacube-menu-item__label {
-        transition: none !important;
         animation: none !important;
         transform: none !important;
     }

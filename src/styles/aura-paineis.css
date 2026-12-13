@@ -3,8 +3,10 @@
 .ap-pagina {
   flex: 1;
   min-height: 0;
+  min-width: 0;
 
   overflow-y: auto;
+  scrollbar-gutter: stable;
 
   display: flex;
   flex-direction: column;
@@ -46,7 +48,7 @@
   justify-content: center;
   gap: 6px;
 
-  min-height: 34px;
+  min-height: 38px;
   padding: 0 14px;
 
   border: 1px solid var(--aura-border-strong);
@@ -56,14 +58,24 @@
   color: var(--aura-text);
 
   font: inherit;
-  font-size: 12px;
+  font-size: 0.8125rem;
 
   cursor: pointer;
+  transition:
+    border-color var(--dur-fast, 160ms) var(--ease-out),
+    background var(--dur-fast, 160ms) var(--ease-out),
+    transform var(--dur-press, 140ms) var(--ease-out);
 }
 
-.ap-botao:hover:not(:disabled) {
-  border-color: var(--aura-border-purple);
-  background: var(--aura-glow-soft);
+.ap-botao:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .ap-botao:hover:not(:disabled) {
+    border-color: var(--aura-border-purple);
+    background: var(--aura-glow-soft);
+  }
 }
 
 .ap-botao:disabled {
@@ -86,8 +98,8 @@
   align-items: center;
   justify-content: center;
 
-  width: 28px;
-  height: 28px;
+  width: 36px;
+  height: 36px;
 
   border: 0;
   border-radius: var(--aura-radius-xs);
@@ -96,6 +108,14 @@
   color: var(--aura-text-soft);
 
   cursor: pointer;
+  transition:
+    background var(--dur-fast, 160ms) var(--ease-out),
+    color var(--dur-fast, 160ms) var(--ease-out),
+    transform var(--dur-press, 140ms) var(--ease-out);
+}
+
+.ap-icone:active {
+  transform: scale(0.95);
 }
 
 .ap-busca {
@@ -323,7 +343,7 @@
 }
 
 .ap-opcao {
-  min-height: 34px;
+  min-height: 38px;
   padding: 0 14px;
 
   border: 1px solid var(--aura-border-strong);
@@ -333,9 +353,17 @@
   color: var(--aura-text-soft);
 
   font: inherit;
-  font-size: 12px;
+  font-size: 0.8125rem;
 
   cursor: pointer;
+  transition:
+    border-color var(--dur-fast, 160ms) var(--ease-out),
+    background var(--dur-fast, 160ms) var(--ease-out),
+    transform var(--dur-press, 140ms) var(--ease-out);
+}
+
+.ap-opcao:active {
+  transform: scale(0.97);
 }
 
 .ap-opcao.ativa {
@@ -460,6 +488,24 @@
 
   .ap-cabecalho {
     flex-direction: column;
+  }
+
+  .ap-botao,
+  .ap-opcao,
+  .ap-icone {
+    min-height: 44px;
+    min-width: 44px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ap-gira {
+    animation: none;
+  }
+  .ap-botao,
+  .ap-icone,
+  .ap-opcao {
+    transform: none !important;
   }
 }
 

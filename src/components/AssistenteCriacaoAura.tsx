@@ -22,7 +22,7 @@ interface Props {
   onFechar: () => void;
 }
 
-const ease = [0.22, 1, 0.36, 1] as const;
+const ease = [0.23, 1, 0.32, 1] as const;
 
 /** Efeito de digitação da pergunta (desligado com "reduzir movimento"). */
 function useDigitacao(texto: string, ativo: boolean): string {
@@ -228,14 +228,12 @@ export function AssistenteCriacaoAura({
     variants: {
       entrar: (d: number) => ({
         opacity: 0,
-        x: reduzir ? 0 : d * 56,
-        filter: reduzir ? "none" : "blur(6px)",
+        transform: reduzir ? "none" : `translateX(${d * 28}px)`,
       }),
-      ficar: { opacity: 1, x: 0, filter: "blur(0px)" },
+      ficar: { opacity: 1, transform: "translateX(0px)" },
       sair: (d: number) => ({
         opacity: 0,
-        x: reduzir ? 0 : d * -56,
-        filter: reduzir ? "none" : "blur(6px)",
+        transform: reduzir ? "none" : `translateX(${d * -28}px)`,
       }),
     },
     initial: "entrar",
@@ -273,14 +271,9 @@ export function AssistenteCriacaoAura({
         transition={{ duration: reduzir ? 0 : 0.26, ease }}
       >
         <header className="aw-topo">
-          <motion.span
-            className="aw-selo"
-            animate={reduzir ? undefined : { rotate: [0, 10, -8, 0], scale: [1, 1.12, 1] }}
-            transition={{ duration: 2.6, repeat: Infinity, repeatDelay: 2.4, ease: "easeInOut" }}
-            aria-hidden="true"
-          >
+          <span className="aw-selo" aria-hidden="true">
             <Sparkles size={16} />
-          </motion.span>
+          </span>
 
           <div>
             <h2>{titulo}</h2>
@@ -378,7 +371,7 @@ export function AssistenteCriacaoAura({
                       className="aw-opcoes"
                       initial="oculto"
                       animate="visivel"
-                      variants={{ visivel: { transition: { staggerChildren: reduzir ? 0 : 0.07, delayChildren: reduzir ? 0 : 0.25 } } }}
+                      variants={{ visivel: { transition: { staggerChildren: reduzir ? 0 : 0.04, delayChildren: reduzir ? 0 : 0.03 } } }}
                     >
                       {passo.opcoes.map((o, i) => {
                         const ativa = valor === o;
@@ -390,11 +383,11 @@ export function AssistenteCriacaoAura({
                             className={`aw-opcao ${ativa ? "ativa" : ""}`}
                             aria-pressed={ativa}
                             variants={{
-                              oculto: { opacity: 0, y: reduzir ? 0 : 12 },
-                              visivel: { opacity: 1, y: 0, transition: { duration: 0.22, ease } },
+                              oculto: { opacity: 0, transform: reduzir ? "none" : "translateY(10px)" },
+                              visivel: { opacity: 1, transform: "translateY(0px)", transition: { duration: 0.2, ease } },
                             }}
-                            whileHover={reduzir ? undefined : { y: -3, scale: 1.015 }}
-                            whileTap={reduzir ? undefined : { scale: 0.97 }}
+                            whileHover={reduzir ? undefined : { transform: "translateY(-2px) scale(1.01)" }}
+                            whileTap={reduzir ? undefined : { transform: "scale(0.97)" }}
                             onClick={() => escolher(o)}
                           >
                             <span className="aw-tecla">{i + 1}</span>
@@ -428,9 +421,9 @@ export function AssistenteCriacaoAura({
                       placeholder={passo.opcoes.length ? "Ou escreva a sua resposta" : "Escreva aqui"}
                       aria-label={passo.pergunta}
                       onChange={(e) => digitar(e.target.value)}
-                      initial={reduzir ? false : { opacity: 0, y: 12 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      transition={{ delay: reduzir ? 0 : 0.45, duration: 0.4, ease }}
+                      initial={reduzir ? false : { opacity: 0, transform: "translateY(8px)" }}
+                      animate={{ opacity: 1, transform: "translateY(0px)" }}
+                      transition={{ delay: reduzir ? 0 : 0.08, duration: 0.2, ease }}
                     />
                   )}
                 </motion.section>
