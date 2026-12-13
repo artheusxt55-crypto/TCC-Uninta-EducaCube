@@ -124,10 +124,10 @@ export default function Hero({ isFull }: HeroProps) {
                         </a>
 
                         <a
-                            href={ROUTES.atlas}
+                            href="#ecossistema"
                             className="chalk-link"
                         >
-                            Explorar o mapa da aprendizagem
+                            Explorar o ecossistema da plataforma
                         </a>
                     </div>
                 </div>
