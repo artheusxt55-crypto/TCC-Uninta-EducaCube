@@ -50,6 +50,7 @@ before(async () => {
   H.chat = (await import("../chat.js")).default;
   H.verificacao = (await import("../enviar-verificacao.js")).default;
   H.acesso = (await import("../registrar-acesso.js")).default;
+  H.memoria = (await import("../memoria.js")).default;
 });
 
 function chamar(handler, { token, headers = {}, method = "POST", body = { prompt: "oi" }, socket } = {}) {
@@ -69,7 +70,7 @@ function chamar(handler, { token, headers = {}, method = "POST", body = { prompt
   return handler(req, res).then(() => saida);
 }
 
-for (const nome of ["chat", "verificacao", "acesso"]) {
+for (const nome of ["chat", "verificacao", "acesso", "memoria"]) {
   test(`${nome}: sem token -> 401`, async () => {
     const r = await chamar(H[nome], {});
     assert.equal(r.status, 401);
@@ -88,13 +89,14 @@ for (const nome of ["chat", "verificacao", "acesso"]) {
     assert.equal(r.json.codigo, "ORIGIN_NOT_ALLOWED");
   });
 
-  test(`${nome}: GET -> 405 e OPTIONS -> 204`, async () => {
-    assert.equal((await chamar(H[nome], { method: "GET", token: "ok" })).status, 405);
+  test(`${nome}: método inválido e OPTIONS -> 204`, async () => {
+    const metodoInvalido = nome === "memoria" ? "DELETE" : "GET";
+    assert.equal((await chamar(H[nome], { method: metodoInvalido, token: "ok" })).status, 405);
     assert.equal((await chamar(H[nome], { method: "OPTIONS", headers: { origin: "https://educacube.online" } })).status, 204);
   });
 }
 
-for (const nome of ["chat", "acesso"]) {
+for (const nome of ["chat", "acesso", "memoria"]) {
   test(`${nome}: e-mail não verificado -> 403`, async () => {
     const r = await chamar(H[nome], { token: "naoverif" });
     assert.equal(r.status, 403);
