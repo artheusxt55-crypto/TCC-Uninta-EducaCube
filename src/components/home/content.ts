@@ -26,7 +26,7 @@ export type Action =
 export const ROUTES = {
     login: "/login",
     aura: "/aura",
-    biblioteca: "/biblioteca.html",
+    biblioteca: "/biblioteca",
     atlas: "/atlas.html",
     privacidade: "/privacidade.html",
     cookies: "/cookies.html",

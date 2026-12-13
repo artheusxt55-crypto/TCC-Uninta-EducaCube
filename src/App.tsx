@@ -5,6 +5,7 @@ import LabPage from "./pages/LabPage";
 
 const ProtectedRoute = lazy(() => import("./components/ProtectedRoute"));
 const AuraAI = lazy(() => import("./pages/AuraAI"));
+const BibliotecaPage = lazy(() => import("./pages/BibliotecaPage"));
 const LoginPage = lazy(() => import("./pages/LoginPage"));
 const DashboardAluno = lazy(() => import("./pages/DashboardAluno"));
 const DashboardProfessor = lazy(() => import("./pages/DashboardProfessor"));
@@ -68,6 +69,25 @@ function App() {
             element={
               <ProtectedRoute>
                 <AuraAI />
+              </ProtectedRoute>
+            }
+          />
+
+          {/* Biblioteca Digital protegida por autenticação */}
+          <Route
+            path="/biblioteca"
+            element={
+              <ProtectedRoute>
+                <BibliotecaPage />
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path="/biblioteca/"
+            element={
+              <ProtectedRoute>
+                <BibliotecaPage />
               </ProtectedRoute>
             }
           />

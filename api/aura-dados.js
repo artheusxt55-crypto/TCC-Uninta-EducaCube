@@ -17,6 +17,7 @@ import {
   extrairTextoPdf,
   extrairTextoArquivo,
 } from "./_lib/aura-dados.js";
+import { listarMateriaisBiblioteca } from "./_lib/biblioteca.js";
 
 /* /api/aura-dados — biblioteca da AURA (estudos, provas, materiais), configurações e leitura de PDF.
    Uma função só (limite de funções da Vercel). O UID vem SEMPRE do ID Token validado, nunca do corpo.
@@ -40,7 +41,7 @@ function lerBody(req) {
       return {};
     }
   }
-  return typeof b === "object" ? b : {};
+  return b && typeof b === "object" && !Array.isArray(b) ? b : {};
 }
 
 export default async function handler(req, res) {
@@ -86,6 +87,10 @@ export default async function handler(req, res) {
         case "extrair_pdf":
           await exigirRateLimit({ chave: `rl:extrair:${uid}`, limite: 20, janelaSegundos: 300 });
           return res.status(200).json({ sucesso: true, ...(await extrairTextoPdf(corpo.base64)) });
+
+        case "listar_biblioteca":
+          await exigirRateLimit({ chave: `rl:bib:${uid}`, limite: 60, janelaSegundos: 300 });
+          return res.status(200).json({ sucesso: true, materiais: await listarMateriaisBiblioteca() });
 
         default:
           throw new ErroApi(400, "ACTION_INVALID", "Ação inválida.");
