@@ -1,56 +1,72 @@
+import { ArrowRight } from "lucide-react";
+
 import ActionLink from "./ActionLink";
-import { IconArrow } from "./icons";
-import { MODULES, ROUTES, SUPPORT_RESOURCES } from "./content";
-import type { ModuleId } from "./content";
+import { ROUTES, type ModuleId } from "./content";
 
 type ModulesProps = {
     onOpenModule: (id: ModuleId) => void;
 };
 
+const MODULE_CARDS: {
+    id: ModuleId;
+    numero: string;
+    nome: string;
+    resumo: string;
+}[] = [
+    {
+        id: "diagnostico",
+        numero: "01",
+        nome: "Diagnóstico",
+        resumo: "Identifique lacunas da turma antes de planejar.",
+    },
+    {
+        id: "planejamento",
+        numero: "02",
+        nome: "Planejamento",
+        resumo: "Monte roteiros de aula prontos para aplicar.",
+    },
+    {
+        id: "bncc",
+        numero: "03",
+        nome: "BNCC",
+        resumo: "Encontre habilidades e objetivos curriculares.",
+    },
+    {
+        id: "intervencao",
+        numero: "04",
+        nome: "Intervenção",
+        resumo: "Gere ações práticas para recomposição.",
+    },
+];
+
 export default function Modules({ onOpenModule }: ModulesProps) {
     return (
         <section
-            className="kl-section kl-modules"
+            className="ec-section ec-modules"
             id="modulos"
             aria-labelledby="modules-title"
         >
+            <span id="plataforma" className="anchor-mark" aria-hidden="true" />
+            <span id="como-funciona" className="anchor-mark" aria-hidden="true" />
             <span id="ferramentas" className="anchor-mark" aria-hidden="true" />
 
             <div className="wrap">
-                {/* Asymmetric header (features-variant-1) */}
-                <div className="kl-index-head">
-                    <div className="kl-index-head__side">
-                        <div className="kl-kicker">
-                            <span className="kl-kicker__line" aria-hidden="true" />
-                            <span>Instrumentos · Quatro módulos</span>
-                        </div>
-
-                        <p className="kl-side-note">
-                            Selecione qualquer módulo abaixo para abrir o painel
-                            interativo de consulta e planejamento.
-                        </p>
-                    </div>
-
-                    <div className="kl-index-head__main">
-                        <h2 id="modules-title" className="kl-h2">
-                            Peças do mesmo fluxo,{" "}
-                            <span className="kl-h2__italic">
-                                sem ferramentas soltas.
-                            </span>
-                        </h2>
-                    </div>
+                <div className="ec-section__head">
+                    <h2 id="modules-title" className="ec-h2">
+                        Quatro instrumentos. Um único fluxo.
+                    </h2>
+                    <p className="ec-subtitle">
+                        Clique em qualquer módulo para testar agora.
+                    </p>
                 </div>
 
-                {/* Editorial Index rows opening ToolPanels */}
-                <ol
-                    className="kl-index-list"
-                    aria-label="Módulos de trabalho pedagógico"
+                <div
+                    className="ec-bento"
+                    role="list"
+                    aria-label="Módulos interativos"
                 >
-                    {MODULES.map(({ id, numero, nome, etapa, descricao, funcao }) => (
-                        <li
-                            key={id}
-                            className="kl-index-row kl-index-row--interactive"
-                        >
+                    {MODULE_CARDS.map(({ id, numero, nome, resumo }) => (
+                        <div key={id} role="listitem" className="ec-bento__cell">
                             <ActionLink
                                 action={{
                                     kind: "module",
@@ -58,107 +74,52 @@ export default function Modules({ onOpenModule }: ModulesProps) {
                                     label: `Abrir ${nome}`,
                                 }}
                                 onOpenModule={onOpenModule}
-                                className="kl-module-trigger"
+                                className="ec-bento-card"
                             >
-                                <span className="kl-module-trigger__wash" aria-hidden="true" />
-
-                                <span className="kl-index-row__grid">
-                                    <span className="kl-index-row__num">
-                                        <span>{numero}</span>
+                                <div className="ec-bento-card__top">
+                                    <span className="ec-bento-card__num">
+                                        {numero}
                                     </span>
+                                    <ArrowRight
+                                        size={16}
+                                        strokeWidth={1.6}
+                                        aria-hidden="true"
+                                        className="ec-arrow"
+                                    />
+                                </div>
 
-                                    <span className="kl-index-row__title">
-                                        <span className="kl-module-name">{nome}</span>
-                                        <span className="kl-index-row__caption">
-                                            {etapa}
-                                        </span>
-                                    </span>
-
-                                    <span className="kl-index-row__desc">
-                                        <span className="kl-module-desc">
-                                            {descricao} {funcao}
-                                        </span>
-                                    </span>
-
-                                    <span className="kl-module-cta">
-                                        <span>Abrir módulo</span>
-                                        <IconArrow className="kl-module-cta__arrow" />
-                                    </span>
-                                </span>
+                                <h3 className="ec-bento-card__title">{nome}</h3>
+                                <p className="ec-bento-card__desc">{resumo}</p>
                             </ActionLink>
-                        </li>
+                        </div>
                     ))}
-                </ol>
+                </div>
 
-                {/* Spotlight row: Ecossistema integrado (features-variant-1 SpotlightRow) */}
-                <div
-                    id="ecossistema"
-                    className="kl-spotlight"
-                >
-                    <div className="kl-spotlight__wash" aria-hidden="true" />
+                <div id="ecossistema" className="ec-modules__strip">
+                    <span className="ec-modules__strip-label">
+                        Acervo e acompanhamento
+                    </span>
 
-                    <div className="kl-spotlight__grid">
-                        <div className="kl-spotlight__left">
-                            <div className="kl-kicker kl-kicker--accent">
-                                <span className="kl-kicker__line" aria-hidden="true" />
-                                <span>Ecossistema integrado</span>
-                            </div>
+                    <div className="ec-modules__strip-links">
+                        <a href={ROUTES.biblioteca} className="ec-strip-link">
+                            <span>Biblioteca Digital</span>
+                            <ArrowRight
+                                size={15}
+                                strokeWidth={1.6}
+                                aria-hidden="true"
+                                className="ec-arrow"
+                            />
+                        </a>
 
-                            <div className="kl-spotlight__numeral-row">
-                                <span className="kl-spotlight__numeral">05–07</span>
-                                <span className="kl-spotlight__sub">
-                                    acervo &amp; apoio
-                                </span>
-                            </div>
-                        </div>
-
-                        <div className="kl-spotlight__right">
-                            <h3 className="kl-spotlight__heading">
-                                Um ecossistema contínuo,{" "}
-                                <span className="kl-h2__italic">
-                                    não uma lista isolada.
-                                </span>
-                            </h3>
-
-                            <p className="kl-spotlight__lead">
-                                Biblioteca digital, Mapa da Aprendizagem e AURA AI
-                                conversam diretamente com os quatro módulos ao longo
-                                de todo o ano letivo.
-                            </p>
-
-                            <ul className="kl-spotlight__resources">
-                                {SUPPORT_RESOURCES.map((resource) => (
-                                    <li
-                                        key={resource.nome}
-                                        className="kl-spotlight__item"
-                                    >
-                                        <div>
-                                            <strong>{resource.nome}</strong>
-                                            <p>{resource.funcao}</p>
-                                        </div>
-
-                                        <a
-                                            href={resource.href}
-                                            className="kl-editorial-link"
-                                        >
-                                            <span>{resource.cta}</span>
-                                            <span className="kl-editorial-link__base" aria-hidden="true" />
-                                            <span className="kl-editorial-link__accent" aria-hidden="true" />
-                                        </a>
-                                    </li>
-                                ))}
-                            </ul>
-
-                            <a
-                                href={ROUTES.aura}
-                                className="kl-spotlight__cta"
-                            >
-                                <span>Conhecer a AURA AI</span>
-                                <span className="kl-header-link__bar" aria-hidden="true">
-                                    <span className="kl-header-link__fill" />
-                                </span>
-                            </a>
-                        </div>
+                        <a href={ROUTES.aura} className="ec-strip-link">
+                            <span>Abrir AURA</span>
+                            <ArrowRight
+                                size={15}
+                                strokeWidth={1.6}
+                                aria-hidden="true"
+                                className="ec-arrow"
+                            />
+                        </a>
                     </div>
                 </div>
             </div>

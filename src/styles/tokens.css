@@ -1,17 +1,18 @@
 /* ==========================================================================
-   EducaCube — Design Tokens (Kinetic Luxe + Identidade EducaCube)
-   Base escura #0A090D, texto editorial #F7F5F1, acento único roxo/lavanda
-   (#7C3AED / #CCB9F8), Fraunces (300/400) + IBM Plex Sans + IBM Plex Mono.
+   EducaCube — Design Tokens Unificados
+   Base atmosférica #0B0A10 (compatível com RibbonGlow), superfícies escuras
+   translúcidas com bordas crisp 1px, acento roxo/lavanda (#7C3AED / #CCB9F8)
+   e tipografia Fraunces + IBM Plex Sans + IBM Plex Mono.
    ========================================================================== */
 
 :root {
     color-scheme: dark;
 
-    /* Superfícies editoriais escuras (sem pure #000) */
-    --color-mono-1: #0A090D;
-    --color-mono-2: #110F16;
-    --color-mono-3: #14121B;
-    --color-mono-4: #1C1826;
+    /* Superfícies escuras base */
+    --color-mono-1: #0B0A10;
+    --color-mono-2: #100E18;
+    --color-mono-3: #141220;
+    --color-mono-4: #1C182A;
     --color-mono-5: #5B21B6;
     --color-mono-6: #7C3AED;
     --color-mono-7: #8B5CF6;
@@ -28,15 +29,15 @@
     --color-purple: var(--color-mono-7);
     --color-lavender: var(--color-mono-8);
 
-    /* Texto editorial de alto contraste suavizado (#F7F5F1 sobre #0A090D) */
-    --color-text-primary: #F7F5F1;
-    --color-text-secondary: #C5C0CA;
-    --color-text-muted: #9891A1;
-    --color-text-disabled: #6B6575;
-    --color-white: #F7F5F1;
+    /* Texto com contraste validado WCAG AA+ */
+    --color-text-primary: #F5F4F8;
+    --color-text-secondary: #B8B5C4;
+    --color-text-muted: #8E8B9E;
+    --color-text-disabled: #646173;
+    --color-white: #FFFFFF;
 
     /* Tokens semânticos EducaCube */
-    --edu-black: #070609;
+    --edu-black: #07060B;
     --edu-near-black: var(--color-bg-0);
     --edu-bg-alt: var(--color-surface-1);
     --edu-purple-deep: var(--color-purple-deep);
@@ -50,9 +51,8 @@
     --edu-bg-elevated: var(--color-surface-3);
     --edu-bg-sunken: var(--edu-black);
 
-    /* Divisores finíssimos estilo editorial */
-    --edu-line: rgba(247, 245, 241, 0.09);
-    --edu-line-strong: rgba(247, 245, 241, 0.2);
+    --edu-line: rgba(255, 255, 255, 0.08);
+    --edu-line-strong: rgba(255, 255, 255, 0.14);
 
     --edu-text: var(--color-text-primary);
     --edu-text-muted: var(--color-text-secondary);
@@ -66,8 +66,8 @@
     --edu-purple-400: var(--color-lavender);
     --edu-purple-200: #E5DCFB;
 
-    --edu-brass: var(--color-purple-strong);
-    --edu-brass-soft: rgba(124, 58, 237, 0.12);
+    --edu-brass: var(--color-purple);
+    --edu-brass-soft: rgba(124, 58, 237, 0.14);
     --edu-focus: var(--color-lavender);
 
     /* Tipografia */
@@ -77,17 +77,17 @@
     --font-editorial: "Fraunces", Georgia, serif;
     --font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
 
-    /* Escala tipográfica fluida Kinetic Luxe */
+    /* Escala tipográfica fluida */
     --step-meta: 0.75rem;
     --step-body: clamp(0.9375rem, 0.9rem + 0.15vw, 1rem);
-    --step-lede: clamp(1rem, 0.96rem + 0.25vw, 1.125rem);
+    --step-lede: clamp(1rem, 0.95rem + 0.25vw, 1.125rem);
     --step-section: clamp(1.375rem, 1.2rem + 0.7vw, 1.75rem);
-    --step-display: clamp(2.9rem, 7vw, 6.2rem);
-    --step-h2: clamp(2.2rem, 5vw, 4.2rem);
-    --step-h3: clamp(1.35rem, 2.2vw, 1.85rem);
-    --step-lead: clamp(1.15rem, 1rem + 0.7vw, 1.55rem);
+    --step-display: clamp(2.8rem, 6vw, 5.2rem);
+    --step-h2: clamp(1.85rem, 3.6vw, 2.75rem);
+    --step-h3: clamp(1.125rem, 1rem + 0.4vw, 1.35rem);
+    --step-lead: clamp(1.0625rem, 1rem + 0.4vw, 1.25rem);
 
-    /* Espaçamento generoso editorial */
+    /* Espaçamento */
     --space-1: 0.5rem;
     --space-2: 1rem;
     --space-3: 1.5rem;
@@ -100,31 +100,29 @@
     --space-2xs: 0.75rem;
     --space-xs: 1rem;
     --space-sm: 1.5rem;
-    --space-md: clamp(1.5rem, 1.25rem + 1vw, 2.25rem);
-    --space-lg: clamp(2.5rem, 2rem + 2vw, 4rem);
-    --space-xl: clamp(3.5rem, 2.5rem + 3.5vw, 5.5rem);
-    --space-2xl: clamp(5rem, 3.5rem + 5vw, 8.5rem);
-    --wrap: 84rem;
+    --space-md: clamp(1.5rem, 1.25rem + 1vw, 2rem);
+    --space-lg: clamp(2rem, 1.5rem + 2vw, 3rem);
+    --space-xl: clamp(3rem, 2.25rem + 3vw, 4.25rem);
+    --space-2xl: clamp(3.5rem, 2.5rem + 3.5vw, 5.5rem);
+    --wrap: 1160px;
 
-    /* Raios minimalistas e sombras sutis */
-    --radius-xs: 2px;
-    --radius-sm: 4px;
-    --radius-md: 6px;
-    --radius-lg: 8px;
-    --shadow-panel: -16px 0 40px -16px rgba(0, 0, 0, 0.5);
-    --shadow-overlay: 0 1px 0 rgba(255, 255, 255, 0.05) inset, 0 20px 40px -20px rgba(0, 0, 0, 0.45);
+    /* Raios e elevação */
+    --radius-xs: 6px;
+    --radius-sm: 10px;
+    --radius-md: 14px;
+    --radius-lg: 16px;
+    --shadow-panel: -24px 0 60px -20px rgba(0, 0, 0, 0.65);
+    --shadow-overlay: 0 20px 50px -20px rgba(0, 0, 0, 0.6);
 
-    /* Curvas de movimento: Kinetic Luxe (outExpo) + Emil (drawer / UI) */
-    --ease-expo: cubic-bezier(0.16, 1, 0.3, 1);
-    --ease-quint: cubic-bezier(0.22, 1, 0.36, 1);
+    /* Curvas Emil Kowalski */
     --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
     --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
     --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
-    --ease: var(--ease-expo);
+    --ease: var(--ease-out);
 
     --dur-press: 120ms;
-    --dur-fast: 180ms;
-    --dur-base: 260ms;
+    --dur-fast: 160ms;
+    --dur-base: 220ms;
     --dur-drawer: 260ms;
-    --dur-reveal: 1100ms;
+    --dur-entrance: 220ms;
 }

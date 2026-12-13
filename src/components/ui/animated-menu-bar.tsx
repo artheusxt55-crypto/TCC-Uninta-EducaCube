@@ -3,10 +3,9 @@ import { ROUTES } from "../home/content";
 
 export type MenuItemKey =
     | "inicio"
-    | "como-funciona"
     | "modulos"
-    | "biblioteca"
-    | "mapa";
+    | "aura"
+    | "biblioteca";
 
 interface AnimatedMenuBarProps {
     active?: MenuItemKey;
@@ -26,24 +25,19 @@ const MENU_ITEMS: MenuItem[] = [
         href: "#inicio",
     },
     {
-        key: "como-funciona",
-        label: "Como funciona",
-        href: "#como-funciona",
-    },
-    {
         key: "modulos",
         label: "Módulos",
         href: "#modulos",
     },
     {
+        key: "aura",
+        label: "AURA",
+        href: "#aura",
+    },
+    {
         key: "biblioteca",
         label: "Biblioteca",
         href: ROUTES.biblioteca,
-    },
-    {
-        key: "mapa",
-        label: "Ecossistema",
-        href: "#ecossistema",
     },
 ];
 
@@ -87,7 +81,7 @@ function MenuItemButton({
         <a
             href={item.href}
             className={[
-                "kl-nav-link",
+                "ec-nav__link",
                 active ? "is-active" : "",
             ]
                 .filter(Boolean)
@@ -95,11 +89,7 @@ function MenuItemButton({
             aria-current={active ? "page" : undefined}
             onClick={handleClick}
         >
-            <span className="kl-nav-link__text">
-                {item.label}
-                <span className="kl-nav-link__line kl-nav-link__line--base" aria-hidden="true" />
-                <span className="kl-nav-link__line kl-nav-link__line--accent" aria-hidden="true" />
-            </span>
+            {item.label}
         </a>
     );
 }
@@ -110,7 +100,7 @@ export function AnimatedMenuBar({
 }: AnimatedMenuBarProps) {
     return (
         <nav
-            className="kl-masthead-nav"
+            className="ec-nav"
             aria-label="Navegação principal"
         >
             {MENU_ITEMS.map((item) => (

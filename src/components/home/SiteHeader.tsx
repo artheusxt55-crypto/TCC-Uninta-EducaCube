@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 
-import { IconCube } from "./icons";
+import { IconClose, IconCube, IconMenu } from "./icons";
 import { ROUTES } from "./content";
 import AnimatedMenuBar, {
     type MenuItemKey,
@@ -13,30 +12,26 @@ type SiteHeaderProps = {
     onCloseMenu: () => void;
 };
 
-const OUT_EXPO = [0.16, 1, 0.3, 1] as const;
-
 const MOBILE_NAV_LINKS = [
     { href: "#inicio", label: "Início" },
-    { href: "#plataforma", label: "A plataforma" },
-    { href: "#como-funciona", label: "Como funciona" },
     { href: "#modulos", label: "Módulos" },
+    { href: "#aura", label: "AURA" },
     { href: ROUTES.biblioteca, label: "Biblioteca" },
-    { href: "#ecossistema", label: "Ecossistema" },
 ] as const;
 
 function getCurrentMenuItem(): MenuItemKey {
     const hash = window.location.hash;
 
     switch (hash) {
-        case "#como-funciona":
-            return "como-funciona";
-
         case "#modulos":
         case "#ferramentas":
+        case "#plataforma":
+        case "#como-funciona":
+        case "#ecossistema":
             return "modulos";
 
-        case "#ecossistema":
-            return "mapa";
+        case "#aura":
+            return "aura";
 
         default:
             return "inicio";
@@ -50,8 +45,6 @@ export default function SiteHeader({
 }: SiteHeaderProps) {
     const [activeMenu, setActiveMenu] =
         useState<MenuItemKey>("inicio");
-    const [scrolled, setScrolled] = useState(false);
-    const prefersReduced = useReducedMotion();
 
     useEffect(() => {
         const handleHashChange = () => {
@@ -67,13 +60,6 @@ export default function SiteHeader({
     }, []);
 
     useEffect(() => {
-        const onScroll = () => setScrolled(window.scrollY > 40);
-        onScroll();
-        window.addEventListener("scroll", onScroll, { passive: true });
-        return () => window.removeEventListener("scroll", onScroll);
-    }, []);
-
-    useEffect(() => {
         document.body.style.overflow = menuOpen ? "hidden" : "";
         return () => {
             document.body.style.overflow = "";
@@ -85,20 +71,12 @@ export default function SiteHeader({
     };
 
     const handleMobileLinkClick = (href: string) => {
-        if (href === "#inicio" || href === "#plataforma") {
+        if (href === "#inicio") {
             setActiveMenu("inicio");
-        }
-
-        if (href === "#como-funciona") {
-            setActiveMenu("como-funciona");
-        }
-
-        if (href === "#modulos" || href === "#ferramentas") {
+        } else if (href === "#modulos") {
             setActiveMenu("modulos");
-        }
-
-        if (href === "#ecossistema") {
-            setActiveMenu("mapa");
+        } else if (href === "#aura") {
+            setActiveMenu("aura");
         }
 
         onCloseMenu();
@@ -106,24 +84,18 @@ export default function SiteHeader({
 
     return (
         <>
-            <header className={`kl-masthead ${scrolled ? "is-scrolled" : ""}`}>
-                <div className="kl-masthead__inner">
+            <header className="ec-header">
+                <div className="ec-header__inner">
                     <a
                         href="#inicio"
-                        className="kl-brand"
+                        className="ec-brand"
                         aria-label="EducaCube — início"
                     >
-                        <IconCube className="kl-brand__cube" />
+                        <IconCube className="ec-brand__cube" />
 
-                        <span className="kl-brand__wordmark">
+                        <span className="ec-brand__name">
                             Educa
-                            <span className="kl-brand__italic">Cube</span>
-                        </span>
-
-                        <span className="kl-brand__divider" aria-hidden="true" />
-
-                        <span className="kl-brand__affiliation">
-                            UNINTA · Laboratório
+                            <span className="ec-brand__accent">Cube</span>
                         </span>
                     </a>
 
@@ -132,130 +104,72 @@ export default function SiteHeader({
                         onSelect={handleMenuSelect}
                     />
 
-                    <div className="kl-masthead__actions">
+                    <div className="ec-header__actions">
                         <a
                             href={ROUTES.login}
-                            className="kl-header-link"
+                            className="ec-header__login"
                         >
-                            <span>Entrar no Painel</span>
-                            <span className="kl-header-link__bar" aria-hidden="true">
-                                <span className="kl-header-link__fill" />
-                            </span>
+                            Entrar
                         </a>
 
                         <a
                             href={ROUTES.aura}
-                            className="kl-header-aura"
+                            className="ec-header__cta"
                         >
-                            AURA AI
+                            Abrir AURA
                         </a>
                     </div>
 
                     <button
                         type="button"
-                        className={`kl-menu-toggle ${menuOpen ? "is-open" : ""}`}
+                        className="ec-menu-toggle"
                         aria-label={menuOpen ? "Fechar menu" : "Abrir menu"}
                         aria-expanded={menuOpen}
                         onClick={onToggleMenu}
                     >
-                        <span className="kl-menu-toggle__label">
-                            {menuOpen ? "Fechar" : "Menu"}
-                        </span>
-
-                        <span className="kl-menu-toggle__bars" aria-hidden="true">
-                            <span className="kl-menu-toggle__bar kl-menu-toggle__bar--top" />
-                            <span className="kl-menu-toggle__bar kl-menu-toggle__bar--bottom" />
-                        </span>
+                        {menuOpen ? <IconClose /> : <IconMenu />}
                     </button>
                 </div>
-
-                {/* Scroll-aware hairline */}
-                <motion.div
-                    aria-hidden="true"
-                    initial={false}
-                    animate={{ opacity: scrolled ? 1 : 0 }}
-                    transition={{
-                        duration: prefersReduced ? 0 : 0.45,
-                        ease: OUT_EXPO,
-                    }}
-                    className="kl-masthead__hairline"
-                />
             </header>
 
-            <AnimatePresence>
-                {menuOpen && (
-                    <motion.div
-                        initial={{ opacity: prefersReduced ? 1 : 0 }}
-                        animate={{ opacity: 1 }}
-                        exit={{ opacity: prefersReduced ? 1 : 0 }}
-                        transition={{
-                            duration: prefersReduced ? 0 : 0.35,
-                            ease: OUT_EXPO,
-                        }}
-                        className="kl-mobile-overlay"
-                    >
-                        <div className="kl-mobile-overlay__inner">
-                            <nav
-                                className="kl-mobile-overlay__nav"
-                                aria-label="Navegação mobile"
+            {menuOpen && (
+                <div
+                    className="ec-mobile-drawer"
+                    role="dialog"
+                    aria-label="Menu de navegação"
+                >
+                    <nav className="ec-mobile-drawer__nav" aria-label="Navegação mobile">
+                        {MOBILE_NAV_LINKS.map((link) => (
+                            <a
+                                key={link.href}
+                                href={link.href}
+                                className="ec-mobile-drawer__link"
+                                onClick={() => handleMobileLinkClick(link.href)}
                             >
-                                <ul>
-                                    {MOBILE_NAV_LINKS.map((link, index) => (
-                                        <li
-                                            key={link.href}
-                                            className="kl-mobile-overlay__item"
-                                        >
-                                            <motion.a
-                                                href={link.href}
-                                                onClick={() =>
-                                                    handleMobileLinkClick(link.href)
-                                                }
-                                                initial={
-                                                    prefersReduced
-                                                        ? false
-                                                        : { transform: "translateY(110%)" }
-                                                }
-                                                animate={{ transform: "translateY(0%)" }}
-                                                exit={
-                                                    prefersReduced
-                                                        ? undefined
-                                                        : { transform: "translateY(110%)" }
-                                                }
-                                                transition={{
-                                                    duration: prefersReduced ? 0 : 0.75,
-                                                    delay: prefersReduced ? 0 : 0.05 + index * 0.05,
-                                                    ease: OUT_EXPO,
-                                                }}
-                                                className="kl-mobile-overlay__link"
-                                            >
-                                                {link.label}
-                                            </motion.a>
-                                        </li>
-                                    ))}
-                                </ul>
-                            </nav>
+                                {link.label}
+                            </a>
+                        ))}
+                    </nav>
 
-                            <div className="kl-mobile-overlay__footer">
-                                <a
-                                    href={ROUTES.login}
-                                    className="kl-mobile-overlay__cta"
-                                    onClick={onCloseMenu}
-                                >
-                                    Entrar no Painel
-                                </a>
+                    <div className="ec-mobile-drawer__actions">
+                        <a
+                            href={ROUTES.login}
+                            className="ec-btn ec-btn--secondary"
+                            onClick={onCloseMenu}
+                        >
+                            Entrar
+                        </a>
 
-                                <a
-                                    href={ROUTES.aura}
-                                    className="kl-mobile-overlay__cta kl-mobile-overlay__cta--accent"
-                                    onClick={onCloseMenu}
-                                >
-                                    AURA AI
-                                </a>
-                            </div>
-                        </div>
-                    </motion.div>
-                )}
-            </AnimatePresence>
+                        <a
+                            href={ROUTES.aura}
+                            className="ec-btn ec-btn--primary"
+                            onClick={onCloseMenu}
+                        >
+                            Abrir AURA
+                        </a>
+                    </div>
+                </div>
+            )}
         </>
     );
 }

@@ -5,13 +5,11 @@ import { useCookieConsent } from "../hooks/useCookieConsent";
 
 import type { ModuleId } from "../components/home/content";
 
+import HomeBackground from "../components/home/HomeBackground";
 import SiteHeader from "../components/home/SiteHeader";
 import Hero from "../components/home/Hero";
-import Problem from "../components/home/Problem";
-import Journey from "../components/home/Journey";
 import Modules from "../components/home/Modules";
 import Aura from "../components/home/Aura";
-import Knowledge from "../components/home/Knowledge";
 import Closing from "../components/home/Closing";
 import SiteFooter from "../components/home/SiteFooter";
 import ToolPanels from "../components/home/ToolPanels";
@@ -59,18 +57,14 @@ export default function LabPage() {
                 onCloseMenu={() => setMenuOpen(false)}
             />
 
+            <HomeBackground />
+
             <main className="main-container">
                 <Hero isFull={isFull} />
-
-                <Problem />
-
-                <Journey onOpenModule={openModule} />
 
                 <Modules onOpenModule={openModule} />
 
                 <Aura />
-
-                <Knowledge onOpenModule={openModule} />
 
                 <Closing />
             </main>
