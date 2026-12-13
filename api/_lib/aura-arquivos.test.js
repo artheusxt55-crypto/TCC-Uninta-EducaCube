@@ -112,3 +112,30 @@ test("extrairTextoArquivo: despacha por tipo e dá mensagem clara para formatos 
   await assert.rejects(extrairTextoArquivo(Buffer.from("texto puro").toString("base64"), "a.bin"), { codigo: "ARQUIVO_TIPO" });
   await assert.rejects(extrairTextoArquivo("", "a.docx"), { codigo: "ARQUIVO_VAZIO" });
 });
+
+test("bloqueia zip bomb em pptx com tamOrig falsificado no diretorio central", () => {
+  const bloco15MB = `<a:p><a:r><a:t>${" ".repeat(15 * 1024 * 1024)}</a:t></a:r></a:p>`;
+  const bombaPptx = zip(
+    {
+      "ppt/slides/slide1.xml": bloco15MB,
+      "ppt/slides/slide2.xml": bloco15MB,
+      "ppt/slides/slide3.xml": bloco15MB,
+    },
+    { tamOrigMentira: 10 },
+  );
+  assert.throws(
+    () => extrairTextoOffice(bombaPptx, "pptx"),
+    (e) => e instanceof ErroArquivo && e.codigo === "ZIP_GRANDE",
+  );
+});
+
+test("recusa entrada ZIP truncada antes do fim do buffer", () => {
+  const bruto = zip({ "word/document.xml": "<w:t>oi</w:t>" }, { comprimir: false });
+  // Altera tamComp no diretório central para além do tamanho do buffer
+  const cdPos = bruto.readUInt32LE(bruto.length - 6);
+  bruto.writeUInt32LE(bruto.length + 500, cdPos + 20);
+  assert.throws(
+    () => extrairTextoOffice(bruto, "docx"),
+    (e) => e instanceof ErroArquivo && e.codigo === "ZIP_INVALIDO",
+  );
+});

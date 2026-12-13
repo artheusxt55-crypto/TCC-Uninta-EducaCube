@@ -67,7 +67,7 @@ function listarEntradas(buf) {
   return entradas;
 }
 
-function lerEntrada(buf, entrada) {
+function lerEntrada(buf, entrada, ctx = { bytesReais: 0 }) {
   if (entrada.tamOrig > MAX_BYTES_ENTRADA) {
     throw new ErroArquivo(422, "ZIP_GRANDE", "Uma parte do documento é grande demais.");
   }
@@ -79,19 +79,39 @@ function lerEntrada(buf, entrada) {
   }
 
   const inicio = o + 30 + buf.readUInt16LE(o + 26) + buf.readUInt16LE(o + 28);
-  const dados = buf.subarray(inicio, inicio + entrada.tamComp);
-
-  if (entrada.metodo === 0) return dados;
-
-  if (entrada.metodo === 8) {
-    try {
-      return inflateRawSync(dados, { maxOutputLength: MAX_BYTES_ENTRADA });
-    } catch {
-      throw new ErroArquivo(422, "ZIP_INVALIDO", "O arquivo está corrompido ou não é um documento válido.");
-    }
+  if (inicio > buf.length || inicio + entrada.tamComp > buf.length) {
+    throw new ErroArquivo(422, "ZIP_INVALIDO", "O arquivo está corrompido ou não é um documento válido.");
   }
 
-  throw new ErroArquivo(415, "ZIP_METODO", "Este documento usa uma compactação que não consigo abrir.");
+  const dados = buf.subarray(inicio, inicio + entrada.tamComp);
+  let saida;
+
+  if (entrada.metodo === 0) {
+    saida = dados;
+  } else if (entrada.metodo === 8) {
+    const limiteRestante = Math.max(0, MAX_BYTES_TOTAL - ctx.bytesReais);
+    const tetoEntrada = Math.min(MAX_BYTES_ENTRADA, limiteRestante);
+    try {
+      saida = inflateRawSync(dados, { maxOutputLength: tetoEntrada });
+    } catch (erro) {
+      if (erro?.code === "ERR_BUFFER_TOO_LARGE") {
+        throw new ErroArquivo(422, "ZIP_GRANDE", "O documento é grande demais depois de aberto.");
+      }
+      throw new ErroArquivo(422, "ZIP_INVALIDO", "O arquivo está corrompido ou não é um documento válido.");
+    }
+  } else {
+    throw new ErroArquivo(415, "ZIP_METODO", "Este documento usa uma compactação que não consigo abrir.");
+  }
+
+  if (saida.length > MAX_BYTES_ENTRADA) {
+    throw new ErroArquivo(422, "ZIP_GRANDE", "Uma parte do documento é grande demais.");
+  }
+  ctx.bytesReais += saida.length;
+  if (ctx.bytesReais > MAX_BYTES_TOTAL) {
+    throw new ErroArquivo(422, "ZIP_GRANDE", "O documento é grande demais depois de aberto.");
+  }
+
+  return saida;
 }
 
 /* ---------- XML → texto ---------- */
@@ -153,12 +173,12 @@ function ordemNumerica(a, b) {
   return Number(/(\d+)\.xml$/.exec(a)?.[1] ?? 0) - Number(/(\d+)\.xml$/.exec(b)?.[1] ?? 0);
 }
 
-function textoPptx(buf, entradas) {
+function textoPptx(buf, entradas, ctx) {
   const slides = [...entradas.keys()].filter((n) => /^ppt\/slides\/slide\d+\.xml$/.test(n)).sort(ordemNumerica);
   const blocos = [];
 
   slides.forEach((nome, i) => {
-    const xml = lerEntrada(buf, entradas.get(nome)).toString("utf8");
+    const xml = lerEntrada(buf, entradas.get(nome), ctx).toString("utf8");
     const paragrafos = xml
       .split(/<\/a:p>/)
       .map((p) => textosDe(p, "a:t").join(""))
@@ -170,11 +190,11 @@ function textoPptx(buf, entradas) {
   return limparLinhas(blocos.join("\n\n"));
 }
 
-function textoXlsx(buf, entradas) {
+function textoXlsx(buf, entradas, ctx) {
   const compartilhadas = [];
 
   if (entradas.has("xl/sharedStrings.xml")) {
-    const xml = lerEntrada(buf, entradas.get("xl/sharedStrings.xml")).toString("utf8");
+    const xml = lerEntrada(buf, entradas.get("xl/sharedStrings.xml"), ctx).toString("utf8");
     for (const si of xml.split(/<\/si>/)) {
       if (/<si[\s>]/.test(si)) compartilhadas.push(textosDe(si, "t").join(""));
     }
@@ -184,7 +204,7 @@ function textoXlsx(buf, entradas) {
   const blocos = [];
 
   planilhas.forEach((nome, i) => {
-    const xml = lerEntrada(buf, entradas.get(nome)).toString("utf8");
+    const xml = lerEntrada(buf, entradas.get(nome), ctx).toString("utf8");
     const linhas = [];
 
     for (const linha of xml.split(/<\/row>/)) {
@@ -216,22 +236,23 @@ function textoXlsx(buf, entradas) {
 /** tipo: "docx" | "pptx" | "xlsx". Devolve o texto do documento. */
 export function extrairTextoOffice(buffer, tipo) {
   const entradas = listarEntradas(buffer);
+  const ctx = { bytesReais: 0 };
   let texto = "";
 
   if (tipo === "docx") {
     const principal = entradas.get("word/document.xml");
     if (!principal) throw new ErroArquivo(415, "OFFICE_TIPO", "Este arquivo não parece ser um documento do Word (.docx).");
-    texto = textoDocx(lerEntrada(buffer, principal).toString("utf8"));
+    texto = textoDocx(lerEntrada(buffer, principal, ctx).toString("utf8"));
   } else if (tipo === "pptx") {
     if (![...entradas.keys()].some((n) => n.startsWith("ppt/slides/"))) {
       throw new ErroArquivo(415, "OFFICE_TIPO", "Este arquivo não parece ser uma apresentação (.pptx).");
     }
-    texto = textoPptx(buffer, entradas);
+    texto = textoPptx(buffer, entradas, ctx);
   } else if (tipo === "xlsx") {
     if (![...entradas.keys()].some((n) => n.startsWith("xl/worksheets/"))) {
       throw new ErroArquivo(415, "OFFICE_TIPO", "Este arquivo não parece ser uma planilha (.xlsx).");
     }
-    texto = textoXlsx(buffer, entradas);
+    texto = textoXlsx(buffer, entradas, ctx);
   } else {
     throw new ErroArquivo(415, "OFFICE_TIPO", "Tipo de documento não suportado.");
   }
