@@ -1,0 +1,976 @@
+/* ==========================================================================
+   Biblioteca Digital (/biblioteca)
+   Mesma linguagem atmosférica da Home v4: RibbonGlow, superfícies escuras
+   translúcidas com bordas crisp 1px, pills de alto contraste #F4F2F8 e
+   tipografia Fraunces + IBM Plex Sans + IBM Plex Mono.
+   ========================================================================== */
+
+.bib-pagina {
+  position: relative;
+  min-height: 100dvh;
+  color: var(--edu-text, #F5F4F8);
+  font-family: var(--font-body, "IBM Plex Sans", system-ui, sans-serif);
+  overflow-x: clip;
+}
+
+/* Skip-link acessível (GPU-only, zero layout shift) */
+.bib-skip-link {
+  position: fixed;
+  inset-block-start: 12px;
+  inset-inline-start: 16px;
+  z-index: 90;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 999px;
+  background: #F4F2F8;
+  color: #0B0A10;
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-decoration: none;
+  box-shadow: 0 12px 28px -10px rgba(0, 0, 0, 0.7);
+  transform: translateY(-160%);
+  transition: transform var(--dur-fast, 160ms) var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1));
+}
+
+.bib-skip-link:focus-visible {
+  transform: translateY(0);
+  outline: 2px solid var(--color-lavender, #CCB9F8);
+  outline-offset: 2px;
+}
+
+/* ==========================================================================
+   Header Flutuante
+   ========================================================================== */
+
+.bib-header {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 40;
+  background: rgba(11, 10, 16, 0.72);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-block-end: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.bib-header__inner {
+  width: 100%;
+  max-width: var(--wrap, 1200px);
+  margin-inline: auto;
+  padding: 0.5rem clamp(1rem, 4vw, 2.5rem);
+  min-height: 64px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1.25rem;
+}
+
+.bib-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.625rem;
+  min-height: 44px;
+  text-decoration: none;
+  color: #FFFFFF;
+  flex-shrink: 0;
+}
+
+.bib-brand__cube {
+  width: 20px;
+  height: 20px;
+  color: var(--color-lavender, #CCB9F8);
+  flex-shrink: 0;
+}
+
+.bib-brand__name {
+  font-family: var(--font-display, "Fraunces", Georgia, serif);
+  font-size: 1.125rem;
+  font-weight: 400;
+  letter-spacing: -0.01em;
+}
+
+.bib-brand__accent {
+  color: var(--color-lavender, #CCB9F8);
+}
+
+.bib-brand__sep {
+  width: 1px;
+  height: 16px;
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.bib-brand__area {
+  font-family: var(--font-mono, "IBM Plex Mono", monospace);
+  font-size: 0.75rem;
+  color: var(--edu-text-faint, #8E8B9E);
+}
+
+.bib-header__right {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem 0.875rem;
+  min-width: 0;
+}
+
+.bib-header__nav {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.bib-nav-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 0.75rem;
+  border-radius: 8px;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--edu-text-muted, #B8B5C4);
+  text-decoration: none;
+  white-space: nowrap;
+  transition:
+    color var(--dur-fast, 160ms) var(--ease-out),
+    background-color var(--dur-fast, 160ms) var(--ease-out);
+}
+
+.bib-user-chip {
+  display: inline-flex;
+  align-items: center;
+  max-width: 210px;
+  min-height: 36px;
+  padding: 0 0.75rem;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  font-size: 0.8125rem;
+  color: var(--edu-text-muted, #B8B5C4);
+}
+
+.bib-user-chip span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Botões padrão Biblioteca (Pill #F4F2F8 + Glass secundário) */
+.bib-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  min-height: 44px;
+  padding: 0 1.125rem;
+  border-radius: 999px;
+  font-family: var(--font-body, "IBM Plex Sans", system-ui, sans-serif);
+  font-size: 0.875rem;
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color var(--dur-fast, 160ms) var(--ease-out),
+    border-color var(--dur-fast, 160ms) var(--ease-out),
+    color var(--dur-fast, 160ms) var(--ease-out),
+    transform var(--dur-press, 120ms) var(--ease-out);
+}
+
+.bib-btn:active {
+  transform: scale(0.97);
+}
+
+.bib-btn--pill {
+  background: #F4F2F8;
+  color: #0B0A10;
+  border: 1px solid #F4F2F8;
+  font-weight: 600;
+}
+
+.bib-btn--glass {
+  background: rgba(255, 255, 255, 0.04);
+  color: #F5F4F8;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.bib-btn--sm {
+  padding: 0 0.9rem;
+  font-size: 0.8125rem;
+}
+
+/* ==========================================================================
+   Main Container & Cabeçalho do Acervo
+   ========================================================================== */
+
+.bib-main {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  max-width: var(--wrap, 1200px);
+  margin-inline: auto;
+  padding: clamp(1.75rem, 4vw, 3rem) clamp(1rem, 4vw, 2.5rem) 4.5rem;
+  display: grid;
+  gap: 1.75rem;
+}
+
+.bib-intro {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 0.75rem 1.5rem;
+}
+
+.bib-title {
+  font-family: var(--font-display, "Fraunces", Georgia, serif);
+  font-size: clamp(2rem, 4.2vw, 3rem);
+  font-weight: 400;
+  line-height: 1.05;
+  letter-spacing: -0.025em;
+  color: #FFFFFF;
+}
+
+.bib-subtitle {
+  margin-top: 0.5rem;
+  max-width: 54ch;
+  font-size: 0.9375rem;
+  color: var(--edu-text-muted, #B8B5C4);
+}
+
+.bib-count {
+  font-family: var(--font-mono, "IBM Plex Mono", monospace);
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-lavender, #CCB9F8);
+  padding: 0.375rem 0.75rem;
+  border-radius: 999px;
+  background: rgba(14, 12, 22, 0.74);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+/* ==========================================================================
+   Barra de Controles (Busca, Ordenação, Favoritos e Categorias)
+   ========================================================================== */
+
+.bib-controls {
+  display: grid;
+  gap: 0.875rem;
+  padding: 1rem;
+  border-radius: 16px;
+  background: rgba(14, 12, 22, 0.74);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+.bib-controls__top {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.625rem;
+  align-items: center;
+}
+
+.bib-search {
+  position: relative;
+  flex: 1 1 280px;
+  display: flex;
+  align-items: center;
+}
+
+.bib-search__icon {
+  position: absolute;
+  inset-inline-start: 14px;
+  color: var(--edu-text-faint, #8E8B9E);
+  pointer-events: none;
+}
+
+.bib-search__input {
+  width: 100%;
+  min-height: 44px;
+  padding: 0.5rem 5.5rem 0.5rem 2.65rem;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  font-family: var(--font-body, "IBM Plex Sans", system-ui, sans-serif);
+  font-size: 0.9375rem;
+  color: #F5F4F8;
+  transition:
+    border-color var(--dur-fast, 160ms) var(--ease-out),
+    background-color var(--dur-fast, 160ms) var(--ease-out);
+}
+
+.bib-search__input::placeholder {
+  color: var(--edu-text-faint, #8E8B9E);
+}
+
+.bib-search__input:focus {
+  outline: none;
+  border-color: var(--color-lavender, #CCB9F8);
+  background: rgba(255, 255, 255, 0.06);
+}
+
+/* Remove o botão "x" nativo duplicado no WebKit */
+.bib-search__input::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+}
+
+.bib-search__kbd {
+  position: absolute;
+  inset-inline-end: 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 6px;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.04);
+  font-family: var(--font-mono, "IBM Plex Mono", monospace);
+  font-size: 0.75rem;
+  color: var(--edu-text-faint, #8E8B9E);
+  pointer-events: none;
+}
+
+.bib-search__clear {
+  position: absolute;
+  inset-inline-end: 2px;
+  min-width: 44px;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  color: var(--edu-text-muted, #B8B5C4);
+  transition:
+    color var(--dur-fast, 160ms) var(--ease-out),
+    transform var(--dur-press, 120ms) var(--ease-out);
+}
+
+.bib-search__clear:active {
+  transform: scale(0.95);
+}
+
+.bib-controls__group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.625rem;
+}
+
+.bib-select {
+  min-height: 44px;
+  width: auto;
+  min-width: 150px;
+  padding: 0.5rem 2.25rem 0.5rem 1rem;
+  border-radius: 999px;
+  background-color: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  font-family: var(--font-body, "IBM Plex Sans", system-ui, sans-serif);
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: #F5F4F8;
+  appearance: none;
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--color-lavender, #CCB9F8) 50%),
+    linear-gradient(135deg, var(--color-lavender, #CCB9F8) 50%, transparent 50%);
+  background-position:
+    calc(100% - 18px) 50%,
+    calc(100% - 12px) 50%;
+  background-size: 5px 5px, 5px 5px;
+  background-repeat: no-repeat;
+  cursor: pointer;
+}
+
+.bib-select option {
+  background: #141220;
+  color: #F5F4F8;
+}
+
+.bib-fav-toggle[aria-pressed="true"] {
+  background: #F4F2F8;
+  color: #0B0A10;
+  border-color: #F4F2F8;
+  font-weight: 600;
+}
+
+.bib-mono-num {
+  font-family: var(--font-mono, "IBM Plex Mono", monospace);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.82;
+}
+
+/* Pills roláveis de categorias */
+.bib-categories {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  overflow-x: auto;
+  padding-block: 2px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.16) transparent;
+}
+
+.bib-cat-pill {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 44px;
+  padding: 0 0.95rem;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--edu-text-muted, #B8B5C4);
+  white-space: nowrap;
+  transition:
+    background-color var(--dur-fast, 160ms) var(--ease-out),
+    border-color var(--dur-fast, 160ms) var(--ease-out),
+    color var(--dur-fast, 160ms) var(--ease-out),
+    transform var(--dur-press, 120ms) var(--ease-out);
+}
+
+.bib-cat-pill:active {
+  transform: scale(0.97);
+}
+
+.bib-cat-pill[aria-pressed="true"] {
+  background: #F4F2F8;
+  border-color: #F4F2F8;
+  color: #0B0A10;
+  font-weight: 600;
+}
+
+/* ==========================================================================
+   Faixa "Lidos recentemente"
+   ========================================================================== */
+
+.bib-recentes {
+  display: grid;
+  gap: 0.625rem;
+}
+
+.bib-section-label {
+  font-family: var(--font-mono, "IBM Plex Mono", monospace);
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--edu-text-faint, #8E8B9E);
+}
+
+.bib-recentes__list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.bib-recent-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  max-width: 100%;
+  padding: 0 1rem;
+  border-radius: 999px;
+  background: rgba(14, 12, 22, 0.72);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: #F5F4F8;
+  transition:
+    border-color var(--dur-fast, 160ms) var(--ease-out),
+    background-color var(--dur-fast, 160ms) var(--ease-out),
+    transform var(--dur-press, 120ms) var(--ease-out);
+}
+
+.bib-recent-chip:active {
+  transform: scale(0.97);
+}
+
+.bib-recent-chip__title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 26ch;
+}
+
+.bib-recent-chip__icon {
+  color: var(--color-lavender, #CCB9F8);
+  flex-shrink: 0;
+}
+
+/* ==========================================================================
+   Grade de Materiais & Cards
+   ========================================================================== */
+
+.bib-acervo {
+  outline: none;
+}
+
+.bib-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
+  gap: 1.125rem;
+}
+
+.bib-card {
+  display: flex;
+  flex-direction: column;
+  border-radius: 16px;
+  overflow: hidden;
+  background: rgba(14, 12, 22, 0.74);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  transition:
+    border-color var(--dur-base, 220ms) var(--ease-out),
+    background-color var(--dur-base, 220ms) var(--ease-out);
+}
+
+.bib-card__media {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  background: #120F1C;
+  border-block-end: 1px solid rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+}
+
+.bib-card__img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+}
+
+/* Capa Tipográfica Autoral (fallback elegante sem imagem quebrada) */
+.bib-capa-fallback {
+  width: 100%;
+  height: 100%;
+  padding: 1.25rem;
+  background: #120F1C;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 1rem;
+  border-inline-start: 2px solid rgba(204, 185, 248, 0.42);
+}
+
+.bib-capa-fallback__cat {
+  font-family: var(--font-mono, "IBM Plex Mono", monospace);
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--color-lavender, #CCB9F8);
+  padding-inline-end: 2.75rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bib-capa-fallback__titulo {
+  font-family: var(--font-display, "Fraunces", Georgia, serif);
+  font-size: 1.25rem;
+  font-weight: 400;
+  line-height: 1.22;
+  color: #F5F4F8;
+  display: -webkit-box;
+  -webkit-line-clamp: 4;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.bib-capa-fallback__autor {
+  font-size: 0.8125rem;
+  color: var(--edu-text-faint, #8E8B9E);
+  padding-block-start: 0.75rem;
+  border-block-start: 1px solid rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Botão Favoritar — sempre acessível em touch & teclado (44x44) */
+.bib-fav-btn {
+  position: absolute;
+  inset-block-start: 8px;
+  inset-inline-end: 8px;
+  z-index: 2;
+  width: 44px;
+  height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  background: rgba(11, 10, 16, 0.78);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  color: #F5F4F8;
+  transition:
+    background-color var(--dur-fast, 160ms) var(--ease-out),
+    border-color var(--dur-fast, 160ms) var(--ease-out),
+    color var(--dur-fast, 160ms) var(--ease-out),
+    transform var(--dur-press, 120ms) var(--ease-out);
+}
+
+.bib-fav-btn:active {
+  transform: scale(0.94);
+}
+
+.bib-fav-btn[aria-pressed="true"] {
+  background: #F4F2F8;
+  border-color: #F4F2F8;
+  color: #0B0A10;
+}
+
+.bib-card__body {
+  flex: 1 1 auto;
+  padding: 1rem 1.125rem 1.125rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.bib-card__cat {
+  font-family: var(--font-mono, "IBM Plex Mono", monospace);
+  font-size: 0.75rem;
+  color: var(--color-lavender, #CCB9F8);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bib-card__title {
+  font-family: var(--font-display, "Fraunces", Georgia, serif);
+  font-size: 1.0625rem;
+  font-weight: 400;
+  line-height: 1.3;
+  color: #FFFFFF;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.bib-card__author {
+  font-size: 0.875rem;
+  color: var(--edu-text-muted, #B8B5C4);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bib-card__actions {
+  margin-top: auto;
+  padding-top: 0.75rem;
+}
+
+.bib-card__read {
+  width: 100%;
+}
+
+/* ==========================================================================
+   Skeletons (Carregamento — mesma proporção 3/4 sem CLS)
+   ========================================================================== */
+
+.bib-skeleton {
+  background: rgba(255, 255, 255, 0.06);
+  border-radius: 6px;
+}
+
+.bib-card--skeleton .bib-card__media {
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.bib-skeleton--cat {
+  width: 42%;
+  height: 12px;
+}
+
+.bib-skeleton--title {
+  width: 92%;
+  height: 18px;
+}
+
+.bib-skeleton--author {
+  width: 64%;
+  height: 14px;
+}
+
+.bib-skeleton--btn {
+  width: 100%;
+  height: 44px;
+  border-radius: 999px;
+}
+
+/* ==========================================================================
+   Estados de Erro e Vazio
+   ========================================================================== */
+
+.bib-state {
+  padding: clamp(2rem, 5vw, 3.5rem) 1.5rem;
+  border-radius: 16px;
+  background: rgba(14, 12, 22, 0.74);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  gap: 0.75rem;
+}
+
+.bib-state__icon {
+  color: var(--color-lavender, #CCB9F8);
+}
+
+.bib-state__title {
+  font-family: var(--font-display, "Fraunces", Georgia, serif);
+  font-size: 1.375rem;
+  font-weight: 400;
+  color: #FFFFFF;
+}
+
+.bib-state__desc {
+  max-width: 46ch;
+  font-size: 0.9375rem;
+  color: var(--edu-text-muted, #B8B5C4);
+}
+
+.bib-state--erro {
+  border-color: rgba(248, 113, 113, 0.28);
+}
+
+.bib-state--erro .bib-state__icon {
+  color: #FCA5A5;
+}
+
+/* ==========================================================================
+   Modal Leitor PDF Acessível
+   ========================================================================== */
+
+.bib-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  background: rgba(7, 6, 11, 0.82);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: clamp(0.75rem, 2.5vw, 1.75rem);
+}
+
+.bib-modal {
+  width: min(1040px, 100%);
+  height: min(88dvh, 840px);
+  display: flex;
+  flex-direction: column;
+  border-radius: 16px;
+  overflow: hidden;
+  background: rgba(14, 12, 22, 0.96);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 24px 70px -16px rgba(0, 0, 0, 0.8);
+}
+
+.bib-modal__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1rem;
+  padding: 0.875rem 1.25rem;
+  border-block-end: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(18, 15, 28, 0.9);
+}
+
+.bib-modal__meta {
+  min-width: 0;
+  flex: 1 1 240px;
+}
+
+.bib-modal__cat {
+  font-family: var(--font-mono, "IBM Plex Mono", monospace);
+  font-size: 0.75rem;
+  color: var(--color-lavender, #CCB9F8);
+}
+
+.bib-modal__title {
+  margin-top: 0.15rem;
+  font-family: var(--font-display, "Fraunces", Georgia, serif);
+  font-size: clamp(1.125rem, 2vw, 1.375rem);
+  font-weight: 400;
+  line-height: 1.25;
+  color: #FFFFFF;
+}
+
+.bib-modal__author {
+  margin-top: 0.125rem;
+  font-size: 0.875rem;
+  color: var(--edu-text-muted, #B8B5C4);
+}
+
+.bib-modal__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.bib-modal__body {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  background: #0B0A10;
+  display: flex;
+  flex-direction: column;
+}
+
+.bib-modal__iframe {
+  width: 100%;
+  height: 100%;
+  flex: 1 1 auto;
+  border: 0;
+  background: #0B0A10;
+}
+
+.bib-modal__fallback {
+  margin: auto;
+  padding: 2rem 1.5rem;
+  max-width: 44ch;
+  text-align: center;
+  display: grid;
+  justify-items: center;
+  gap: 0.75rem;
+}
+
+/* ==========================================================================
+   Hover (restrito a ponteiro fino) & Reduced Motion
+   ========================================================================== */
+
+@media (hover: hover) and (pointer: fine) {
+  .bib-btn--pill:hover {
+    background: #FFFFFF;
+    border-color: #FFFFFF;
+  }
+
+  .bib-btn--glass:hover,
+  .bib-cat-pill:hover,
+  .bib-recent-chip:hover {
+    background: rgba(255, 255, 255, 0.08);
+    border-color: rgba(204, 185, 248, 0.3);
+    color: #FFFFFF;
+  }
+
+  .bib-cat-pill[aria-pressed="true"]:hover,
+  .bib-fav-toggle[aria-pressed="true"]:hover {
+    background: #FFFFFF;
+    border-color: #FFFFFF;
+    color: #0B0A10;
+  }
+
+  .bib-nav-link:hover {
+    color: #FFFFFF;
+    background: rgba(255, 255, 255, 0.05);
+  }
+
+  .bib-card:hover {
+    background: rgba(18, 15, 28, 0.84);
+    border-color: rgba(204, 185, 248, 0.28);
+  }
+
+  .bib-fav-btn:hover {
+    border-color: rgba(204, 185, 248, 0.45);
+  }
+
+  .bib-search__clear:hover {
+    color: #FFFFFF;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bib-skip-link,
+  .bib-btn,
+  .bib-cat-pill,
+  .bib-recent-chip,
+  .bib-fav-btn,
+  .bib-search__clear {
+    transition:
+      background-color 150ms ease,
+      border-color 150ms ease,
+      color 150ms ease;
+    transform: none !important;
+  }
+}
+
+/* ==========================================================================
+   Responsividade (360, 390, 768, 1024, 1440+)
+   ========================================================================== */
+
+@media (max-width: 760px) {
+  .bib-brand__sep,
+  .bib-brand__area,
+  .bib-user-chip {
+    display: none;
+  }
+
+  .bib-header__inner {
+    gap: 0.5rem;
+  }
+
+  .bib-controls__top {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .bib-search {
+    flex: 1 1 auto;
+  }
+
+  .bib-search__kbd {
+    display: none;
+  }
+
+  .bib-controls__group {
+    display: grid;
+    grid-template-columns: 1fr auto;
+  }
+
+  .bib-select {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .bib-modal {
+    height: 92dvh;
+  }
+
+  .bib-modal__head {
+    padding: 0.75rem 1rem;
+  }
+}
+
+@media (max-width: 420px) {
+  .bib-nav-link {
+    padding: 0 0.5rem;
+    font-size: 0.8125rem;
+  }
+
+  .bib-btn--sm {
+    padding: 0 0.75rem;
+  }
+}
