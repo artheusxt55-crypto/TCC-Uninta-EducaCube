@@ -1,4 +1,5 @@
 import React from "react";
+import { ROUTES } from "../home/content";
 import {
     Home,
     Layers3,
@@ -49,13 +50,13 @@ const MENU_ITEMS: MenuItem[] = [
         key: "biblioteca",
         label: "Biblioteca",
         icon: <Library size={17} strokeWidth={1.7} />,
-        href: "/biblioteca",
+        href: ROUTES.biblioteca,
     },
     {
         key: "mapa",
-        label: "Mapa da aprendizagem",
+        label: "Ecossistema",
         icon: <Map size={17} strokeWidth={1.7} />,
-        href: "/atlas",
+        href: "#ecossistema",
     },
 ];
 
@@ -142,68 +143,13 @@ export function AnimatedMenuBar({
     const [hoveredItem, setHoveredItem] =
         React.useState<MenuItemKey | null>(null);
 
-    const [confirmedHover, setConfirmedHover] =
-        React.useState<MenuItemKey | null>(null);
-
-    const hoverTimer = React.useRef<ReturnType<
-        typeof setTimeout
-    > | null>(null);
-
-    const closeTimer = React.useRef<ReturnType<
-        typeof setTimeout
-    > | null>(null);
-
-    const clearTimers = React.useCallback(() => {
-        if (hoverTimer.current) {
-            clearTimeout(hoverTimer.current);
-            hoverTimer.current = null;
-        }
-
-        if (closeTimer.current) {
-            clearTimeout(closeTimer.current);
-            closeTimer.current = null;
-        }
+    const handleHover = React.useCallback((key: MenuItemKey) => {
+        setHoveredItem(key);
     }, []);
 
-    const handleHover = React.useCallback(
-        (key: MenuItemKey) => {
-            clearTimers();
-
-            
-
-
-
-
-
-
-            setHoveredItem(key);
-
-            hoverTimer.current = setTimeout(() => {
-                setConfirmedHover(key);
-            }, 300);
-        },
-        [clearTimers]
-    );
-
     const handleMenuLeave = React.useCallback(() => {
-        clearTimers();
-
         setHoveredItem(null);
-
-        
-
-
-
-        closeTimer.current = setTimeout(() => {
-            setConfirmedHover(null);
-        }, 200);
-    }, [clearTimers]);
-
-    React.useEffect(() => {
-        return () => {
-            clearTimers();
-        };
-    }, [clearTimers]);
+    }, []);
 
     return (
         <nav
@@ -216,9 +162,7 @@ export function AnimatedMenuBar({
                     key={item.key}
                     item={item}
                     active={active === item.key}
-                    hovered={
-                        confirmedHover === item.key
-                    }
+                    hovered={hoveredItem === item.key}
                     onHover={handleHover}
                     onSelect={onSelect}
                 />

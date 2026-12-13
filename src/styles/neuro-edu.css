@@ -976,34 +976,34 @@
         border: 1.5px solid var(--edu-brass);
         opacity: 0.85;
         pointer-events: none;
+    }
 
-        &--tl {
-            inset-block-start: -1px;
-            inset-inline-start: -1px;
-            border-inline-end: none;
-            border-block-end: none;
-        }
+    .brain-corner--tl {
+        inset-block-start: -1px;
+        inset-inline-start: -1px;
+        border-inline-end: none;
+        border-block-end: none;
+    }
 
-        &--tr {
-            inset-block-start: -1px;
-            inset-inline-end: -1px;
-            border-inline-start: none;
-            border-block-end: none;
-        }
+    .brain-corner--tr {
+        inset-block-start: -1px;
+        inset-inline-end: -1px;
+        border-inline-start: none;
+        border-block-end: none;
+    }
 
-        &--bl {
-            inset-block-end: -1px;
-            inset-inline-start: -1px;
-            border-inline-end: none;
-            border-block-start: none;
-        }
+    .brain-corner--bl {
+        inset-block-end: -1px;
+        inset-inline-start: -1px;
+        border-inline-end: none;
+        border-block-start: none;
+    }
 
-        &--br {
-            inset-block-end: -1px;
-            inset-inline-end: -1px;
-            border-inline-start: none;
-            border-block-start: none;
-        }
+    .brain-corner--br {
+        inset-block-end: -1px;
+        inset-inline-end: -1px;
+        border-inline-start: none;
+        border-block-start: none;
     }
 
     .brain-ring {
@@ -3140,7 +3140,6 @@
 .educacube-menu-item__label {
     display: block;
 
-    width: 0;
     max-width: 0;
 
     margin-left: 0;
@@ -3157,31 +3156,20 @@
 
     transform: translateX(-4px);
 
-      
-                                          
-                             
-       
     transition:
-        max-width 520ms
+        max-width 280ms
             cubic-bezier(0.16, 1, 0.3, 1),
 
-        margin-left 420ms
+        margin-left 240ms
             cubic-bezier(0.16, 1, 0.3, 1),
 
-        opacity 320ms ease,
+        opacity 220ms ease,
 
-        transform 520ms
+        transform 280ms
             cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-
-                                                            
-                  
-                                                               
-
 .educacube-menu-item__label.is-visible {
-    width: auto;
-
     max-width: 190px;
 
     margin-left: 7px;
@@ -3191,15 +3179,8 @@
     transform: translateX(0);
 }
 
-
-                                                            
-             
-                                                               
-
 .educacube-menu-item.is-active
 .educacube-menu-item__label {
-    width: auto;
-
     max-width: 190px;
 
     margin-left: 7px;
