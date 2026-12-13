@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Navigate, useLocation } from "react-router-dom";
 import { onAuthStateChanged, type User } from "firebase/auth";
 
 import { auth } from "../lib/firebase";
+import { limparConversasLocaisAura } from "../lib/aura-storage";
 import { ErroPlataforma, buscarPapel, rotaDoPapel, type Papel } from "../lib/plataforma";
 
 interface ProtectedRouteProps {
@@ -35,9 +36,12 @@ export default function ProtectedRoute({ children, papel }: ProtectedRouteProps)
     const [estado, setEstado] = useState<Estado>({ status: "carregando" });
     const [tentativa, setTentativa] = useState(0);
     const location = useLocation();
+    const geracaoRef = useRef(0);
 
     const resolver = useCallback(
         async (user: User | null) => {
+            const geracao = ++geracaoRef.current;
+
             if (!user) {
                 setEstado({ status: "anonimo" });
                 return;
@@ -46,6 +50,7 @@ export default function ProtectedRoute({ children, papel }: ProtectedRouteProps)
             // E-mail precisa estar verificado (o servidor também exige).
             if (!user.emailVerified) {
                 await user.reload().catch(() => undefined);
+                if (geracao !== geracaoRef.current) return;
             }
 
             if (!user.emailVerified) {
@@ -53,16 +58,14 @@ export default function ProtectedRoute({ children, papel }: ProtectedRouteProps)
                 return;
             }
 
-            // Rotas sem papel (ex.: AURA) dependem só da camada Firebase.
-            if (!papel) {
-                setEstado({ status: "pronto", papel: null });
-                return;
-            }
-
+            // Consulta/provisiona a conta no Neon inclusive em rotas sem papel (ex.: /aura).
             try {
                 const real = await buscarPapel(user);
+                if (geracao !== geracaoRef.current) return;
                 setEstado({ status: "pronto", papel: real });
             } catch (erro) {
+                if (geracao !== geracaoRef.current) return;
+
                 if (erro instanceof ErroPlataforma && erro.codigo === "EMAIL_NOT_VERIFIED") {
                     setEstado({ status: "naoVerificado" });
                     return;
@@ -77,12 +80,16 @@ export default function ProtectedRoute({ children, papel }: ProtectedRouteProps)
                 });
             }
         },
-        [papel],
+        [],
     );
 
     useEffect(() => {
         setEstado({ status: "carregando" });
-        return onAuthStateChanged(auth, (u) => void resolver(u));
+        const unsub = onAuthStateChanged(auth, (u) => void resolver(u));
+        return () => {
+            geracaoRef.current += 1;
+            unsub();
+        };
     }, [resolver, tentativa]);
 
     if (estado.status === "carregando") {
@@ -106,7 +113,13 @@ export default function ProtectedRoute({ children, papel }: ProtectedRouteProps)
                 <button type="button" onClick={() => setTentativa((n) => n + 1)}>
                     Tentar novamente
                 </button>
-                <button type="button" onClick={() => void auth.signOut()}>
+                <button
+                    type="button"
+                    onClick={() => {
+                        limparConversasLocaisAura();
+                        void auth.signOut();
+                    }}
+                >
                     Sair
                 </button>
             </div>

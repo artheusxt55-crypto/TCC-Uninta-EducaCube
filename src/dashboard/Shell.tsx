@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 import { LogOut, Menu, Sparkles, X, type LucideIcon } from "lucide-react";
 import { auth } from "../lib/firebase";
+import { limparConversasLocaisAura } from "../lib/aura-storage";
 import { nomeDoPapel, type Papel } from "../lib/plataforma";
 import "./dashboard.css";
 
@@ -120,7 +121,14 @@ export default function Shell({ papel, itens, nome, email }: Props) {
               <small>{email}</small>
             </span>
           </div>
-          <button type="button" className="edc-btn edc-btn-secundario edc-btn-bloco" onClick={() => void auth.signOut()}>
+          <button
+            type="button"
+            className="edc-btn edc-btn-secundario edc-btn-bloco"
+            onClick={() => {
+              limparConversasLocaisAura();
+              void auth.signOut();
+            }}
+          >
             <LogOut aria-hidden="true" size={16} /> Sair
           </button>
         </div>

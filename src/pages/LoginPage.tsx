@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 
 import { auth, googleProvider } from "../lib/firebase";
+import { limparConversasLocaisAura } from "../lib/aura-storage";
 
 import {
   createUserWithEmailAndPassword,
@@ -126,6 +127,7 @@ async function vincularPerfil(user: User, tipo: TipoUsuario) {
       throw new ErroPerfil(erro.message, true);
     }
 
+    limparConversasLocaisAura();
     await auth.signOut().catch(() => undefined);
 
     if (erro instanceof ErroPlataforma && erro.codigo === "ROLE_MISMATCH" && erro.papelReal) {
@@ -337,6 +339,7 @@ export default function LoginPage() {
         return;
       }
 
+      limparConversasLocaisAura();
       await auth.signOut();
 
       setModo("login");
