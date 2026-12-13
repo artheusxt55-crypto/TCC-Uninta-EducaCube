@@ -36,11 +36,12 @@ export function useCookieConsent() {
     const saveChoice = (escolha: CookieChoice) => {
         localStorage.setItem(STORAGE_KEY, escolha);
 
+        const secureFlag = window.location.protocol === "https:" ? "; Secure" : "";
         document.cookie =
             `${STORAGE_KEY}=${escolha}; ` +
             `Max-Age=31536000; ` +
             `Path=/; ` +
-            `SameSite=Lax`;
+            `SameSite=Lax${secureFlag}`;
 
         if (escolha === "aceito") {
             aceitarAnalytics();
