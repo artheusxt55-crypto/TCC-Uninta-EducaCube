@@ -10,7 +10,6 @@ import {
   Pencil,
   Plus,
   Search,
-  Sparkles,
   Trash2,
   X,
 } from "lucide-react";
@@ -713,7 +712,7 @@ function GeradorDeProva({ onSalvo }: { onSalvo: (item: AuraItem) => void }) {
   return (
     <section className="ap-gerador">
       <h3>
-        <Sparkles size={15} /> Gerar com a AURA
+        <FilePenLine size={15} aria-hidden="true" /> Gerar prova com a AURA
       </h3>
 
       <form onSubmit={gerar} className="ap-gerador-form">
@@ -856,7 +855,11 @@ const TAMANHOS: Escolhas<"tamanho"> = [
   { valor: "detalhada", rotulo: "Detalhada" },
 ];
 
-export function PainelConfigAura() {
+export function PainelConfigAura({
+  onExecutarComando,
+}: {
+  onExecutarComando?: (comando: string) => void;
+} = {}) {
   const [config, setConfig] = useState<AuraConfig>(PADRAO);
   const [carregando, setCarregando] = useState(true);
   const [salvando, setSalvando] = useState(false);
@@ -967,6 +970,31 @@ export function PainelConfigAura() {
               <code>/esquecer</code> para apagar, <code>/pausar-memoria</code>{" "}
               e <code>/ativar-memoria</code> para ligar e desligar.
             </p>
+            {onExecutarComando && (
+              <div className="ap-opcoes">
+                <button
+                  type="button"
+                  className="ap-opcao"
+                  onClick={() => onExecutarComando("/memoria")}
+                >
+                  Ver memória
+                </button>
+                <button
+                  type="button"
+                  className="ap-opcao"
+                  onClick={() => onExecutarComando("/pausar-memoria")}
+                >
+                  Pausar
+                </button>
+                <button
+                  type="button"
+                  className="ap-opcao"
+                  onClick={() => onExecutarComando("/ativar-memoria")}
+                >
+                  Ativar
+                </button>
+              </div>
+            )}
           </div>
 
           {erro && <p className="ap-erro">{erro}</p>}

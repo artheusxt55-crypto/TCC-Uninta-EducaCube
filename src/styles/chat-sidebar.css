@@ -11,20 +11,8 @@
   height: 100%;
   overflow: hidden;
 
-  background:
-    radial-gradient(
-      circle at 20% 10%,
-      rgba(139, 92, 246, 0.08),
-      transparent 30%
-    ),
-    linear-gradient(
-      180deg,
-      #08070b 0%,
-      #050407 100%
-    );
-
-  border-right: 1px solid
-    rgba(167, 139, 250, 0.09);
+  background: #0B0A10;
+  border-right: 1px solid rgba(255, 255, 255, 0.08);
 }
 
                                                         
@@ -88,14 +76,13 @@
   color: #f5f3ff;
 
   font-family: var(--font-display, "Fraunces", Georgia, serif);
-
   font-size: 0.9375rem;
-  font-weight: 600;
-  letter-spacing: 0.08em;
+  font-weight: 400;
+  letter-spacing: 0.04em;
 }
 
 .aura-sidebar-brand-context {
-  color: var(--aura-text-muted, #9d97ac);
+  color: #C6C4D4;
 
   font-family: var(--font-body, "IBM Plex Sans", sans-serif);
 
@@ -148,24 +135,13 @@
 
   gap: 10px;
 
-  color: #ddd6fe;
-
-  background:
-    linear-gradient(
-      135deg,
-      rgba(139, 92, 246, 0.13),
-      rgba(91, 33, 182, 0.055)
-    );
-
-  border: 1px solid
-    rgba(167, 139, 250, 0.13);
-
-  border-radius: 10px;
-
+  color: #0B0A10;
+  background: #F4F2F8;
+  border: 1px solid #F4F2F8;
+  border-radius: 999px;
   font-family: var(--font-body, "IBM Plex Sans", sans-serif);
-
-  font-size: 0.8125rem;
-  font-weight: 500;
+  font-size: 0.875rem;
+  font-weight: 600;
 
   cursor: pointer;
 
@@ -181,15 +157,8 @@
 
 @media (hover: hover) and (pointer: fine) {
   .aura-new-conversation:hover {
-    background:
-      linear-gradient(
-        135deg,
-        rgba(139, 92, 246, 0.19),
-        rgba(91, 33, 182, 0.08)
-      );
-
-    border-color:
-      rgba(167, 139, 250, 0.22);
+    background: #FFFFFF;
+    border-color: #FFFFFF;
   }
 }
 
@@ -231,7 +200,7 @@
 
   border-radius: 5px;
 
-  font-size: 9px;
+  font-size: 0.75rem;
 }
 
                                                         
@@ -415,19 +384,8 @@
 
   width: 2px;
 
-  background:
-    linear-gradient(
-      180deg,
-      transparent,
-      #8b5cf6,
-      transparent
-    );
-
+  background: #CCB9F8;
   border-radius: 999px;
-
-  box-shadow:
-    0 0 10px
-      rgba(139, 92, 246, 0.55);
 }
 
 .aura-conversation-icon {
@@ -680,8 +638,8 @@
   align-items: center;
   justify-content: center;
 
-  width: 31px;
-  height: 31px;
+  width: 44px;
+  height: 44px;
 
   padding: 0;
 
