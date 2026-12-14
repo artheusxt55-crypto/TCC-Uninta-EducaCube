@@ -206,7 +206,11 @@ export async function gerarMemoriaComIA({ atual, pergunta, resposta }) {
         NVIDIA_URL,
         chaveNvidia,
         {
-          model: process.env.AURA_IA_MODEL || "nvidia/nemotron-3.5-bolt-e4b",
+          model:
+            process.env.AURA_IA_MODEL &&
+            process.env.AURA_IA_MODEL.trim() !== "nvidia/nemotron-3.5-bolt-e4b"
+              ? process.env.AURA_IA_MODEL.trim()
+              : "nvidia/nemotron-3.5-lightning-30b-a3b",
           messages: mensagens,
           temperature: 0.1,
           max_tokens: 1200,

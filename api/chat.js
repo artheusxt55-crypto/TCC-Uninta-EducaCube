@@ -18,12 +18,29 @@ import { construirMensagensRAG, ehTurnoDeCriacao } from "./_lib/rag/index.js";
 
 const AURA_IA_KEY = process.env.AURA_IA;
 
-const AURA_IA_MODEL =
-  process.env.AURA_IA_MODEL || "nvidia/nemotron-3.5-bolt-e4b";
+const AURA_IA_FALLBACK_MODELS = [
+  "nvidia/nemotron-3.5-lightning-30b-a3b",
+  "mistralai/mistral-large-4-1t-a52b",
+  "google/gemma-3-12b-it",
+];
+
+// Ignora nvidia/nemotron-3.5-bolt-e4b caso ainda esteja fixado no env (DEGRADED na NVIDIA).
+const AURA_IA_ENV_MODEL =
+  process.env.AURA_IA_MODEL &&
+  process.env.AURA_IA_MODEL.trim() !== "nvidia/nemotron-3.5-bolt-e4b"
+    ? process.env.AURA_IA_MODEL.trim()
+    : null;
+
+const AURA_IA_MODELS = Array.from(
+  new Set([
+    ...(AURA_IA_ENV_MODEL ? [AURA_IA_ENV_MODEL] : []),
+    ...AURA_IA_FALLBACK_MODELS,
+  ])
+);
 
 const AURA_IA_URL = "https://integrate.api.nvidia.com/v1/chat/completions";
 
-const AURA_IA_TIMEOUT_MS = 12000;
+const AURA_IA_TIMEOUT_MS = 11000;
 const NEON_SOFT_TIMEOUT_MS = 2500;
 
 function comTimeoutSuave(promise, ms, fallbackValue = null) {
@@ -203,116 +220,85 @@ async function chamarNemotron({
     );
   }
 
-  const body = {
-    model: AURA_IA_MODEL,
-
-    messages: [
-      {
-        role: "system",
-        content: mensagensRAG.system,
-      },
-      {
-        role: "user",
-        content: mensagensRAG.user,
-      },
-    ],
-
-    temperature: 0.4,
-    max_tokens: 2048,
-    stream: false,
-  };
-
   let ultimoErro = null;
-  const maxTentativas = GROQ_API_KEY ? 1 : 2;
+  let tentativa = 0;
 
-  for (
-    let tentativa = 1;
-    tentativa <= maxTentativas;
-    tentativa++
-  ) {
+  for (const model of AURA_IA_MODELS) {
+    tentativa += 1;
+
+    const body = {
+      model,
+      messages: [
+        {
+          role: "system",
+          content: mensagensRAG.system,
+        },
+        {
+          role: "user",
+          content: mensagensRAG.user,
+        },
+      ],
+      temperature: 0.4,
+      max_tokens: 2048,
+      stream: false,
+    };
+
     try {
       const response = await fetch(
         AURA_IA_URL,
         {
           method: "POST",
-
           headers: {
-            "Content-Type":
-              "application/json",
-
-            Accept:
-              "application/json",
-
-            Authorization:
-              `Bearer ${AURA_IA_KEY}`,
+            "Content-Type": "application/json",
+            Accept: "application/json",
+            Authorization: `Bearer ${AURA_IA_KEY}`,
           },
-
           body: JSON.stringify(body),
-
-          signal: AbortSignal.timeout(
-            AURA_IA_TIMEOUT_MS
-          ),
+          signal: AbortSignal.timeout(AURA_IA_TIMEOUT_MS),
         }
       );
 
       if (response.ok) {
-        const data =
-          await response.json();
-
-        const texto =
-          limparRaciocinio(
-            data
-              ?.choices?.[0]
-              ?.message
-              ?.content
-          );
+        const data = await response.json();
+        const texto = limparRaciocinio(
+          data?.choices?.[0]?.message?.content
+        );
 
         if (!texto) {
           throw new Error(
-            "Nemotron retornou uma resposta vazia."
+            `NVIDIA (${model}) retornou uma resposta vazia.`
           );
         }
 
         return {
           resposta: texto,
           provider: "nemotron",
+          model,
           tentativa,
         };
       }
 
-      const erroTexto =
-        await response.text();
-
+      const erroTexto = await response.text();
       const erro = new Error(
-        `Nemotron ${response.status}: ${erroTexto.slice(0, 500)}`
+        `NVIDIA ${model} (${response.status}): ${erroTexto.slice(0, 300)}`
       );
-
       erro.status = response.status;
-
       throw erro;
     } catch (error) {
       ultimoErro = error;
+      console.error("[AURA] Modelo NVIDIA falhou, tentando próximo:", error?.message);
 
-      // Chave inválida (401), modelo inexistente (404) e timeout não melhoram repetindo.
-      const definitivo =
-        error?.name === "TimeoutError" ||
-        (error?.status &&
-          !erroPodeTentarNovamente(
-            error.status
-          ));
-
-      if (definitivo || tentativa >= maxTentativas) {
+      // Chave inválida (401/403) falha em todos os modelos da mesma conta.
+      if (error?.status === 401 || error?.status === 403) {
         break;
       }
-
-      await esperar(500 * tentativa);
     }
   }
 
   throw (
     ultimoErro ||
     new Error(
-      "Erro desconhecido no Nemotron."
+      "Erro desconhecido na API NVIDIA."
     )
   );
 }
