@@ -23,7 +23,15 @@ const AURA_IA_MODEL =
 
 const AURA_IA_URL = "https://integrate.api.nvidia.com/v1/chat/completions";
 
-const AURA_IA_TIMEOUT_MS = 20000;
+const AURA_IA_TIMEOUT_MS = 12000;
+const NEON_SOFT_TIMEOUT_MS = 2500;
+
+function comTimeoutSuave(promise, ms, fallbackValue = null) {
+  return Promise.race([
+    promise,
+    new Promise((resolve) => setTimeout(() => resolve(fallbackValue), ms)),
+  ]);
+}
 
 const GROQ_API_KEY =
   process.env.GROQ_API_KEY || process.env.GROQ_API_KEY2;
@@ -215,10 +223,11 @@ async function chamarNemotron({
   };
 
   let ultimoErro = null;
+  const maxTentativas = GROQ_API_KEY ? 1 : 2;
 
   for (
     let tentativa = 1;
-    tentativa <= 2;
+    tentativa <= maxTentativas;
     tentativa++
   ) {
     try {
@@ -292,7 +301,7 @@ async function chamarNemotron({
             error.status
           ));
 
-      if (definitivo || tentativa >= 2) {
+      if (definitivo || tentativa >= maxTentativas) {
         break;
       }
 
@@ -430,8 +439,12 @@ export default async function handler(
                                
                                                                
 
-    const limiteUsuario =
-      await checkUserRateLimit(uid);
+    const ip = extrairIpCliente(req);
+
+    const [limiteUsuario, limiteIp] = await Promise.all([
+      checkUserRateLimit(uid),
+      checkIpRateLimit(ip),
+    ]);
 
     if (!limiteUsuario.allowed) {
       return res.status(429).json({
@@ -444,19 +457,6 @@ export default async function handler(
         remaining: 0,
       });
     }
-
-                                                            
-                             
-                                                               
-
-    const ip = extrairIpCliente(req);
-
-                                                            
-                                      
-                                                               
-
-    const limiteIp =
-      await checkIpRateLimit(ip);
 
     if (!limiteIp.allowed) {
       return res.status(429).json({
@@ -515,17 +515,25 @@ export default async function handler(
                                           
        
 
-    // Memória da AURA (Neon). Qualquer falha aqui (tabela ainda não criada,
-    // banco fora do ar...) NÃO derruba o chat: segue sem memória.
+    // Memória, config e anexos (Neon). Fail-soft e em paralelo com timeout curto
+    // para nunca travar o chat caso o banco esteja lento ou fora do ar.
     let memoria = null;
     let config = null;
     let anexos = [];
 
-    try {
-      const modMemoria = await import("./_lib/aura-memoria.js");
-      const comando = prompt.trim().toLowerCase();
+    const comando = prompt.trim().toLowerCase();
+    const temMarcaCriacaoFinal =
+      /\n\n\[ENTENDIMENTO DO SISTEMA SOBRE ESTE PEDIDO DE CRIAÇÃO — [^\[\]\r\n]+\]$/.test(
+        prompt
+      );
 
-      if (modMemoria.COMANDOS_MEMORIA.has(comando)) {
+    try {
+      const [modMemoria, modDados] = await Promise.all([
+        import("./_lib/aura-memoria.js").catch(() => null),
+        import("./_lib/aura-dados.js").catch(() => null),
+      ]);
+
+      if (modMemoria?.COMANDOS_MEMORIA?.has(comando)) {
         const resposta = await modMemoria.executarComandoMemoria(comando, uid);
 
         return res.status(200).json({
@@ -535,26 +543,31 @@ export default async function handler(
         });
       }
 
-      // Criação de prova/plano/material: sem memória, para não misturar assuntos antigos.
-      const temMarcaCriacaoFinal =
-        /\n\n\[ENTENDIMENTO DO SISTEMA SOBRE ESTE PEDIDO DE CRIAÇÃO — [^\[\]\r\n]+\]$/.test(
-          prompt
-        );
-      memoria = temMarcaCriacaoFinal && ehTurnoDeCriacao(prompt)
-        ? null
-        : await modMemoria.lerMemoriaParaPrompt(uid);
-    } catch (erroMemoria) {
-      console.error("[AURA] Memória indisponível:", erroMemoria?.message);
-    }
+      if (modDados) {
+        anexos = modDados.limparAnexos(anexosOriginais);
+      }
 
-    // Configurações do usuário e anexos (texto). Também fail-soft.
-    try {
-      const modDados = await import("./_lib/aura-dados.js");
+      const [memoriaRes, configRes] = await Promise.all([
+        modMemoria && !(temMarcaCriacaoFinal && ehTurnoDeCriacao(prompt))
+          ? comTimeoutSuave(
+              modMemoria.lerMemoriaParaPrompt(uid).catch(() => null),
+              NEON_SOFT_TIMEOUT_MS,
+              null
+            )
+          : Promise.resolve(null),
+        modDados
+          ? comTimeoutSuave(
+              modDados.lerConfigParaPrompt(uid).catch(() => null),
+              NEON_SOFT_TIMEOUT_MS,
+              null
+            )
+          : Promise.resolve(null),
+      ]);
 
-      anexos = modDados.limparAnexos(anexosOriginais);
-      config = await modDados.lerConfigParaPrompt(uid);
-    } catch (erroDados) {
-      console.error("[AURA] Config/anexos indisponíveis:", erroDados?.message);
+      memoria = memoriaRes;
+      config = configRes;
+    } catch (erroAux) {
+      console.error("[AURA] Memória/config indisponíveis:", erroAux?.message);
     }
 
     const mensagensRAG =

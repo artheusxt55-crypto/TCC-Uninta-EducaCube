@@ -1251,11 +1251,16 @@ export default function AuraEducacube() {
         error
       );
 
+      const detalheErro =
+        error instanceof Error && error.message.trim()
+          ? error.message.trim()
+          : "Não consegui concluir essa resposta.";
+
       const errorMessage: AuraMessage =
         {
           id: generateId(),
           role: "assistant",
-          content: "",
+          content: detalheErro,
           status: "error",
           createdAt: Date.now(),
         };
@@ -2986,7 +2991,10 @@ export default function AuraEducacube() {
                           >
                             <AlertTriangle size={16} aria-hidden="true" />
 
-                            <span>Não consegui concluir essa resposta.</span>
+                            <span>
+                              {message.content ||
+                                "Não consegui concluir essa resposta."}
+                            </span>
 
                             <button
                               type="button"
