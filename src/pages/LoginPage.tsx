@@ -1,11 +1,6 @@
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import type { FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
-
-import { IconCube } from "../components/home/icons";
-
-import { auth, firebaseConfigurado, googleProvider } from "../lib/firebase";
-import { limparConversasLocaisAura } from "../lib/aura-storage";
 
 import {
   createUserWithEmailAndPassword,
@@ -14,18 +9,23 @@ import {
   signInWithPopup,
   updateProfile,
 } from "firebase/auth";
-
 import type { User } from "firebase/auth";
-
 import {
+  ArrowLeft,
   ArrowRight,
+  BookOpen,
   Eye,
   EyeOff,
+  GraduationCap,
   LockKeyhole,
   Mail,
   UserRound,
 } from "lucide-react";
 
+import { SilkBackground } from "../components/login/SilkBackground";
+import { usePerformanceMode } from "../hooks/usePerformanceMode";
+import { limparConversasLocaisAura } from "../lib/aura-storage";
+import { auth, firebaseConfigurado, googleProvider } from "../lib/firebase";
 import {
   ErroPlataforma,
   enviarVerificacao,
@@ -107,7 +107,7 @@ async function registrarAcessoApi(user: User) {
       },
     });
   } catch {
-                                                   
+    // Registro de telemetria de acesso não deve bloquear o login.
   }
 }
 
@@ -133,14 +133,20 @@ async function vincularPerfil(user: User, tipo: TipoUsuario) {
     limparConversasLocaisAura();
     await auth.signOut().catch(() => undefined);
 
-    if (erro instanceof ErroPlataforma && erro.codigo === "ROLE_MISMATCH" && erro.papelReal) {
+    if (
+      erro instanceof ErroPlataforma &&
+      erro.codigo === "ROLE_MISMATCH" &&
+      erro.papelReal
+    ) {
       throw new ErroPerfil(
         `Esta conta é de ${nomeDoPapel(erro.papelReal)}. Selecione "${nomeDoPapel(erro.papelReal)}" para entrar.`,
       );
     }
 
     throw new ErroPerfil(
-      erro instanceof ErroPlataforma ? erro.message : "Não foi possível validar o perfil da conta.",
+      erro instanceof ErroPlataforma
+        ? erro.message
+        : "Não foi possível validar o perfil da conta.",
     );
   }
 }
@@ -161,35 +167,29 @@ const mensagemDeErro = (erro: unknown) =>
 
 export default function LoginPage() {
   const navigate = useNavigate();
-  const [modo, setModo] =
-    useState<ModoAutenticacao>("login");
+  const performanceMode = usePerformanceMode();
+  const cardHeadingId = useId();
 
-  const [tipoUsuario, setTipoUsuario] =
-    useState<TipoUsuario>("aluno");
+  const [modo, setModo] = useState<ModoAutenticacao>("login");
+  const [tipoUsuario, setTipoUsuario] = useState<TipoUsuario>("aluno");
 
   const [emailInput, setEmailInput] = useState("");
   const [senhaInput, setSenhaInput] = useState("");
-  const [confirmarSenhaInput, setConfirmarSenhaInput] =
-    useState("");
+  const [confirmarSenhaInput, setConfirmarSenhaInput] = useState("");
   const [nomeInput, setNomeInput] = useState("");
 
   const [mostrarSenha, setMostrarSenha] = useState(false);
-  const [mostrarConfirmacao, setMostrarConfirmacao] =
-    useState(false);
+  const [mostrarConfirmacao, setMostrarConfirmacao] = useState(false);
 
   const [lembrarLogin, setLembrarLogin] = useState(false);
-
-  const [carregandoAuth, setCarregandoAuth] =
-    useState(false);
+  const [carregandoAuth, setCarregandoAuth] = useState(false);
 
   const [mensagemErro, setMensagemErro] = useState("");
   const [podeReenviar, setPodeReenviar] = useState(false);
-  const [mensagemSucesso, setMensagemSucesso] =
-    useState("");
+  const [mensagemSucesso, setMensagemSucesso] = useState("");
 
   useEffect(() => {
-    const emailSalvo =
-      window.localStorage.getItem(EMAIL_SALVO_KEY);
+    const emailSalvo = window.localStorage.getItem(EMAIL_SALVO_KEY);
 
     if (emailSalvo) {
       setEmailInput(emailSalvo);
@@ -212,14 +212,18 @@ export default function LoginPage() {
     limparMensagens();
 
     if (!firebaseConfigurado) {
-      setMensagemErro("Autenticação Firebase não configurada neste ambiente local (.env).");
+      setMensagemErro(
+        "Autenticação Firebase não configurada neste ambiente local (.env).",
+      );
       return;
     }
 
     const user = auth.currentUser;
 
     if (!user) {
-      setMensagemErro("Entre com seu e-mail e senha para reenviar a confirmação.");
+      setMensagemErro(
+        "Entre com seu e-mail e senha para reenviar a confirmação.",
+      );
       return;
     }
 
@@ -227,7 +231,9 @@ export default function LoginPage() {
 
     try {
       await enviarVerificacao(user, tipoUsuario);
-      setMensagemSucesso("Enviamos um novo link de confirmação. Confira também a caixa de spam.");
+      setMensagemSucesso(
+        "Enviamos um novo link de confirmação. Confira também a caixa de spam.",
+      );
     } catch (erro) {
       tratarErro(erro);
     } finally {
@@ -245,10 +251,7 @@ export default function LoginPage() {
     await registrarAcessoApi(user);
 
     if (lembrarLogin) {
-      window.localStorage.setItem(
-        EMAIL_SALVO_KEY,
-        emailInput.trim(),
-      );
+      window.localStorage.setItem(EMAIL_SALVO_KEY, emailInput.trim());
     } else {
       window.localStorage.removeItem(EMAIL_SALVO_KEY);
     }
@@ -256,35 +259,32 @@ export default function LoginPage() {
     navigate(rotaDoPapel(papel), { replace: true });
   }
 
-  async function handleLogin(
-    event: FormEvent<HTMLFormElement>,
-  ) {
+  async function handleLogin(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     limparMensagens();
 
     if (!firebaseConfigurado) {
-      setMensagemErro("Autenticação Firebase não configurada neste ambiente local (.env).");
+      setMensagemErro(
+        "Autenticação Firebase não configurada neste ambiente local (.env).",
+      );
       return;
     }
 
     const email = emailInput.trim();
 
     if (!email || !senhaInput) {
-      setMensagemErro(
-        "Preencha seu e-mail e sua senha para continuar.",
-      );
+      setMensagemErro("Preencha seu e-mail e sua senha para continuar.");
       return;
     }
 
     setCarregandoAuth(true);
 
     try {
-      const resultado =
-        await signInWithEmailAndPassword(
-          auth,
-          email,
-          senhaInput,
-        );
+      const resultado = await signInWithEmailAndPassword(
+        auth,
+        email,
+        senhaInput,
+      );
 
       await finalizarLogin(resultado.user);
     } catch (error) {
@@ -294,36 +294,27 @@ export default function LoginPage() {
     }
   }
 
-  async function handleCadastro(
-    event: FormEvent<HTMLFormElement>,
-  ) {
+  async function handleCadastro(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     limparMensagens();
 
     if (!firebaseConfigurado) {
-      setMensagemErro("Autenticação Firebase não configurada neste ambiente local (.env).");
+      setMensagemErro(
+        "Autenticação Firebase não configurada neste ambiente local (.env).",
+      );
       return;
     }
 
     const nome = nomeInput.trim();
     const email = emailInput.trim();
 
-    if (
-      !nome ||
-      !email ||
-      !senhaInput ||
-      !confirmarSenhaInput
-    ) {
-      setMensagemErro(
-        "Preencha todos os campos para criar sua conta.",
-      );
+    if (!nome || !email || !senhaInput || !confirmarSenhaInput) {
+      setMensagemErro("Preencha todos os campos para criar sua conta.");
       return;
     }
 
     if (senhaInput.length < 6) {
-      setMensagemErro(
-        "A senha precisa ter pelo menos 6 caracteres.",
-      );
+      setMensagemErro("A senha precisa ter pelo menos 6 caracteres.");
       return;
     }
 
@@ -335,12 +326,11 @@ export default function LoginPage() {
     setCarregandoAuth(true);
 
     try {
-      const resultado =
-        await createUserWithEmailAndPassword(
-          auth,
-          email,
-          senhaInput,
-        );
+      const resultado = await createUserWithEmailAndPassword(
+        auth,
+        email,
+        senhaInput,
+      );
 
       await updateProfile(resultado.user, {
         displayName: nome,
@@ -379,18 +369,16 @@ export default function LoginPage() {
     limparMensagens();
 
     if (!firebaseConfigurado) {
-      setMensagemErro("Autenticação Firebase não configurada neste ambiente local (.env).");
+      setMensagemErro(
+        "Autenticação Firebase não configurada neste ambiente local (.env).",
+      );
       return;
     }
 
     setCarregandoAuth(true);
 
     try {
-      const resultado = await signInWithPopup(
-        auth,
-        googleProvider,
-      );
-
+      const resultado = await signInWithPopup(auth, googleProvider);
       const papel = await vincularPerfil(resultado.user, tipoUsuario);
 
       await registrarAcessoApi(resultado.user);
@@ -407,7 +395,9 @@ export default function LoginPage() {
     limparMensagens();
 
     if (!firebaseConfigurado) {
-      setMensagemErro("Autenticação Firebase não configurada neste ambiente local (.env).");
+      setMensagemErro(
+        "Autenticação Firebase não configurada neste ambiente local (.env).",
+      );
       return;
     }
 
@@ -425,9 +415,7 @@ export default function LoginPage() {
     try {
       await sendPasswordResetEmail(auth, email);
 
-      setMensagemSucesso(
-        "Enviamos um link para redefinir sua senha.",
-      );
+      setMensagemSucesso("Enviamos um link para redefinir sua senha.");
     } catch (error) {
       tratarErro(error);
     } finally {
@@ -436,482 +424,392 @@ export default function LoginPage() {
   }
 
   const estaNoCadastro = modo === "cadastro";
+  const ehProfessor = tipoUsuario === "professor";
 
   return (
-    <main className="login-page">
-      <div className="login-layout">
+    <main className="lg-page" data-performance={performanceMode}>
+      <SilkBackground />
+      <div className="lg-vignette" aria-hidden="true" />
 
-        <section className="login-left">
-          <div className="login-container">
-
-            <a
-              href="/"
-              className="login-logo"
-              aria-label="Voltar para o EducaCube"
-            >
-              <span className="login-logo-mark" aria-hidden="true">
-                <IconCube className="login-cube-svg" />
-              </span>
-
-              <span className="login-logo-text">
-                Educa<span>Cube</span>
+      <div className="lg-shell">
+        {/* Esquerda — Palco Editorial EducaCube */}
+        <section className="lg-stage" aria-label="Apresentação do EducaCube">
+          <header className="lg-topbar">
+            <a href="/" className="lg-brand" aria-label="EducaCube — Ir para o início">
+              <img
+                src="/logo-cubeteca.webp"
+                alt=""
+                width={34}
+                height={35}
+                className="lg-brand__logo"
+                decoding="async"
+              />
+              <span className="lg-brand__wordmark">
+                Educa<span className="lg-brand__cube">Cube</span>
               </span>
             </a>
 
-            <div className="login-card">
+            <a href="/" className="lg-back-link">
+              <ArrowLeft size={15} strokeWidth={1.75} aria-hidden="true" />
+              <span>Voltar ao início</span>
+            </a>
+          </header>
 
-              <header className="login-header">
-                <span className="login-eyebrow">
-                  {estaNoCadastro
-                    ? "NOVO ACESSO"
-                    : tipoUsuario === "professor"
-                      ? "ÁREA DO PROFESSOR"
-                      : "ÁREA DO ALUNO"}
-                </span>
+          <div className="lg-stage__body">
+            <div key={tipoUsuario} className="lg-stage__copy">
+              <p className="lg-stage__kicker">
+                {ehProfessor ? "Área do Professor" : "Área do Aluno"}
+              </p>
 
-                <h1 className="login-title">
-                  {estaNoCadastro ? (
-                    <>
-                      Crie sua conta no{" "}
-                      <span>EducaCube.</span>
-                    </>
-                  ) : (
-                    <>
-                      Bem-vindo de volta ao{" "}
-                      <span>EducaCube.</span>
-                    </>
-                  )}
-                </h1>
+              <h1 className="lg-stage__headline">
+                {ehProfessor
+                  ? "Menos burocracia. Mais tempo para ensinar."
+                  : "Seu ritmo de estudo, em um só lugar."}
+              </h1>
 
-                <p className="login-description">
-                  {estaNoCadastro
-                    ? "Preencha seus dados para acessar o EducaCube."
-                    : tipoUsuario === "professor"
-                      ? "Acesse sua conta para continuar seu trabalho no EducaCube."
-                      : "Acesse sua conta para continuar seus estudos no EducaCube."}
-                </p>
-              </header>
+              <p className="lg-stage__sub">
+                {ehProfessor
+                  ? "Organize turmas, acompanhe entregas e prepare provas e planos de aula com apoio da AURA e da CubeTeca."
+                  : "Consulte materiais das suas turmas, organize entregas e aprofunde cada tema com a AURA e a CubeTeca."}
+              </p>
+            </div>
+          </div>
 
-              <div className="login-role-selector" aria-label="Escolha seu perfil">
-                <span className="login-role-label">Você está entrando como</span>
-                <div className="login-role-options">
-                  <button
-                    type="button"
-                    className={`login-role-option ${tipoUsuario === "aluno" ? "is-active" : ""}`}
-                    onClick={() => setTipoUsuario("aluno")}
-                    disabled={carregandoAuth}
-                    aria-pressed={tipoUsuario === "aluno"}
-                  >
-                    <span className="login-role-option-title">Aluno</span>
-                    <span className="login-role-option-description">Acessar meus estudos</span>
-                  </button>
+          <footer className="lg-pillars" aria-label="Pilares da plataforma">
+            <div className="lg-pillar">
+              <span className="lg-pillar__name">AURA</span>
+              <p className="lg-pillar__desc">
+                Assistente pedagógica conectada à sua rotina acadêmica.
+              </p>
+            </div>
 
-                  <button
-                    type="button"
-                    className={`login-role-option ${tipoUsuario === "professor" ? "is-active" : ""}`}
-                    onClick={() => setTipoUsuario("professor")}
-                    disabled={carregandoAuth}
-                    aria-pressed={tipoUsuario === "professor"}
-                  >
-                    <span className="login-role-option-title">Professor</span>
-                    <span className="login-role-option-description">Gerenciar minhas turmas</span>
-                  </button>
-                </div>
-              </div>
+            <div className="lg-pillar">
+              <span className="lg-pillar__name">CubeTeca</span>
+              <p className="lg-pillar__desc">
+                Acervo curado de pedagogia, didática e neuroeducação.
+              </p>
+            </div>
 
-              {!firebaseConfigurado && !mensagemErro && (
-                <div
-                  className="login-message login-message-error"
-                  role="alert"
-                >
-                  Autenticação Firebase não configurada neste ambiente local (.env).
-                </div>
-              )}
+            <div className="lg-pillar">
+              <span className="lg-pillar__name">Turmas</span>
+              <p className="lg-pillar__desc">
+                Atividades, prazos e devolutivas reunidos sem ruído.
+              </p>
+            </div>
+          </footer>
+        </section>
 
-              {mensagemErro && (
-                <div
-                  className="login-message login-message-error"
-                  role="alert"
-                >
-                  {mensagemErro}
-                  {podeReenviar && (
-                    <button
-                      type="button"
-                      className="login-forgot"
-                      onClick={() => void handleReenviarVerificacao()}
-                      disabled={carregandoAuth}
-                    >
-                      Reenviar e-mail de confirmação
-                    </button>
-                  )}
-                </div>
-              )}
+        {/* Direita — Cartão de Acesso Obsidian Glass */}
+        <section className="lg-auth-wrap" aria-labelledby={cardHeadingId}>
+          <div className="lg-card">
+            <div className="lg-card__head">
+              <h2 id={cardHeadingId} className="lg-card__title">
+                {estaNoCadastro
+                  ? `Criar conta de ${ehProfessor ? "Professor" : "Aluno"}`
+                  : `Entrar como ${ehProfessor ? "Professor" : "Aluno"}`}
+              </h2>
+              <p className="lg-card__sub">
+                {estaNoCadastro
+                  ? "Cadastre seus dados para confirmar seu e-mail e acessar a plataforma."
+                  : "Selecione seu perfil e acesse sua área no EducaCube."}
+              </p>
+            </div>
 
-              {mensagemSucesso && (
-                <div
-                  className="login-message login-message-success"
-                  role="status"
-                >
-                  {mensagemSucesso}
-                </div>
-              )}
+            {/* Segmented Control estilo Apple (Aluno <-> Professor) */}
+            <div
+              className="lg-role-switch"
+              data-role={tipoUsuario}
+              role="group"
+              aria-label="Selecione seu perfil"
+            >
+              <span className="lg-role-switch__thumb" aria-hidden="true" />
 
-              <form
-                className="login-form"
-                onSubmit={
-                  estaNoCadastro
-                    ? handleCadastro
-                    : handleLogin
-                }
+              <button
+                type="button"
+                className="lg-role-btn"
+                aria-pressed={tipoUsuario === "aluno"}
+                disabled={carregandoAuth}
+                onClick={() => setTipoUsuario("aluno")}
               >
+                <GraduationCap size={16} strokeWidth={1.75} aria-hidden="true" />
+                <span>Aluno</span>
+              </button>
 
-                {estaNoCadastro && (
-                  <label className="login-field">
-                    <span className="login-label">
-                      Nome
-                    </span>
+              <button
+                type="button"
+                className="lg-role-btn"
+                aria-pressed={tipoUsuario === "professor"}
+                disabled={carregandoAuth}
+                onClick={() => setTipoUsuario("professor")}
+              >
+                <BookOpen size={16} strokeWidth={1.75} aria-hidden="true" />
+                <span>Professor</span>
+              </button>
+            </div>
 
-                    <div className="login-input-wrapper">
-                      <UserRound
-                        size={18}
-                        strokeWidth={1.8}
-                        aria-hidden="true"
-                      />
+            {/* Abas limpas Entrar / Criar conta */}
+            <div className="lg-mode-tabs" role="tablist" aria-label="Modo de acesso">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={!estaNoCadastro}
+                className={`lg-mode-tab ${!estaNoCadastro ? "is-active" : ""}`}
+                disabled={carregandoAuth}
+                onClick={() => trocarModo("login")}
+              >
+                Entrar
+              </button>
 
-                      <input
-                        type="text"
-                        value={nomeInput}
-                        onChange={(event) =>
-                          setNomeInput(event.target.value)
-                        }
-                        placeholder="Seu nome"
-                        autoComplete="name"
-                        disabled={carregandoAuth}
-                      />
-                    </div>
-                  </label>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={estaNoCadastro}
+                className={`lg-mode-tab ${estaNoCadastro ? "is-active" : ""}`}
+                disabled={carregandoAuth}
+                onClick={() => trocarModo("cadastro")}
+              >
+                Criar conta
+              </button>
+            </div>
+
+            {!firebaseConfigurado && !mensagemErro && (
+              <div className="lg-message lg-message--error" role="alert">
+                Autenticação Firebase não configurada neste ambiente local (.env).
+              </div>
+            )}
+
+            {mensagemErro && (
+              <div className="lg-message lg-message--error" role="alert">
+                <p>{mensagemErro}</p>
+                {podeReenviar && (
+                  <button
+                    type="button"
+                    className="lg-inline-link"
+                    onClick={() => void handleReenviarVerificacao()}
+                    disabled={carregandoAuth}
+                  >
+                    Reenviar e-mail de confirmação
+                  </button>
                 )}
+              </div>
+            )}
 
-                <label className="login-field">
-                  <span className="login-label">
-                    E-mail
-                  </span>
+            {mensagemSucesso && (
+              <div className="lg-message lg-message--success" role="status">
+                <p>{mensagemSucesso}</p>
+              </div>
+            )}
 
-                  <div className="login-input-wrapper">
-                    <Mail
-                      size={18}
-                      strokeWidth={1.8}
+            <form
+              className="lg-form"
+              onSubmit={estaNoCadastro ? handleCadastro : handleLogin}
+            >
+              {estaNoCadastro && (
+                <label className="lg-field">
+                  <span className="lg-label">Nome completo</span>
+                  <div className="lg-input-wrap">
+                    <UserRound
+                      size={17}
+                      strokeWidth={1.75}
                       aria-hidden="true"
+                      className="lg-input-icon"
                     />
-
                     <input
-                      type="email"
-                      value={emailInput}
-                      onChange={(event) =>
-                        setEmailInput(event.target.value)
-                      }
-                      placeholder="seu@email.com"
-                      autoComplete="email"
+                      type="text"
+                      value={nomeInput}
+                      onChange={(event) => setNomeInput(event.target.value)}
+                      placeholder="Seu nome"
+                      autoComplete="name"
                       disabled={carregandoAuth}
                     />
                   </div>
                 </label>
+              )}
 
-                <label className="login-field">
-                  <span className="login-label">
-                    Senha
-                  </span>
+              <label className="lg-field">
+                <span className="lg-label">E-mail</span>
+                <div className="lg-input-wrap">
+                  <Mail
+                    size={17}
+                    strokeWidth={1.75}
+                    aria-hidden="true"
+                    className="lg-input-icon"
+                  />
+                  <input
+                    type="email"
+                    value={emailInput}
+                    onChange={(event) => setEmailInput(event.target.value)}
+                    placeholder="seu@email.com"
+                    autoComplete="email"
+                    disabled={carregandoAuth}
+                  />
+                </div>
+              </label>
 
-                  <div className="login-input-wrapper">
+              <label className="lg-field">
+                <span className="lg-label">Senha</span>
+                <div className="lg-input-wrap">
+                  <LockKeyhole
+                    size={17}
+                    strokeWidth={1.75}
+                    aria-hidden="true"
+                    className="lg-input-icon"
+                  />
+                  <input
+                    type={mostrarSenha ? "text" : "password"}
+                    value={senhaInput}
+                    onChange={(event) => setSenhaInput(event.target.value)}
+                    placeholder="Digite sua senha"
+                    autoComplete={
+                      estaNoCadastro ? "new-password" : "current-password"
+                    }
+                    disabled={carregandoAuth}
+                  />
+                  <button
+                    type="button"
+                    className="lg-password-toggle"
+                    onClick={() => setMostrarSenha((valor) => !valor)}
+                    aria-label={mostrarSenha ? "Ocultar senha" : "Mostrar senha"}
+                    disabled={carregandoAuth}
+                  >
+                    {mostrarSenha ? (
+                      <EyeOff size={17} strokeWidth={1.75} aria-hidden="true" />
+                    ) : (
+                      <Eye size={17} strokeWidth={1.75} aria-hidden="true" />
+                    )}
+                  </button>
+                </div>
+              </label>
+
+              {estaNoCadastro && (
+                <label className="lg-field">
+                  <span className="lg-label">Confirmar senha</span>
+                  <div className="lg-input-wrap">
                     <LockKeyhole
-                      size={18}
-                      strokeWidth={1.8}
+                      size={17}
+                      strokeWidth={1.75}
                       aria-hidden="true"
+                      className="lg-input-icon"
                     />
-
                     <input
-                      type={
-                        mostrarSenha
-                          ? "text"
-                          : "password"
-                      }
-                      value={senhaInput}
+                      type={mostrarConfirmacao ? "text" : "password"}
+                      value={confirmarSenhaInput}
                       onChange={(event) =>
-                        setSenhaInput(event.target.value)
+                        setConfirmarSenhaInput(event.target.value)
                       }
-                      placeholder="Digite sua senha"
-                      autoComplete={
-                        estaNoCadastro
-                          ? "new-password"
-                          : "current-password"
-                      }
+                      placeholder="Digite a senha novamente"
+                      autoComplete="new-password"
                       disabled={carregandoAuth}
                     />
-
                     <button
                       type="button"
-                      className="login-password-toggle"
-                      onClick={() =>
-                        setMostrarSenha(
-                          (valor) => !valor,
-                        )
-                      }
+                      className="lg-password-toggle"
+                      onClick={() => setMostrarConfirmacao((valor) => !valor)}
                       aria-label={
-                        mostrarSenha
-                          ? "Ocultar senha"
-                          : "Mostrar senha"
+                        mostrarConfirmacao
+                          ? "Ocultar confirmação"
+                          : "Mostrar confirmação"
                       }
                       disabled={carregandoAuth}
                     >
-                      {mostrarSenha ? (
-                        <EyeOff size={18} />
+                      {mostrarConfirmacao ? (
+                        <EyeOff size={17} strokeWidth={1.75} aria-hidden="true" />
                       ) : (
-                        <Eye size={18} />
+                        <Eye size={17} strokeWidth={1.75} aria-hidden="true" />
                       )}
                     </button>
                   </div>
                 </label>
+              )}
 
-                {estaNoCadastro && (
-                  <label className="login-field">
-                    <span className="login-label">
-                      Confirmar senha
-                    </span>
-
-                    <div className="login-input-wrapper">
-                      <LockKeyhole
-                        size={18}
-                        strokeWidth={1.8}
-                        aria-hidden="true"
-                      />
-
-                      <input
-                        type={
-                          mostrarConfirmacao
-                            ? "text"
-                            : "password"
-                        }
-                        value={confirmarSenhaInput}
-                        onChange={(event) =>
-                          setConfirmarSenhaInput(
-                            event.target.value,
-                          )
-                        }
-                        placeholder="Digite a senha novamente"
-                        autoComplete="new-password"
-                        disabled={carregandoAuth}
-                      />
-
-                      <button
-                        type="button"
-                        className="login-password-toggle"
-                        onClick={() =>
-                          setMostrarConfirmacao(
-                            (valor) => !valor,
-                          )
-                        }
-                        aria-label={
-                          mostrarConfirmacao
-                            ? "Ocultar confirmação"
-                            : "Mostrar confirmação"
-                        }
-                        disabled={carregandoAuth}
-                      >
-                        {mostrarConfirmacao ? (
-                          <EyeOff size={18} />
-                        ) : (
-                          <Eye size={18} />
-                        )}
-                      </button>
-                    </div>
-                  </label>
-                )}
-
-                {!estaNoCadastro && (
-                  <div className="login-options">
-                    <label className="login-remember">
-                      <input
-                        type="checkbox"
-                        checked={lembrarLogin}
-                        onChange={(event) =>
-                          setLembrarLogin(
-                            event.target.checked,
-                          )
-                        }
-                        disabled={carregandoAuth}
-                      />
-
-                      <span>
-                        Lembrar de mim
-                      </span>
-                    </label>
-
-                    <button
-                      type="button"
-                      className="login-forgot"
-                      onClick={handleEsqueciSenha}
+              {!estaNoCadastro && (
+                <div className="lg-options">
+                  <label className="lg-remember">
+                    <input
+                      type="checkbox"
+                      checked={lembrarLogin}
+                      onChange={(event) => setLembrarLogin(event.target.checked)}
                       disabled={carregandoAuth}
-                    >
-                      Esqueceu sua senha?
-                    </button>
-                  </div>
-                )}
+                    />
+                    <span>Lembrar de mim</span>
+                  </label>
 
-                <button
-                  type="submit"
-                  className="login-primary-button"
-                  disabled={carregandoAuth}
-                >
-                  <span>
-                    {carregandoAuth
-                      ? "Aguarde..."
-                      : estaNoCadastro
-                        ? "Criar conta"
-                        : "Entrar"}
-                  </span>
-
-                  {!carregandoAuth && (
-                    <ArrowRight size={18} />
-                  )}
-                </button>
-
-              </form>
-
-              <div className="login-divider">
-                <span />
-                <p>ou</p>
-                <span />
-              </div>
+                  <button
+                    type="button"
+                    className="lg-forgot"
+                    onClick={handleEsqueciSenha}
+                    disabled={carregandoAuth}
+                  >
+                    Esqueceu sua senha?
+                  </button>
+                </div>
+              )}
 
               <button
-                type="button"
-                className="login-google-button"
-                onClick={handleGoogleLogin}
+                type="submit"
+                className="lg-primary-btn"
                 disabled={carregandoAuth}
               >
-                <svg
-                  className="login-google-icon"
-                  width="18"
-                  height="18"
-                  viewBox="0 0 24 24"
-                  aria-hidden="true"
-                >
-                  <path
-                    fill="#4285F4"
-                    d="M21.35 12.27c0-.72-.06-1.41-.18-2.07H12v3.92h5.24a4.48 4.48 0 0 1-1.94 2.94v2.45h3.14c1.84-1.69 2.91-4.18 2.91-7.24Z"
-                  />
-
-                  <path
-                    fill="#34A853"
-                    d="M12 21.5c2.63 0 4.84-.87 6.45-2.36l-3.14-2.45c-.87.58-1.98.92-3.31.92-2.54 0-4.69-1.72-5.46-4.03H3.3v2.53A9.74 9.74 0 0 0 12 21.5Z"
-                  />
-
-                  <path
-                    fill="#FBBC05"
-                    d="M6.54 13.58A5.86 5.86 0 0 1 6.23 12c0-.55.1-1.08.31-1.58V7.89H3.3A9.5 9.5 0 0 0 2.25 12c0 1.53.37 2.98 1.05 4.11l3.24-2.53Z"
-                  />
-
-                  <path
-                    fill="#EA4335"
-                    d="M12 6.39c1.43 0 2.71.49 3.72 1.46l2.79-2.79C16.84 3.45 14.63 2.5 12 2.5a9.74 9.74 0 0 0-8.7 5.39l3.24 2.53c.77-2.31 2.92-4.03 5.46-4.03Z"
-                  />
-                </svg>
-
                 <span>
-                  Continuar com Google
+                  {carregandoAuth
+                    ? "Aguarde..."
+                    : estaNoCadastro
+                      ? "Criar conta"
+                      : "Entrar"}
                 </span>
+
+                {!carregandoAuth && (
+                  <ArrowRight size={17} strokeWidth={1.9} aria-hidden="true" />
+                )}
               </button>
+            </form>
 
-              <div className="login-switch">
-                <span>
-                  {estaNoCadastro
-                    ? "Já possui uma conta?"
-                    : "Ainda não tem uma conta?"}
-                </span>
-
-                <button
-                  type="button"
-                  onClick={() =>
-                    trocarModo(
-                      estaNoCadastro
-                        ? "login"
-                        : "cadastro",
-                    )
-                  }
-                >
-                  {estaNoCadastro
-                    ? "Entrar"
-                    : "Criar conta"}
-                </button>
-              </div>
-
+            <div className="lg-divider">
+              <span />
+              <p>ou</p>
+              <span />
             </div>
 
-            <footer className="login-footer">
-              EducaCube · Área do {tipoUsuario === "professor" ? "Professor" : "Aluno"}
-            </footer>
+            <button
+              type="button"
+              className="lg-google-btn"
+              onClick={handleGoogleLogin}
+              disabled={carregandoAuth}
+            >
+              <svg
+                className="lg-google-icon"
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                aria-hidden="true"
+              >
+                <path
+                  fill="#4285F4"
+                  d="M21.35 12.27c0-.72-.06-1.41-.18-2.07H12v3.92h5.24a4.48 4.48 0 0 1-1.94 2.94v2.45h3.14c1.84-1.69 2.91-4.18 2.91-7.24Z"
+                />
+                <path
+                  fill="#34A853"
+                  d="M12 21.5c2.63 0 4.84-.87 6.45-2.36l-3.14-2.45c-.87.58-1.98.92-3.31.92-2.54 0-4.69-1.72-5.46-4.03H3.3v2.53A9.74 9.74 0 0 0 12 21.5Z"
+                />
+                <path
+                  fill="#FBBC05"
+                  d="M6.54 13.58A5.86 5.86 0 0 1 6.23 12c0-.55.1-1.08.31-1.58V7.89H3.3A9.5 9.5 0 0 0 2.25 12c0 1.53.37 2.98 1.05 4.11l3.24-2.53Z"
+                />
+                <path
+                  fill="#EA4335"
+                  d="M12 6.39c1.43 0 2.71.49 3.72 1.46l2.79-2.79C16.84 3.45 14.63 2.5 12 2.5a9.74 9.74 0 0 0-8.7 5.39l3.24 2.53c.77-2.31 2.92-4.03 5.46-4.03Z"
+                />
+              </svg>
+              <span>Continuar com Google</span>
+            </button>
 
+            <p className="lg-card__foot">
+              EducaCube ·{" "}
+              {ehProfessor ? "Área do Professor" : "Área do Aluno"}
+            </p>
           </div>
         </section>
-
-        <section className="login-right" aria-label="Apresentação do EducaCube">
-          <div className="login-right-content">
-
-            <div className="login-right-brand">
-              <span className="login-right-mark" aria-hidden="true">
-                <IconCube className="login-cube-svg" />
-              </span>
-
-              <span className="login-right-brand-text">
-                Educa<span>Cube</span>
-              </span>
-            </div>
-
-            <div className="login-right-main">
-
-              <span className="login-right-kicker">
-                {tipoUsuario === "professor" ? "ÁREA DO PROFESSOR" : "ÁREA DO ALUNO"}
-              </span>
-
-              <h2>
-                {tipoUsuario === "professor"
-                  ? "Planejamento, turmas e correções em um só lugar."
-                  : "Estudos, materiais e apoio em um só lugar."}
-              </h2>
-
-              <p>
-                {tipoUsuario === "professor"
-                  ? "Crie turmas, publique atividades, acompanhe entregas e conte com a AURA para estruturar provas e planos de aula."
-                  : "Organize seus estudos, consulte seus materiais, entregue atividades e use a AURA para aprofundar cada tema."}
-              </p>
-
-              <div className="login-right-detail">
-                <div className="login-detail-line" aria-hidden="true" />
-
-                <p>
-                  {tipoUsuario === "professor"
-                    ? "Um ambiente pensado para apoiar sua rotina docente com clareza."
-                    : "Um ambiente pensado para acompanhar sua rotina de estudos."}
-                </p>
-              </div>
-
-            </div>
-
-            <div className="login-right-footer">
-              <strong>EDUCACUBE</strong>
-
-              <span>
-                {tipoUsuario === "professor"
-                  ? "Seu ambiente docente."
-                  : "Seu ambiente de estudos."}
-              </span>
-            </div>
-
-          </div>
-        </section>
-
       </div>
     </main>
   );
 }
-
