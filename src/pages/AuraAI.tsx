@@ -595,6 +595,12 @@ export default function AuraEducacube() {
     () => auth.currentUser?.email || ""
   );
 
+  const [usuarioFoto, setUsuarioFoto] = useState<string>(
+    () => auth.currentUser?.photoURL || ""
+  );
+
+  const [fotoErro, setFotoErro] = useState(false);
+
   const [usuarioPapel, setUsuarioPapel] = useState<Papel | null>(null);
 
   const [confirmandoExclusaoId, setConfirmandoExclusaoId] =
@@ -744,6 +750,8 @@ export default function AuraEducacube() {
         setUsuarioUid(null);
         setUsuarioNome("");
         setUsuarioEmail("");
+        setUsuarioFoto("");
+        setFotoErro(false);
         setUsuarioPapel(null);
         setConversations([]);
         messagesRef.current = [];
@@ -756,6 +764,8 @@ export default function AuraEducacube() {
         user.displayName || user.email?.split("@")[0] || "Usuário"
       );
       setUsuarioEmail(user.email || "");
+      setUsuarioFoto(user.photoURL || "");
+      setFotoErro(false);
 
       void buscarPapel(user)
         .then((papel) => {
@@ -2625,29 +2635,35 @@ export default function AuraEducacube() {
             <div className="aura-drawer-footer-row">
               <div className="aura-drawer-account">
                 <div className="aura-sidebar-user-avatar">
-                  <User size={13} strokeWidth={2} aria-hidden="true" />
+                  {usuarioFoto && !fotoErro ? (
+                    <img
+                      src={usuarioFoto}
+                      alt={usuarioNome || "Foto de perfil"}
+                      className="aura-sidebar-user-photo"
+                      referrerPolicy="no-referrer"
+                      onError={() => setFotoErro(true)}
+                    />
+                  ) : (
+                    <User size={14} strokeWidth={2} aria-hidden="true" />
+                  )}
                 </div>
 
                 <div className="aura-sidebar-user-info">
                   <div className="aura-sidebar-user-name">
-                    {usuarioNome || "Visitante"}
+                    {usuarioNome || "Conta EducaCube"}
                   </div>
-                  <div className="aura-sidebar-user-status">
-                    {usuarioPapel === "professor"
-                      ? "Docente"
-                      : usuarioPapel === "aluno"
-                        ? "Discente"
-                        : "Modo prévia"}
+                  <div className="aura-sidebar-user-status" title={usuarioEmail}>
+                    {usuarioEmail || "Conta verificada"}
                   </div>
                 </div>
               </div>
 
               <Link
-                to={usuarioPapel ? rotaDoPapel(usuarioPapel) : "/login"}
+                to={usuarioPapel ? rotaDoPapel(usuarioPapel) : "/app/dashboard/aluno"}
                 className="aura-drawer-back-pill"
               >
                 <ArrowLeft size={13} strokeWidth={2} aria-hidden="true" />
-                <span>{usuarioPapel ? "Painel" : "Entrar"}</span>
+                <span>Painel</span>
               </Link>
             </div>
           </div>

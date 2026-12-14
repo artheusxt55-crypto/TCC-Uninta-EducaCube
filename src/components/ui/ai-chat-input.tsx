@@ -76,7 +76,8 @@ function MorphingText({ text }: { text: string }) {
 
   useEffect(() => {
     if (spanRef.current) {
-      setWidth(spanRef.current.offsetWidth);
+      const measured = Math.ceil(spanRef.current.getBoundingClientRect().width);
+      setWidth(measured + 6);
     }
   }, [text]);
 
