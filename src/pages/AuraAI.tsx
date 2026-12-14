@@ -2811,13 +2811,20 @@ export default function AuraEducacube() {
                 <div className="aura-welcome-stage">
                   <div className="aura-welcome">
                     <span className="aura-welcome-kicker">
-                      AURA · EDUCACUBE
+                      <span>AURA</span>
+                      <span className="aura-welcome-kicker-cube">EducaCube</span>
                     </span>
 
                     <h1 className="aura-welcome-title">
-                      {usuarioPapel === "professor"
-                        ? "Sua mesa de aula, em foco."
-                        : "Estudo com clareza e método."}
+                      {usuarioPapel === "professor" ? (
+                        <>
+                          Sua <span className="aura-welcome-accent">mesa de aula</span>, em foco.
+                        </>
+                      ) : (
+                        <>
+                          <span className="aura-welcome-accent">Estudo</span> com clareza e método.
+                        </>
+                      )}
                     </h1>
 
                     <p className="aura-welcome-subtitle">
