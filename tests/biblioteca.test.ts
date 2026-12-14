@@ -8,6 +8,7 @@ import {
   extrairCategorias,
   extrairDriveId,
   filtrarMateriais,
+  gerarSinopsePedagogica,
   listarBiblioteca,
   normalizarTexto,
   obterCandidatosCapa,
@@ -103,6 +104,26 @@ test("criarUrlDownloadPdf converte Drive em download direto e bloqueia URLs peri
   );
   assert.equal(criarUrlDownloadPdf("javascript:alert(1)"), null);
   assert.equal(criarUrlDownloadPdf(null), null);
+});
+
+test("gerarSinopsePedagogica preserva sinopse existente e gera sinopse por area quando vazia", () => {
+  assert.equal(
+    gerarSinopsePedagogica({
+      titulo: "Livro X",
+      categoria: "TDAH",
+      descricao: "Sinopse original completa do livro.",
+    }),
+    "Sinopse original completa do livro.",
+  );
+
+  const gerada = gerarSinopsePedagogica({
+    titulo: "Atenção na Escola",
+    autor: "Dra. Ana",
+    categoria: "TDAH",
+    descricao: "",
+  });
+  assert.match(gerada, /TDAH/);
+  assert.match(gerada, /Dra\. Ana/);
 });
 
 test("obterCandidatosCapa retorna URLs seguras e fallbacks do Google Drive", () => {

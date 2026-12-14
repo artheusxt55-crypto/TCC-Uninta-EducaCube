@@ -387,9 +387,12 @@ export function PerlinNoiseBackground() {
     const isStatic = prefersReduced || perfMode === "minimal";
 
     const resize = () => {
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      const width = Math.max(1, Math.floor(window.innerWidth * dpr));
-      const height = Math.max(1, Math.floor(window.innerHeight * dpr));
+      // Perlin Noise já é suave/borrado (5-tap blur): renderizar em escala reduzida
+      // (máx. 960px de largura interna) mantém o visual idêntico reduzindo ~10x a carga na GPU.
+      const baseDpr = Math.min(window.devicePixelRatio || 1, 1.5);
+      const scale = Math.min(baseDpr * 0.6, 960 / Math.max(window.innerWidth, 1));
+      const width = Math.max(1, Math.floor(window.innerWidth * scale));
+      const height = Math.max(1, Math.floor(window.innerHeight * scale));
       if (canvas.width !== width || canvas.height !== height) {
         canvas.width = width;
         canvas.height = height;
@@ -439,9 +442,12 @@ export function PerlinNoiseBackground() {
       }
     };
 
+    const FRAME_INTERVAL_MS = 1000 / 30;
+    let lastDrawNow = performance.now();
+
     const frame = (now: number) => {
       if (contextLost) return;
-      if (!document.hidden) {
+      if (!document.hidden && now - lastDrawNow >= FRAME_INTERVAL_MS) {
         const dt = Math.min((now - lastNow) / 1000, 0.1);
         elapsedSec += dt;
         const ease = 1 - Math.exp(-dt * 8);
@@ -449,8 +455,11 @@ export function PerlinNoiseBackground() {
         pointerY += (targetY - pointerY) * ease;
         presence += (targetPresence - presence) * ease;
         draw(elapsedSec);
+        lastDrawNow = now;
+        lastNow = now;
+      } else if (document.hidden) {
+        lastNow = now;
       }
-      lastNow = now;
       rafId = window.requestAnimationFrame(frame);
     };
 

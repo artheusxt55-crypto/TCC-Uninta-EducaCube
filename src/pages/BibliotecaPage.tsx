@@ -6,6 +6,7 @@ import {
   useRef,
   useState,
   type CSSProperties,
+  type KeyboardEvent as ReactKeyboardEvent,
   type PointerEvent as ReactPointerEvent,
 } from "react";
 import { onAuthStateChanged, type User } from "firebase/auth";
@@ -29,6 +30,7 @@ import {
   PanelRightOpen,
   Search,
   Trash2,
+  Type,
   X,
 } from "lucide-react";
 
@@ -44,6 +46,7 @@ import {
   criarUrlPreviewPdf,
   extrairCategorias,
   filtrarMateriais,
+  lerCacheBiblioteca,
   listarBiblioteca,
   normalizarTexto,
   obterCandidatosCapa,
@@ -59,6 +62,8 @@ type ModoVisualizacao = "estante" | "fichario";
 type VisaoSidebar = "todos" | "pilha" | "recentes";
 
 const VIEW_STORAGE_KEY = "educacube_cubeteca_view";
+const FONT_LG_STORAGE_KEY = "educacube_cubeteca_font_lg";
+const LOTE_OBRAS = 24;
 
 function lerModoInicial(): ModoVisualizacao {
   if (typeof window === "undefined") return "estante";
@@ -76,6 +81,64 @@ function salvarModoVisualizacao(modo: ModoVisualizacao) {
     window.localStorage.setItem(VIEW_STORAGE_KEY, modo);
   } catch {
     // Ignora falha de localStorage em modo restrito.
+  }
+}
+
+function lerTextoMaiorInicial(): boolean {
+  if (typeof window === "undefined") return false;
+  try {
+    return window.localStorage.getItem(FONT_LG_STORAGE_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+function salvarTextoMaior(ativo: boolean) {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(FONT_LG_STORAGE_KEY, ativo ? "1" : "0");
+  } catch {
+    // Ignora falha de localStorage em modo restrito.
+  }
+}
+
+function obterElementosFocaveis(container: HTMLElement): HTMLElement[] {
+  const candidatos = Array.from(
+    container.querySelectorAll<HTMLElement>(
+      'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"]), iframe[src]',
+    ),
+  );
+  return candidatos.filter(
+    (el) =>
+      !el.hasAttribute("hidden") &&
+      el.getAttribute("aria-hidden") !== "true" &&
+      (el.offsetParent !== null || el.getClientRects().length > 0),
+  );
+}
+
+function gerenciarFocusTrap(
+  event: ReactKeyboardEvent<HTMLElement>,
+  container: HTMLElement | null,
+) {
+  if (event.key !== "Tab" || !container) return;
+  const focaveis = obterElementosFocaveis(container);
+  if (focaveis.length === 0) {
+    event.preventDefault();
+    container.focus();
+    return;
+  }
+  const primeiro = focaveis[0];
+  const ultimo = focaveis[focaveis.length - 1];
+  const ativo = document.activeElement as HTMLElement | null;
+
+  if (event.shiftKey) {
+    if (!ativo || ativo === primeiro || !container.contains(ativo)) {
+      event.preventDefault();
+      ultimo.focus();
+    }
+  } else if (!ativo || ativo === ultimo || !container.contains(ativo)) {
+    event.preventDefault();
+    primeiro.focus();
   }
 }
 
@@ -194,11 +257,13 @@ function CapaLivro({
   codigo,
   interativo = true,
   reduzirMovimento = false,
+  prioritaria = false,
 }: {
   material: MaterialBiblioteca;
   codigo?: string;
   interativo?: boolean;
   reduzirMovimento?: boolean;
+  prioritaria?: boolean;
 }) {
   const candidatos = useMemo(() => obterCandidatosCapa(material), [material]);
   const [indice, setIndice] = useState(0);
@@ -265,7 +330,7 @@ function CapaLivro({
             src={srcAtual}
             alt={`Capa de ${material.titulo}`}
             className="ct-book-cover__img"
-            loading="lazy"
+            loading={prioritaria ? "eager" : "lazy"}
             decoding="async"
             onError={() => setIndice((atual) => atual + 1)}
           />
@@ -299,9 +364,16 @@ export default function BibliotecaPage() {
   const performanceMode = usePerformanceMode();
   const [reduzirMovimento, setReduzirMovimento] = useState(false);
 
+  const [cacheInicial] = useState<MaterialBiblioteca[] | null>(() =>
+    lerCacheBiblioteca(),
+  );
   const [usuario, setUsuario] = useState<User | null>(() => auth.currentUser);
-  const [materiais, setMateriais] = useState<MaterialBiblioteca[]>([]);
-  const [carregando, setCarregando] = useState(true);
+  const [materiais, setMateriais] = useState<MaterialBiblioteca[]>(
+    () => cacheInicial ?? [],
+  );
+  const [carregando, setCarregando] = useState(
+    () => (cacheInicial?.length ?? 0) === 0,
+  );
   const [erro, setErro] = useState<string | null>(null);
   const [tentativaCarga, setTentativaCarga] = useState(0);
 
@@ -311,6 +383,9 @@ export default function BibliotecaPage() {
   const [ordenacao, setOrdenacao] = useState<OrdenacaoBiblioteca>("relevancia");
   const [modoVisualizacao, setModoVisualizacao] =
     useState<ModoVisualizacao>(lerModoInicial);
+  const [limiteVisivel, setLimiteVisivel] = useState(LOTE_OBRAS);
+  const [textoMaior, setTextoMaior] = useState<boolean>(lerTextoMaiorInicial);
+  const [anuncioStatus, setAnuncioStatus] = useState("");
 
   const [pilhaIds, setPilhaIds] = useState<string[]>([]);
   const [recentesIds, setRecentesIds] = useState<string[]>([]);
@@ -335,8 +410,20 @@ export default function BibliotecaPage() {
   const pilhaTriggerRef = useRef<HTMLButtonElement>(null);
   const pilhaCloseRef = useRef<HTMLButtonElement>(null);
   const modalCloseRef = useRef<HTMLButtonElement>(null);
+  const sentinelaRef = useRef<HTMLDivElement>(null);
   const ultimoFocoModalRef = useRef<HTMLElement | null>(null);
   const deepLinkResolvidoRef = useRef(false);
+  const temMateriaisRef = useRef((cacheInicial?.length ?? 0) > 0);
+  const filtroInteragidoRef = useRef(false);
+
+  temMateriaisRef.current = materiais.length > 0;
+
+  const anunciarStatus = useCallback((mensagem: string) => {
+    setAnuncioStatus("");
+    requestAnimationFrame(() => {
+      setAnuncioStatus(mensagem);
+    });
+  }, []);
 
   useEffect(() => {
     const anterior = document.title;
@@ -374,12 +461,15 @@ export default function BibliotecaPage() {
     setRecentesIds(carregarRecentes(chaveUsuario));
   }, [chaveUsuario]);
 
-  // Carga pública imediata no mount
+  // Carga pública imediata + revalidação silenciosa sobre cache
   useEffect(() => {
     let ativo = true;
 
     async function buscarAcervo() {
-      setCarregando(true);
+      const possuiCache = temMateriaisRef.current;
+      if (!possuiCache) {
+        setCarregando(true);
+      }
       setErro(null);
 
       try {
@@ -388,11 +478,13 @@ export default function BibliotecaPage() {
         setMateriais(lista);
       } catch (e) {
         if (!ativo) return;
-        setErro(
-          e instanceof Error && e.message
-            ? e.message
-            : "Não foi possível carregar o acervo da CubeTeca.",
-        );
+        if (!temMateriaisRef.current) {
+          setErro(
+            e instanceof Error && e.message
+              ? e.message
+              : "Não foi possível carregar o acervo da CubeTeca.",
+          );
+        }
       } finally {
         if (ativo) {
           setCarregando(false);
@@ -477,18 +569,68 @@ export default function BibliotecaPage() {
     ordenacao,
   ]);
 
+  const materiaisVisiveis = useMemo(
+    () => materiaisFiltrados.slice(0, limiteVisivel),
+    [materiaisFiltrados, limiteVisivel],
+  );
+  const restantesObras = Math.max(
+    0,
+    materiaisFiltrados.length - materiaisVisiveis.length,
+  );
+
+  useEffect(() => {
+    setLimiteVisivel(LOTE_OBRAS);
+  }, [visaoSidebar, categoriaAtiva, busca, ordenacao]);
+
+  useEffect(() => {
+    if (carregando || erro || restantesObras <= 0) return;
+    const alvo = sentinelaRef.current;
+    if (!alvo || typeof IntersectionObserver === "undefined") return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setLimiteVisivel((atual) =>
+            Math.min(materiaisFiltrados.length, atual + LOTE_OBRAS),
+          );
+        }
+      },
+      { rootMargin: "320px" },
+    );
+
+    observer.observe(alvo);
+    return () => observer.disconnect();
+  }, [carregando, erro, restantesObras, materiaisFiltrados.length]);
+
+  const carregarMaisObras = useCallback(() => {
+    setLimiteVisivel((atual) => {
+      const proximo = Math.min(materiaisFiltrados.length, atual + LOTE_OBRAS);
+      anunciarStatus(
+        `Exibindo ${proximo} de ${materiaisFiltrados.length} obras.`,
+      );
+      return proximo;
+    });
+  }, [materiaisFiltrados.length, anunciarStatus]);
+
   const alternarPilha = useCallback(
     (id: string) => {
+      const obra = materiais.find((m) => m.id === id);
+      const titulo = obra?.titulo || "Obra";
       setPilhaIds((atuais) => {
         const existe = atuais.includes(id);
         const proximos = existe
           ? atuais.filter((item) => item !== id)
           : [id, ...atuais];
         salvarFavoritos(chaveUsuario, proximos);
+        anunciarStatus(
+          existe
+            ? `${titulo} removido dos Favoritos.`
+            : `${titulo} adicionado aos Favoritos.`,
+        );
         return proximos;
       });
     },
-    [chaveUsuario],
+    [chaveUsuario, materiais, anunciarStatus],
   );
 
   const alterarModo = useCallback((modo: ModoVisualizacao) => {
@@ -496,13 +638,26 @@ export default function BibliotecaPage() {
     salvarModoVisualizacao(modo);
   }, []);
 
+  const alternarTextoMaior = useCallback(() => {
+    setTextoMaior((atual) => {
+      const proximo = !atual;
+      salvarTextoMaior(proximo);
+      anunciarStatus(
+        proximo ? "Modo texto maior ativado." : "Modo texto maior desativado.",
+      );
+      return proximo;
+    });
+  }, [anunciarStatus]);
+
   const selecionarVisao = useCallback((visao: VisaoSidebar) => {
+    filtroInteragidoRef.current = true;
     setVisaoSidebar(visao);
     setCategoriaAtiva(null);
     setSidebarAberta(false);
   }, []);
 
   const selecionarCategoria = useCallback((categoria: string) => {
+    filtroInteragidoRef.current = true;
     setVisaoSidebar("todos");
     setCategoriaAtiva((atual) => (atual === categoria ? null : categoria));
     setSidebarAberta(false);
@@ -586,6 +741,7 @@ export default function BibliotecaPage() {
   }, [pilhaMateriais, copiarTexto]);
 
   const limparFiltros = useCallback(() => {
+    filtroInteragidoRef.current = true;
     setBusca("");
     setVisaoSidebar("todos");
     setCategoriaAtiva(null);
@@ -739,6 +895,28 @@ export default function BibliotecaPage() {
           ? "Obras catalogadas nesta área do acervo pedagógico."
           : "Livros de pedagogia, didática e neuroeducação prontos para ler ou baixar.";
 
+  const prevPrateleiraRef = useRef<string>("");
+  useEffect(() => {
+    const chave = `${visaoSidebar}::${categoriaAtiva ?? ""}`;
+    if (!prevPrateleiraRef.current) {
+      prevPrateleiraRef.current = chave;
+      return;
+    }
+    if (prevPrateleiraRef.current === chave || carregando || erro) return;
+    prevPrateleiraRef.current = chave;
+    anunciarStatus(
+      `Exibindo ${materiaisFiltrados.length} ${materiaisFiltrados.length === 1 ? "obra" : "obras"} em ${tituloPrateleira}.`,
+    );
+  }, [
+    visaoSidebar,
+    categoriaAtiva,
+    tituloPrateleira,
+    materiaisFiltrados.length,
+    carregando,
+    erro,
+    anunciarStatus,
+  ]);
+
   const previewUrlModal = materialAberto
     ? criarUrlPreviewPdf(materialAberto.url_pdf)
     : null;
@@ -750,14 +928,29 @@ export default function BibliotecaPage() {
     : null;
 
   return (
-    <div className="ct-pagina" data-performance={performanceMode}>
+    <div
+      className={`ct-pagina ${textoMaior ? "is-large-text" : ""}`}
+      data-performance={performanceMode}
+    >
       <a href="#acervo-biblioteca" className="ct-skip-link">
         Pular para o acervo
       </a>
 
+      <div
+        className="ct-sr-only"
+        role="status"
+        aria-live="polite"
+        aria-atomic="true"
+      >
+        {anuncioStatus}
+      </div>
+
       <PerlinNoiseBackground />
 
-      <div className="ct-shell">
+      <div
+        className="ct-shell"
+        aria-hidden={Boolean(materialAberto) || pilhaAberta || undefined}
+      >
         <div
           className={`ct-sidebar-backdrop ${sidebarAberta ? "is-open" : ""}`}
           aria-hidden={!sidebarAberta}
@@ -768,7 +961,15 @@ export default function BibliotecaPage() {
         <aside
           id="ct-sidebar-nav"
           className={`ct-sidebar ${sidebarAberta ? "is-open" : ""}`}
+          role={sidebarAberta ? "dialog" : undefined}
+          aria-modal={sidebarAberta || undefined}
           aria-label="Navegação da CubeTeca"
+          tabIndex={sidebarAberta ? -1 : undefined}
+          onKeyDown={
+            sidebarAberta
+              ? (e) => gerenciarFocusTrap(e, e.currentTarget)
+              : undefined
+          }
         >
           <div className="ct-sidebar__head">
             <a href="/" className="ct-brand" aria-label="EducaCube · CubeTeca">
@@ -806,6 +1007,11 @@ export default function BibliotecaPage() {
               <button
                 type="button"
                 className={`ct-side-item ${visaoSidebar === "todos" && categoriaAtiva === null ? "is-active" : ""}`}
+                aria-current={
+                  visaoSidebar === "todos" && categoriaAtiva === null
+                    ? "page"
+                    : undefined
+                }
                 onClick={() => selecionarVisao("todos")}
               >
                 <span className="ct-side-item__lead">
@@ -820,6 +1026,7 @@ export default function BibliotecaPage() {
               <button
                 type="button"
                 className={`ct-side-item ${visaoSidebar === "pilha" ? "is-active" : ""}`}
+                aria-current={visaoSidebar === "pilha" ? "page" : undefined}
                 onClick={() => selecionarVisao("pilha")}
               >
                 <span className="ct-side-item__lead">
@@ -834,6 +1041,7 @@ export default function BibliotecaPage() {
               <button
                 type="button"
                 className={`ct-side-item ${visaoSidebar === "recentes" ? "is-active" : ""}`}
+                aria-current={visaoSidebar === "recentes" ? "page" : undefined}
                 onClick={() => selecionarVisao("recentes")}
               >
                 <span className="ct-side-item__lead">
@@ -859,7 +1067,7 @@ export default function BibliotecaPage() {
                       key={cat.nome}
                       type="button"
                       className={`ct-side-item ${ativa ? "is-active" : ""}`}
-                      aria-pressed={ativa}
+                      aria-current={ativa ? "page" : undefined}
                       onClick={() => selecionarCategoria(cat.nome)}
                     >
                       <span className="ct-side-item__lead">
@@ -908,6 +1116,19 @@ export default function BibliotecaPage() {
               </a>
             </div>
 
+            <button
+              type="button"
+              className="ct-btn ct-btn--ghost ct-btn--sm ct-btn--full ct-font-toggle"
+              aria-pressed={textoMaior}
+              onClick={alternarTextoMaior}
+            >
+              <Type size={15} strokeWidth={1.75} aria-hidden="true" />
+              <span>Texto maior</span>
+              <span className="ct-font-toggle__state" aria-hidden="true">
+                {textoMaior ? "Ativo" : "Padrão"}
+              </span>
+            </button>
+
             {usuario ? (
               <div className="ct-account-row">
                 {identificacaoUsuario && (
@@ -937,7 +1158,10 @@ export default function BibliotecaPage() {
         </aside>
 
         {/* Área Principal à Direita */}
-        <div className="ct-workspace">
+        <div
+          className="ct-workspace"
+          aria-hidden={sidebarAberta || undefined}
+        >
           <header className="ct-topbar">
             <div className="ct-topbar__mobile-brand">
               <button
@@ -1078,7 +1302,7 @@ export default function BibliotecaPage() {
               </div>
 
               <div className="ct-shelf-head__meta">
-                <span className="ct-count-pill" aria-live="polite">
+                <span className="ct-count-pill">
                   {carregando
                     ? "Carregando acervo..."
                     : temFiltroAtivo
@@ -1244,213 +1468,270 @@ export default function BibliotecaPage() {
                   )}
                 </div>
               ) : modoVisualizacao === "estante" ? (
-                <div
-                  key={`${visaoSidebar}-${categoriaAtiva ?? "all"}-${modoVisualizacao}`}
-                  className="ct-shelf"
-                >
-                  {materiaisFiltrados.map((material, idx) => {
-                    const codigo = `CT-${String(idx + 1).padStart(2, "0")}`;
-                    const naPilha = pilhaSet.has(material.id);
-                    const downloadUrl = criarUrlDownloadPdf(material.url_pdf);
+                <>
+                  <div
+                    key={`${visaoSidebar}-${categoriaAtiva ?? "all"}-${modoVisualizacao}`}
+                    className="ct-shelf"
+                  >
+                    {materiaisVisiveis.map((material, idx) => {
+                      const codigo = `CT-${String(idx + 1).padStart(2, "0")}`;
+                      const naPilha = pilhaSet.has(material.id);
+                      const downloadUrl = criarUrlDownloadPdf(material.url_pdf);
 
-                    return (
-                      <article
-                        key={material.id}
-                        className="ct-book"
-                        style={
-                          { "--i": Math.min(idx, 10) } as CSSProperties
-                        }
-                      >
-                        <button
-                          type="button"
-                          className="ct-book__cover-btn"
-                          aria-label={`Ler ${material.titulo}`}
-                          onClick={(e) => abrirLeitor(material, e.currentTarget)}
+                      return (
+                        <article
+                          key={material.id}
+                          className="ct-book"
+                          style={
+                            { "--i": Math.min(idx, 10) } as CSSProperties
+                          }
                         >
-                          <CapaLivro
-                            material={material}
-                            codigo={codigo}
-                            reduzirMovimento={
-                              reduzirMovimento || performanceMode === "minimal"
-                            }
-                          />
-                        </button>
-
-                        <div className="ct-book__meta">
-                          <span className="ct-book__cat">
-                            {material.categoria || "Geral"}
-                          </span>
-
-                          <h2 className="ct-book__title">
-                            <RealceTexto texto={material.titulo} busca={busca} />
-                          </h2>
-
-                          <p className="ct-book__author">
-                            <RealceTexto
-                              texto={material.autor || "Acervo EducaCube"}
-                              busca={busca}
-                            />
-                          </p>
-                        </div>
-
-                        <div className="ct-book__actions">
                           <button
                             type="button"
-                            className="ct-btn ct-btn--pill ct-btn--sm ct-book__ler"
-                            onClick={(e) => abrirLeitor(material, e.currentTarget)}
-                          >
-                            Ler
-                          </button>
-
-                          {downloadUrl && (
-                            <a
-                              href={downloadUrl}
-                              target="_blank"
-                              rel="noreferrer noopener"
-                              download
-                              className="ct-btn ct-btn--glass ct-btn--sm ct-book__baixar"
-                              aria-label={`Baixar PDF de ${material.titulo}`}
-                            >
-                              <Download
-                                size={15}
-                                strokeWidth={1.75}
-                                aria-hidden="true"
-                              />
-                              <span>Baixar</span>
-                            </a>
-                          )}
-
-                          <button
-                            type="button"
-                            className="ct-icon-btn ct-fav-btn"
-                            aria-pressed={naPilha}
-                            aria-label={
-                              naPilha
-                                ? `Remover ${material.titulo} dos Favoritos`
-                                : `Favoritar ${material.titulo}`
+                            className="ct-book__cover-btn"
+                            aria-label={`Ler ${material.titulo}`}
+                            onClick={(e) =>
+                              abrirLeitor(material, e.currentTarget)
                             }
-                            title={naPilha ? "Remover dos Favoritos" : "Favoritar"}
-                            onClick={() => alternarPilha(material.id)}
                           >
-                            <Heart
-                              size={16}
-                              strokeWidth={1.75}
-                              fill={naPilha ? "currentColor" : "none"}
-                              aria-hidden="true"
+                            <CapaLivro
+                              material={material}
+                              codigo={codigo}
+                              prioritaria={idx < 4}
+                              reduzirMovimento={
+                                reduzirMovimento ||
+                                performanceMode === "minimal"
+                              }
                             />
                           </button>
-                        </div>
-                      </article>
-                    );
-                  })}
-                </div>
-              ) : (
-                <ol
-                  key={`${visaoSidebar}-${categoriaAtiva ?? "all"}-${modoVisualizacao}`}
-                  className="ct-ledger"
-                  aria-label="Fichário catalográfico"
-                >
-                  {materiaisFiltrados.map((material, idx) => {
-                    const codigo = String(idx + 1).padStart(2, "0");
-                    const naPilha = pilhaSet.has(material.id);
-                    const downloadUrl = criarUrlDownloadPdf(material.url_pdf);
 
-                    return (
-                      <li
-                        key={material.id}
-                        className="ct-ledger-row"
-                        style={
-                          { "--i": Math.min(idx, 10) } as CSSProperties
-                        }
-                      >
-                        <span className="ct-ledger-row__num">{codigo}</span>
-
-                        <div className="ct-ledger-row__thumb" aria-hidden="true">
-                          <CapaLivro
-                            material={material}
-                            interativo={false}
-                            reduzirMovimento
-                          />
-                        </div>
-
-                        <div className="ct-ledger-row__body">
-                          <div className="ct-ledger-row__top">
-                            <span className="ct-ledger-row__cat">
+                          <div className="ct-book__meta">
+                            <span className="ct-book__cat">
                               {material.categoria || "Geral"}
                             </span>
-                            <span className="ct-ledger-row__author">
+
+                            <h2 className="ct-book__title">
+                              <RealceTexto
+                                texto={material.titulo}
+                                busca={busca}
+                              />
+                            </h2>
+
+                            <p className="ct-book__author">
                               <RealceTexto
                                 texto={material.autor || "Acervo EducaCube"}
                                 busca={busca}
                               />
-                            </span>
+                            </p>
+
+                            <p className="ct-book__synopsis">
+                              <RealceTexto
+                                texto={material.descricao}
+                                busca={busca}
+                              />
+                            </p>
                           </div>
 
-                          <h2 className="ct-ledger-row__title">
-                            <RealceTexto texto={material.titulo} busca={busca} />
-                          </h2>
+                          <div className="ct-book__actions">
+                            <button
+                              type="button"
+                              className="ct-btn ct-btn--pill ct-btn--sm ct-book__ler"
+                              onClick={(e) =>
+                                abrirLeitor(material, e.currentTarget)
+                              }
+                            >
+                              Ler
+                            </button>
 
-                          {material.descricao && (
+                            {downloadUrl && (
+                              <a
+                                href={downloadUrl}
+                                target="_blank"
+                                rel="noreferrer noopener"
+                                download
+                                className="ct-btn ct-btn--glass ct-btn--sm ct-book__baixar"
+                                aria-label={`Baixar PDF de ${material.titulo}`}
+                              >
+                                <Download
+                                  size={15}
+                                  strokeWidth={1.75}
+                                  aria-hidden="true"
+                                />
+                                <span>Baixar</span>
+                              </a>
+                            )}
+
+                            <button
+                              type="button"
+                              className="ct-icon-btn ct-fav-btn"
+                              aria-pressed={naPilha}
+                              aria-label={
+                                naPilha
+                                  ? `Remover ${material.titulo} dos Favoritos`
+                                  : `Favoritar ${material.titulo}`
+                              }
+                              title={
+                                naPilha ? "Remover dos Favoritos" : "Favoritar"
+                              }
+                              onClick={() => alternarPilha(material.id)}
+                            >
+                              <Heart
+                                size={16}
+                                strokeWidth={1.75}
+                                fill={naPilha ? "currentColor" : "none"}
+                                aria-hidden="true"
+                              />
+                            </button>
+                          </div>
+                        </article>
+                      );
+                    })}
+                  </div>
+
+                  {restantesObras > 0 && (
+                    <div ref={sentinelaRef} className="ct-load-more">
+                      <button
+                        type="button"
+                        className="ct-btn ct-btn--glass"
+                        onClick={carregarMaisObras}
+                      >
+                        Carregar mais obras ({restantesObras}{" "}
+                        {restantesObras === 1 ? "restante" : "restantes"})
+                      </button>
+                    </div>
+                  )}
+                </>
+              ) : (
+                <>
+                  <ol
+                    key={`${visaoSidebar}-${categoriaAtiva ?? "all"}-${modoVisualizacao}`}
+                    className="ct-ledger"
+                    aria-label="Fichário catalográfico"
+                  >
+                    {materiaisVisiveis.map((material, idx) => {
+                      const codigo = String(idx + 1).padStart(2, "0");
+                      const naPilha = pilhaSet.has(material.id);
+                      const downloadUrl = criarUrlDownloadPdf(material.url_pdf);
+
+                      return (
+                        <li
+                          key={material.id}
+                          className="ct-ledger-row"
+                          style={
+                            { "--i": Math.min(idx, 10) } as CSSProperties
+                          }
+                        >
+                          <span className="ct-ledger-row__num">{codigo}</span>
+
+                          <div
+                            className="ct-ledger-row__thumb"
+                            aria-hidden="true"
+                          >
+                            <CapaLivro
+                              material={material}
+                              interativo={false}
+                              prioritaria={idx < 4}
+                              reduzirMovimento
+                            />
+                          </div>
+
+                          <div className="ct-ledger-row__body">
+                            <div className="ct-ledger-row__top">
+                              <span className="ct-ledger-row__cat">
+                                {material.categoria || "Geral"}
+                              </span>
+                              <span className="ct-ledger-row__author">
+                                <RealceTexto
+                                  texto={material.autor || "Acervo EducaCube"}
+                                  busca={busca}
+                                />
+                              </span>
+                            </div>
+
+                            <h2 className="ct-ledger-row__title">
+                              <RealceTexto
+                                texto={material.titulo}
+                                busca={busca}
+                              />
+                            </h2>
+
                             <p className="ct-ledger-row__desc">
                               <RealceTexto
                                 texto={material.descricao}
                                 busca={busca}
                               />
                             </p>
-                          )}
-                        </div>
+                          </div>
 
-                        <div className="ct-ledger-row__actions">
-                          <button
-                            type="button"
-                            className="ct-btn ct-btn--pill ct-btn--sm"
-                            onClick={(e) => abrirLeitor(material, e.currentTarget)}
-                          >
-                            Ler
-                          </button>
-
-                          {downloadUrl && (
-                            <a
-                              href={downloadUrl}
-                              target="_blank"
-                              rel="noreferrer noopener"
-                              download
-                              className="ct-btn ct-btn--glass ct-btn--sm"
-                              aria-label={`Baixar PDF de ${material.titulo}`}
+                          <div className="ct-ledger-row__actions">
+                            <button
+                              type="button"
+                              className="ct-btn ct-btn--pill ct-btn--sm"
+                              onClick={(e) =>
+                                abrirLeitor(material, e.currentTarget)
+                              }
                             >
-                              <Download
-                                size={15}
+                              Ler
+                            </button>
+
+                            {downloadUrl && (
+                              <a
+                                href={downloadUrl}
+                                target="_blank"
+                                rel="noreferrer noopener"
+                                download
+                                className="ct-btn ct-btn--glass ct-btn--sm"
+                                aria-label={`Baixar PDF de ${material.titulo}`}
+                              >
+                                <Download
+                                  size={15}
+                                  strokeWidth={1.75}
+                                  aria-hidden="true"
+                                />
+                                <span>Baixar</span>
+                              </a>
+                            )}
+
+                            <button
+                              type="button"
+                              className="ct-icon-btn ct-fav-btn"
+                              aria-pressed={naPilha}
+                              aria-label={
+                                naPilha
+                                  ? `Remover ${material.titulo} dos Favoritos`
+                                  : `Favoritar ${material.titulo}`
+                              }
+                              title={
+                                naPilha ? "Remover dos Favoritos" : "Favoritar"
+                              }
+                              onClick={() => alternarPilha(material.id)}
+                            >
+                              <Heart
+                                size={16}
                                 strokeWidth={1.75}
+                                fill={naPilha ? "currentColor" : "none"}
                                 aria-hidden="true"
                               />
-                              <span>Baixar</span>
-                            </a>
-                          )}
+                            </button>
+                          </div>
+                        </li>
+                      );
+                    })}
+                  </ol>
 
-                          <button
-                            type="button"
-                            className="ct-icon-btn ct-fav-btn"
-                            aria-pressed={naPilha}
-                            aria-label={
-                              naPilha
-                                ? `Remover ${material.titulo} dos Favoritos`
-                                : `Favoritar ${material.titulo}`
-                            }
-                            title={naPilha ? "Remover dos Favoritos" : "Favoritar"}
-                            onClick={() => alternarPilha(material.id)}
-                          >
-                            <Heart
-                              size={16}
-                              strokeWidth={1.75}
-                              fill={naPilha ? "currentColor" : "none"}
-                              aria-hidden="true"
-                            />
-                          </button>
-                        </div>
-                      </li>
-                    );
-                  })}
-                </ol>
+                  {restantesObras > 0 && (
+                    <div ref={sentinelaRef} className="ct-load-more">
+                      <button
+                        type="button"
+                        className="ct-btn ct-btn--glass"
+                        onClick={carregarMaisObras}
+                      >
+                        Carregar mais obras ({restantesObras}{" "}
+                        {restantesObras === 1 ? "restante" : "restantes"})
+                      </button>
+                    </div>
+                  )}
+                </>
               )}
             </section>
           </main>
@@ -1470,7 +1751,13 @@ export default function BibliotecaPage() {
         aria-modal="true"
         aria-labelledby={drawerTitleId}
         aria-hidden={!pilhaAberta}
+        tabIndex={-1}
         className={`ct-drawer ${pilhaAberta ? "is-open" : ""}`}
+        onKeyDown={(e) => {
+          if (pilhaAberta) {
+            gerenciarFocusTrap(e, e.currentTarget);
+          }
+        }}
       >
         <div className="ct-drawer__head">
           <div>
@@ -1608,6 +1895,8 @@ export default function BibliotecaPage() {
             role="dialog"
             aria-modal="true"
             aria-labelledby={modalTitleId}
+            tabIndex={-1}
+            onKeyDown={(e) => gerenciarFocusTrap(e, e.currentTarget)}
           >
             <div className="ct-modal__head">
               <div className="ct-modal__meta">

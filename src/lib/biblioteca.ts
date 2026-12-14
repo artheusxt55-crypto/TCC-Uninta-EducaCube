@@ -303,18 +303,122 @@ export function registrarRecente(uid: string | null | undefined, id: string): st
   return proximos;
 }
 
+const CACHE_KEY = "educacube_cubeteca_cache_v1";
+const CACHE_TTL_MS = 5 * 60 * 1000;
+
+export function gerarSinopsePedagogica(dados: {
+  titulo?: string | null;
+  autor?: string | null;
+  categoria?: string | null;
+  descricao?: string | null;
+}): string {
+  const existente = typeof dados.descricao === "string" ? dados.descricao.trim() : "";
+  if (existente.length >= 12) return existente;
+
+  const titulo =
+    typeof dados.titulo === "string" && dados.titulo.trim()
+      ? dados.titulo.trim()
+      : "esta obra";
+  const autor =
+    typeof dados.autor === "string" && dados.autor.trim()
+      ? ` de ${dados.autor.trim()}`
+      : "";
+  const cat =
+    typeof dados.categoria === "string" && dados.categoria.trim()
+      ? dados.categoria.trim()
+      : "Pedagogia";
+  const catNorm = normalizarTexto(cat);
+
+  if (catNorm.includes("tdah") || catNorm.includes("atencao") || catNorm.includes("hiperativ")) {
+    return `Obra${autor} voltada à compreensão do TDAH, reunindo fundamentos clínicos e estratégias pedagógicas de atenção, organização e mediação em sala de aula.`;
+  }
+  if (catNorm.includes("tea") || catNorm.includes("autis")) {
+    return `Referência${autor} dedicada ao Transtorno do Espectro Autista (TEA), com orientações práticas para comunicação, inclusão escolar e adaptações curriculares.`;
+  }
+  if (catNorm.includes("psicofarmac")) {
+    return `Guia técnico${autor} sobre psicofarmacologia aplicada ao contexto educacional e clínico, abordando mecanismos de ação, efeitos e acompanhamento interdisciplinar.`;
+  }
+  if (catNorm.includes("neuro")) {
+    return `Estudo${autor} em ${cat}, conectando achados sobre memória, plasticidade cerebral e funções executivas às práticas cotidianas de ensino e aprendizagem.`;
+  }
+  if (catNorm.includes("desenvolvimento")) {
+    return `Material${autor} sobre ${cat}, examinando marcos cognitivos, socioemocionais e motores que orientam o acompanhamento escolar em cada etapa.`;
+  }
+  if (catNorm.includes("psicolog")) {
+    return `Leitura${autor} na área de ${cat}, explorando processos emocionais, motivação e relações interpessoais fundamentais para o ambiente educativo.`;
+  }
+  if (catNorm.includes("alfabetiz") || catNorm.includes("leitura")) {
+    return `Obra${autor} voltada à alfabetização e letramento, com propostas didáticas e sequências práticas para consolidar leitura e escrita.`;
+  }
+  if (catNorm.includes("inclus")) {
+    return `Referência${autor} em educação inclusiva, reunindo diretrizes de acessibilidade pedagógica, desenho universal para a aprendizagem e atendimento especializado.`;
+  }
+  if (catNorm.includes("didat") || catNorm.includes("pedagog") || catNorm.includes("ensin")) {
+    return `Texto de referência${autor} em ${cat}, trazendo fundamentos teóricos e ferramentas aplicáveis ao planejamento de aulas e à mediação docente.`;
+  }
+
+  return `Obra${autor} catalogada em ${cat} na CubeTeca, selecionada como material de apoio para estudo, pesquisa acadêmica e preparação de aulas sobre "${titulo}".`;
+}
+
+export function lerCacheBiblioteca(): MaterialBiblioteca[] | null {
+  try {
+    if (typeof sessionStorage === "undefined") return null;
+    const bruto = sessionStorage.getItem(CACHE_KEY);
+    if (!bruto) return null;
+    const parsed = JSON.parse(bruto) as { ts?: unknown; itens?: unknown };
+    if (
+      typeof parsed?.ts !== "number" ||
+      Date.now() - parsed.ts > CACHE_TTL_MS ||
+      !Array.isArray(parsed?.itens)
+    ) {
+      return null;
+    }
+    return normalizarMateriaisLista(parsed.itens);
+  } catch {
+    return null;
+  }
+}
+
+function salvarCacheBiblioteca(itens: MaterialBiblioteca[]): void {
+  try {
+    if (typeof sessionStorage === "undefined") return;
+    sessionStorage.setItem(CACHE_KEY, JSON.stringify({ ts: Date.now(), itens }));
+  } catch {
+    // storage indisponível ou cheio
+  }
+}
+
 function normalizarMateriaisLista(itens: unknown[]): MaterialBiblioteca[] {
   const lista = itens
     .filter((item: unknown): item is Record<string, unknown> => Boolean(item && typeof item === "object"))
-    .map((item: Record<string, unknown>) => ({
-      id: typeof item.id === "string" ? item.id : "",
-      titulo: typeof item.titulo === "string" && item.titulo.trim() ? item.titulo.trim() : "Material sem título",
-      autor: typeof item.autor === "string" ? item.autor.trim() : "",
-      categoria: typeof item.categoria === "string" && item.categoria.trim() ? item.categoria.trim() : "Geral",
-      descricao: typeof item.descricao === "string" ? item.descricao.trim() : "",
-      capa: urlExternaSegura(typeof item.capa === "string" ? item.capa : null),
-      url_pdf: urlExternaSegura(typeof item.url_pdf === "string" ? item.url_pdf : null),
-    }));
+    .map((item: Record<string, unknown>) => {
+      const titulo =
+        typeof item.titulo === "string" && item.titulo.trim()
+          ? item.titulo.trim()
+          : "Material sem título";
+      const autor = typeof item.autor === "string" ? item.autor.trim() : "";
+      const categoria =
+        typeof item.categoria === "string" && item.categoria.trim()
+          ? item.categoria.trim()
+          : "Geral";
+      const descricaoBruta =
+        typeof item.descricao === "string" ? item.descricao.trim() : "";
+
+      return {
+        id: typeof item.id === "string" ? item.id : "",
+        titulo,
+        autor,
+        categoria,
+        descricao: gerarSinopsePedagogica({
+          titulo,
+          autor,
+          categoria,
+          descricao: descricaoBruta,
+        }),
+        capa: urlExternaSegura(typeof item.capa === "string" ? item.capa : null),
+        url_pdf: urlExternaSegura(typeof item.url_pdf === "string" ? item.url_pdf : null),
+      };
+    });
 
   lista.sort(
     (a, b) =>
@@ -364,7 +468,9 @@ export async function listarBiblioteca(_user?: User | null): Promise<MaterialBib
       if (!Array.isArray(corpo?.materiais)) {
         return [];
       }
-      return normalizarMateriaisLista(corpo.materiais);
+      const lista = normalizarMateriaisLista(corpo.materiais);
+      salvarCacheBiblioteca(lista);
+      return lista;
     }
 
     // Em ambientes de Preview/Dev sem variáveis privadas de Admin SDK na função serverless,
@@ -372,6 +478,7 @@ export async function listarBiblioteca(_user?: User | null): Promise<MaterialBib
     if (resposta.status >= 500 || resposta.status === 404) {
       const viaFirestore = await listarBibliotecaFirestore();
       if (viaFirestore) {
+        salvarCacheBiblioteca(viaFirestore);
         return viaFirestore;
       }
     }
@@ -388,6 +495,7 @@ export async function listarBiblioteca(_user?: User | null): Promise<MaterialBib
 
   const viaFirestore = await listarBibliotecaFirestore();
   if (viaFirestore) {
+    salvarCacheBiblioteca(viaFirestore);
     return viaFirestore;
   }
 
