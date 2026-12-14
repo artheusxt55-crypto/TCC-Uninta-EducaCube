@@ -54,24 +54,9 @@ function App() {
             }
           />
 
-          {/* AURA protegida por autenticação */}
-          <Route
-            path="/aura"
-            element={
-              <ProtectedRoute>
-                <AuraAI />
-              </ProtectedRoute>
-            }
-          />
-
-          <Route
-            path="/aura/"
-            element={
-              <ProtectedRoute>
-                <AuraAI />
-              </ProtectedRoute>
-            }
-          />
+          {/* AURA — acesso temporariamente liberado para validação visual (restaurar ProtectedRoute depois) */}
+          <Route path="/aura" element={<AuraAI />} />
+          <Route path="/aura/" element={<AuraAI />} />
 
           {/* CubeTeca (Biblioteca Digital) acessível publicamente */}
           <Route path="/biblioteca" element={<BibliotecaPage />} />

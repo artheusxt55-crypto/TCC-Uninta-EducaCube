@@ -48,7 +48,10 @@ import {
   X,
 } from "lucide-react";
 
-import NeuralOrb, {
+import MeshDriftBackground from "../components/aura/MeshDriftBackground";
+import { PromptInput } from "../components/ui/ai-chat-input";
+
+import {
   type AuraState,
 } from "../components/NeuralOrb";
 
@@ -2397,6 +2400,7 @@ export default function AuraEducacube() {
       className="aura-page"
       onKeyDown={handleGlobalKeyDown}
     >
+      <MeshDriftBackground />
       <div className="aura-layout">
         <button
           type="button"
@@ -2629,11 +2633,11 @@ export default function AuraEducacube() {
 
               <div className="aura-sidebar-user-info">
                 <div className="aura-sidebar-user-name">
-                  {usuarioNome || "Usuário autenticado"}
+                  {usuarioNome || "Modo visualização"}
                 </div>
 
                 <div className="aura-sidebar-user-status">
-                  {usuarioEmail || "Conta verificada"}
+                  {usuarioEmail || "Acesso temporário · EducaCube"}
                 </div>
               </div>
             </div>
@@ -2748,66 +2752,119 @@ export default function AuraEducacube() {
             }
           >
             {!hasConversation ? (
-              <div className="aura-chat-scroll">
-                <div className="aura-chat-content">
+              <div className="aura-chat-scroll aura-chat-scroll--welcome">
+                <div className="aura-welcome-stage">
                   <div className="aura-welcome">
-                    <div className="aura-orb-slot">
-                      <NeuralOrb
-                        state={auraState}
-                        size={60}
-                        audioLevel={audioLevel}
-                      />
-                    </div>
+                    <span className="aura-welcome-kicker">
+                      AURA · ASSISTENTE PEDAGÓGICA
+                    </span>
 
                     <h1 className="aura-welcome-title">
-                      AURA, pronta para{" "}
-                      <em>
-                        {usuarioPapel === "professor"
-                          ? "suas aulas."
-                          : "seus estudos."}
-                      </em>
+                      {usuarioPapel === "professor" ? (
+                        <>
+                          O que vamos <em>preparar</em> hoje?
+                        </>
+                      ) : (
+                        <>
+                          Por onde <em>começamos</em> hoje?
+                        </>
+                      )}
                     </h1>
 
                     <p className="aura-welcome-subtitle">
                       {usuarioPapel === "professor"
-                        ? "Estruture planos alinhados à BNCC, gere provas com gabarito separado e organize roteiros didáticos."
-                        : "Revise conteúdos, organize roteiros de estudo e transforme textos ou PDFs em questões comentadas."}
+                        ? "Traga um tema, um PDF ou uma turma — eu estruturo aulas, provas e roteiros com você."
+                        : "Traga um tema, um PDF ou uma dúvida — eu estruturo o estudo e as questões com você."}
                     </p>
+                  </div>
+
+                  <div className="aura-welcome-composer">
+                    <PromptInput
+                      defaultExpanded
+                      fullWidth
+                      value={input}
+                      onChange={setInput}
+                      externalAttachments={attachments}
+                      onFilesSelected={(files) => {
+                        if (files instanceof FileList) {
+                          addFiles(files);
+                        } else {
+                          const dt = new DataTransfer();
+                          files.forEach((f) => dt.items.add(f));
+                          addFiles(dt.files);
+                        }
+                      }}
+                      onRemoveExternalAttachment={removeAttachment}
+                      isBusy={isBusy}
+                      onStopGenerating={handleStopGenerating}
+                      disabled={!isOnline}
+                      isTouch={isTouch}
+                      placeholder={
+                        isOnline
+                          ? "Escreva sua pergunta, cole um texto ou arraste um PDF..."
+                          : "Sem conexão no momento..."
+                      }
+                      notice={anexoAviso || avisoVoz}
+                      onDismissNotice={() => {
+                        setAnexoAviso("");
+                        setAvisoVoz("");
+                      }}
+                      onVoiceStateChange={(recording, level) => {
+                        setMicActive(recording);
+                        setAudioLevel(level);
+                        setAuraState(
+                          recording
+                            ? "listening"
+                            : isOnlineRef.current
+                              ? "idle"
+                              : "offline"
+                        );
+                      }}
+                      onVoiceError={(msg) => setAvisoVoz(msg)}
+                      onSubmit={(text, meta) => {
+                        const trimmed = text.trim();
+                        if (!trimmed && !attachments.some((a) => a.status === "pronto")) {
+                          return;
+                        }
+                        let finalPrompt = trimmed;
+                        if (trimmed && !trimmed.startsWith("/")) {
+                          const tags: string[] = [];
+                          if (meta.model && meta.model !== "AURA Pedagógica") {
+                            tags.push(`Modo: ${meta.model}`);
+                          }
+                          if (meta.effort === "Rápido") {
+                            tags.push("Resposta objetiva e direta");
+                          } else if (meta.effort === "Aprofundado") {
+                            tags.push("Resposta detalhada e aprofundada");
+                          }
+                          if (tags.length > 0) {
+                            finalPrompt = `[${tags.join(" · ")}]\n${trimmed}`;
+                          }
+                        }
+                        void sendMessage(finalPrompt);
+                      }}
+                    />
 
                     <div
-                      className="aura-suggestions"
-                      aria-label="Sugestões pedagógicas"
+                      className="aura-quick-actions"
+                      aria-label="Atalhos pedagógicos"
                     >
-                      {SUGGESTIONS.map((suggestion, idx) => (
+                      {SUGGESTIONS.map((suggestion) => (
                         <button
                           key={suggestion.id}
                           type="button"
-                          className="aura-suggestion"
+                          className="aura-quick-pill"
                           onClick={() => sendMessage(suggestion.prompt)}
                         >
-                          <span className="aura-suggestion-num" aria-hidden="true">
-                            {String(idx + 1).padStart(2, "0")}
-                          </span>
-
-                          <div className="aura-suggestion-body">
-                            <div className="aura-suggestion-title">
-                              {suggestion.label}
-                            </div>
-
-                            <div className="aura-suggestion-description">
-                              {suggestion.detail}
-                            </div>
-                          </div>
-
-                          <ArrowRight
-                            size={15}
-                            strokeWidth={1.75}
-                            className="aura-suggestion-arrow"
-                            aria-hidden="true"
-                          />
+                          <span>{suggestion.label}</span>
+                          <ArrowRight size={13} strokeWidth={1.75} aria-hidden="true" />
                         </button>
                       ))}
                     </div>
+
+                    <p className="aura-disclaimer">
+                      A AURA pode cometer erros. Revise informações importantes.
+                    </p>
                   </div>
                 </div>
               </div>
@@ -3066,186 +3123,79 @@ export default function AuraEducacube() {
               </div>
             )}
 
+            {hasConversation && (
             <div className="aura-composer-area">
               <div className="aura-composer">
-                <div className="aura-composer-box">
-                  {attachments.length > 0 && (
-                    <div className="aura-attachments">
-                      {attachments.map((file) => (
-                        <div key={file.id} className="aura-attachment-chip">
-                          <Paperclip size={14} aria-hidden="true" />
-
-                          <span>{file.name}</span>
-
-                          <span className="aura-attachment-meta">
-                            {file.status === "lendo"
-                              ? "lendo..."
-                              : `${formatBytes(file.size)} · lido${
-                                  file.parcial ? " (início)" : ""
-                                }`}
-                          </span>
-
-                          <button
-                            type="button"
-                            className="aura-attachment-remove"
-                            aria-label={`Remover ${file.name}`}
-                            onClick={() => removeAttachment(file.id)}
-                          >
-                            <X size={14} aria-hidden="true" />
-                          </button>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-
-                  {anexoAviso && (
-                    <div className="aura-attachment-notice" role="alert">
-                      <span>{anexoAviso}</span>
-                    </div>
-                  )}
-
-                  {avisoVoz && (
-                    <div className="aura-attachment-notice" role="status">
-                      <span>{avisoVoz}</span>
-                      <button
-                        type="button"
-                        className="aura-notice-close"
-                        aria-label="Fechar aviso de voz"
-                        onClick={() => setAvisoVoz("")}
-                      >
-                        <X size={14} aria-hidden="true" />
-                      </button>
-                    </div>
-                  )}
-
-                  <div
-                    className="aura-input-wrapper"
-                    data-dragover={isDragOver}
-                    onDragOver={handleDragOver}
-                    onDragLeave={handleDragLeave}
-                    onDrop={handleDrop}
-                  >
-                    <AnimatePresence>
-                      {isDragOver && (
-                        <motion.div
-                          className="aura-drop-overlay"
-                          initial={
-                            reducedMotion
-                              ? false
-                              : { opacity: 0, scale: 0.98 }
-                          }
-                          animate={{ opacity: 1, scale: 1 }}
-                          exit={reducedMotion ? undefined : { opacity: 0 }}
-                          transition={{ duration: 0.18, ease: easePremium }}
-                        >
-                          <Paperclip size={15} aria-hidden="true" />
-                          <span>Solte para anexar</span>
-                        </motion.div>
-                      )}
-                    </AnimatePresence>
-
-                    <input
-                      ref={fileInputRef}
-                      type="file"
-                      accept=".pdf,.docx,.pptx,.xlsx,.txt,.md,.markdown,.csv,.tsv,.json,.log"
-                      multiple
-                      hidden
-                      onChange={handleFileInputChange}
-                    />
-
-                    <div className="aura-tooltip-trigger">
-                      <button
-                        type="button"
-                        className="aura-composer-button"
-                        aria-label="Anexar arquivo"
-                        onClick={() => fileInputRef.current?.click()}
-                      >
-                        <Paperclip size={17} aria-hidden="true" />
-                      </button>
-
-                      <span className="aura-tooltip">Anexar arquivo</span>
-                    </div>
-
-                    <textarea
-                      ref={textareaRef}
-                      value={input}
-                      onChange={(event) => setInput(event.target.value)}
-                      onKeyDown={handleKeyDown}
-                      placeholder={
-                        isOnline
-                          ? "Pergunte, peça um resumo ou uma sequência didática..."
-                          : "Sem conexão no momento..."
+                <PromptInput
+                  fullWidth
+                  value={input}
+                  onChange={setInput}
+                  externalAttachments={attachments}
+                  onFilesSelected={(files) => {
+                    if (files instanceof FileList) {
+                      addFiles(files);
+                    } else {
+                      const dt = new DataTransfer();
+                      files.forEach((f) => dt.items.add(f));
+                      addFiles(dt.files);
+                    }
+                  }}
+                  onRemoveExternalAttachment={removeAttachment}
+                  isBusy={isBusy}
+                  onStopGenerating={handleStopGenerating}
+                  disabled={!isOnline}
+                  isTouch={isTouch}
+                  placeholder={
+                    isOnline
+                      ? "Pergunte à AURA, peça um plano de aula ou anexe um PDF..."
+                      : "Sem conexão no momento..."
+                  }
+                  notice={anexoAviso || avisoVoz}
+                  onDismissNotice={() => {
+                    setAnexoAviso("");
+                    setAvisoVoz("");
+                  }}
+                  onVoiceStateChange={(recording, level) => {
+                    setMicActive(recording);
+                    setAudioLevel(level);
+                    setAuraState(
+                      recording
+                        ? "listening"
+                        : isOnlineRef.current
+                          ? "idle"
+                          : "offline"
+                    );
+                  }}
+                  onVoiceError={(msg) => setAvisoVoz(msg)}
+                  onSubmit={(text, meta) => {
+                    const trimmed = text.trim();
+                    if (!trimmed && !attachments.some((a) => a.status === "pronto")) {
+                      return;
+                    }
+                    let finalPrompt = trimmed;
+                    if (trimmed && !trimmed.startsWith("/")) {
+                      const tags: string[] = [];
+                      if (meta.model && meta.model !== "AURA Pedagógica") {
+                        tags.push(`Modo: ${meta.model}`);
                       }
-                      rows={1}
-                      maxLength={6000}
-                      className="aura-textarea"
-                      aria-label="Mensagem para a AURA"
-                      disabled={!isOnline}
-                    />
-
-                    <div className="aura-tooltip-trigger">
-                      <button
-                        type="button"
-                        className={`aura-microphone-button ${
-                          micActive ? "active" : ""
-                        }`}
-                        aria-label={
-                          micActive ? "Parar escuta" : "Falar com a AURA"
-                        }
-                        aria-pressed={micActive}
-                        onClick={toggleMic}
-                      >
-                        <Mic size={17} aria-hidden="true" />
-                      </button>
-
-                      <span className="aura-tooltip">
-                        {micActive ? "Parar escuta" : "Falar com a AURA"}
-                      </span>
-                    </div>
-
-                    {isBusy ? (
-                      <button
-                        key="stop"
-                        type="button"
-                        className="aura-send-button"
-                        data-mode="stop"
-                        aria-label="Parar geração"
-                        onClick={handleStopGenerating}
-                      >
-                        <Square size={14} fill="currentColor" aria-hidden="true" />
-                      </button>
-                    ) : (
-                      <button
-                        key="send"
-                        type="button"
-                        className="aura-send-button"
-                        aria-label="Enviar mensagem"
-                        disabled={
-                          (!input.trim() &&
-                            !attachments.some((a) => a.status === "pronto")) ||
-                          !isOnline
-                        }
-                        onClick={() => sendMessage(input)}
-                      >
-                        <Send size={16} aria-hidden="true" />
-                      </button>
-                    )}
-                  </div>
-                </div>
+                      if (meta.effort === "Rápido") {
+                        tags.push("Resposta objetiva e direta");
+                      } else if (meta.effort === "Aprofundado") {
+                        tags.push("Resposta detalhada e aprofundada");
+                      }
+                      if (tags.length > 0) {
+                        finalPrompt = `[${tags.join(" · ")}]\n${trimmed}`;
+                      }
+                    }
+                    void sendMessage(finalPrompt);
+                  }}
+                />
 
                 <div className="aura-composer-meta">
                   {isOnline ? (
-                    <>
-                      <span className="aura-composer-hint">
-                        {isTouch
-                          ? "Toque em enviar · Enter cria nova linha"
-                          : "Enter para enviar · Shift + Enter para nova linha"}
-                      </span>
-
-                      <span className="aura-composer-model">
-                        AURA · EDUCACUBE
-                      </span>
-                    </>
+                    <p className="aura-disclaimer aura-disclaimer--chat">
+                      A AURA pode cometer erros. Revise informações importantes.
+                    </p>
                   ) : (
                     <span className="aura-composer-hint">
                       <WifiOff
@@ -3259,6 +3209,7 @@ export default function AuraEducacube() {
                 </div>
               </div>
             </div>
+            )}
           </section>
 
           <AnimatePresence>

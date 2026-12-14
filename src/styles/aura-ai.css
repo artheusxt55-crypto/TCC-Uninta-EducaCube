@@ -59,7 +59,7 @@
   min-height: 0;
   overflow: hidden;
 
-  background-color: var(--aura-bg);
+  background-color: #0A0A0A;
   color: var(--aura-text);
   font-family: var(--aura-font-sans);
 
@@ -67,6 +67,16 @@
   text-rendering: optimizeLegibility;
   overscroll-behavior: none;
   isolation: isolate;
+}
+
+.aura-mesh-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 0;
+  pointer-events: none;
+  display: block;
 }
 
 .aura-page *,
@@ -125,8 +135,10 @@
   height: 100%;
   min-height: 0;
   overflow: hidden;
-  background: #0D0C14;
-  border-right: 1px solid var(--aura-border);
+  background: rgba(10, 10, 14, 0.72);
+  backdrop-filter: blur(22px) saturate(130%);
+  -webkit-backdrop-filter: blur(22px) saturate(130%);
+  border-right: 1px solid rgba(255, 255, 255, 0.08);
   z-index: 50;
 }
 
@@ -206,7 +218,7 @@
   transition: color 150ms var(--aura-ease), background-color 150ms var(--aura-ease);
 }
 
-.aura-new-chat {
+.aura-page .aura-new-chat {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -540,8 +552,8 @@
   height: 64px;
   min-height: 64px;
   padding: 0 24px;
-  border-bottom: 1px solid var(--aura-border);
-  background: rgba(11, 10, 16, 0.86);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+  background: rgba(10, 10, 14, 0.42);
   backdrop-filter: blur(18px);
   -webkit-backdrop-filter: blur(18px);
   z-index: 40;
@@ -681,7 +693,7 @@
   scrollbar-color: rgba(255, 255, 255, 0.14) transparent;
   -webkit-overflow-scrolling: touch;
   overscroll-behavior: contain;
-  background: var(--aura-bg);
+  background: transparent;
 }
 
 .aura-chat-content {
@@ -690,7 +702,7 @@
   width: min(100%, 840px);
   min-height: 100%;
   margin: 0 auto;
-  padding: 32px 24px 168px;
+  padding: 28px 24px 128px;
 }
 
 @keyframes auraWelcomeIn {
@@ -704,36 +716,69 @@
   }
 }
 
+.aura-chat-scroll--welcome {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: clamp(28px, 6vh, 64px) 24px clamp(36px, 8vh, 80px);
+}
+
+.aura-welcome-stage {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 32px;
+  width: min(100%, 720px);
+  margin: auto 0;
+  animation: auraWelcomeIn 280ms var(--aura-ease) both;
+}
+
 .aura-welcome {
   display: flex;
   flex-direction: column;
   align-items: center;
   width: 100%;
-  padding-top: clamp(1.5rem, 6vh, 3.5rem);
   text-align: center;
-  animation: auraWelcomeIn 260ms var(--aura-ease) both;
 }
 
-.aura-orb-slot {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 76px;
-  height: 76px;
-  margin-bottom: 18px;
+@keyframes auraHeadlineIn {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.aura-welcome-kicker {
+  display: inline-block;
+  margin-bottom: 16px;
+  font-family: var(--aura-font-mono);
+  font-size: 0.72rem;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #A5A2B6;
+  animation: auraHeadlineIn 520ms cubic-bezier(0.16, 1, 0.3, 1) 40ms both;
 }
 
 .aura-welcome-title {
   margin: 0;
-  max-width: 18ch;
+  max-width: 16ch;
   color: #FFFFFF;
   font-family: var(--aura-font-serif);
   font-optical-sizing: auto;
-  font-size: clamp(1.85rem, 3.6vw, 2.75rem);
+  font-size: clamp(2.5rem, 5.2vw, 4.1rem);
   font-weight: 300;
-  line-height: 1.08;
-  letter-spacing: -0.025em;
+  line-height: 1.04;
+  letter-spacing: -0.03em;
   text-wrap: balance;
+  animation: auraHeadlineIn 680ms cubic-bezier(0.16, 1, 0.3, 1) 110ms both;
 }
 
 .aura-welcome-title em {
@@ -744,75 +789,108 @@
 
 .aura-welcome-subtitle {
   max-width: 52ch;
-  margin: 14px auto 0;
-  color: var(--aura-text-muted);
-  font-size: 0.9375rem;
-  line-height: 1.62;
+  margin: 18px auto 0;
+  color: #C6C4D4;
+  font-size: clamp(0.975rem, 1.3vw, 1.0625rem);
+  font-weight: 400;
+  line-height: 1.65;
+  letter-spacing: -0.005em;
+  animation: auraHeadlineIn 640ms cubic-bezier(0.16, 1, 0.3, 1) 210ms both;
 }
 
-/* Índice Pedagógico numerado (01-04) — sem caixas brilhantes clichês */
-.aura-suggestions {
+.aura-welcome-composer {
   display: flex;
   flex-direction: column;
-  width: min(100%, 660px);
-  margin-top: 28px;
-  border-top: 1px solid var(--aura-border);
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+  animation: auraHeadlineIn 660ms cubic-bezier(0.16, 1, 0.3, 1) 300ms both;
 }
 
-.aura-suggestion {
-  display: grid;
-  grid-template-columns: 2rem minmax(0, 1fr) auto;
+/* Atalhos editoriais discretos em linha (sem cards clichês de chatbot) */
+.aura-quick-actions {
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 1rem;
+  justify-content: center;
+  gap: 8px;
   width: 100%;
-  min-height: 58px;
-  padding: 13px 10px;
-  border: 0;
-  border-bottom: 1px solid var(--aura-border);
-  background: transparent;
-  color: var(--aura-text-soft);
-  text-align: left;
+}
+
+.aura-quick-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 36px;
+  padding: 0 13px;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 999px;
+  background: rgba(18, 18, 22, 0.54);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  color: #D4D0E2;
+  font-size: 0.8125rem;
+  font-weight: 400;
+  letter-spacing: -0.005em;
   cursor: pointer;
   transition:
-    background-color 150ms var(--aura-ease),
-    transform 130ms var(--aura-ease);
+    background-color 160ms var(--aura-ease),
+    border-color 160ms var(--aura-ease),
+    color 160ms var(--aura-ease),
+    transform 140ms var(--aura-ease);
 }
 
-.aura-suggestion:active {
-  transform: scale(0.992);
+.aura-quick-pill svg {
+  color: #8E8B9E;
+  transition: transform 160ms var(--aura-ease), color 160ms var(--aura-ease);
 }
 
-.aura-suggestion-num {
-  font-family: var(--aura-font-mono);
-  font-size: 0.75rem;
-  font-variant-numeric: tabular-nums;
-  color: #CCB9F8;
-}
-
-.aura-suggestion-body {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-
-.aura-suggestion-title {
+.aura-quick-pill:hover {
+  background: rgba(28, 28, 34, 0.78);
+  border-color: rgba(204, 185, 248, 0.34);
   color: #FFFFFF;
-  font-size: 0.9375rem;
-  font-weight: 500;
-  line-height: 1.35;
 }
 
-.aura-suggestion-description {
-  color: var(--aura-text-faint);
-  font-size: 0.8125rem;
-  line-height: 1.45;
+.aura-quick-pill:hover svg {
+  color: #CCB9F8;
+  transform: translateX(2px);
 }
 
-.aura-suggestion-arrow {
-  color: var(--aura-text-faint);
-  flex-shrink: 0;
-  transition: transform 180ms var(--aura-ease), color 150ms var(--aura-ease);
+.aura-quick-pill:active {
+  transform: scale(0.975);
+}
+
+.aura-disclaimer {
+  margin: 4px 0 0;
+  color: #8E8B9E;
+  font-size: 0.78rem;
+  line-height: 1.5;
+  text-align: center;
+  letter-spacing: 0.005em;
+}
+
+.aura-disclaimer--chat {
+  width: 100%;
+  margin: 2px 0 0;
+  text-align: center;
+}
+
+@media (max-width: 640px) {
+  .aura-chat-scroll--welcome {
+    justify-content: flex-start;
+    padding: 36px 16px 32px;
+  }
+  .aura-welcome-stage {
+    gap: 24px;
+  }
+  .aura-welcome-title {
+    font-size: clamp(2rem, 9.5vw, 2.75rem);
+  }
+  .aura-quick-pill {
+    font-size: 0.78rem;
+    min-height: 34px;
+    padding: 0 11px;
+  }
 }
 
 /* ==========================================================================
@@ -1156,12 +1234,12 @@
   position: relative;
   flex-shrink: 0;
   width: 100%;
-  padding: 10px 24px 18px;
+  padding: 12px 24px 18px;
   background: linear-gradient(
     to bottom,
-    rgba(11, 10, 16, 0),
-    rgba(11, 10, 16, 0.92) 32%,
-    #0B0A10 64%
+    rgba(10, 10, 12, 0),
+    rgba(10, 10, 12, 0.52) 60%,
+    rgba(10, 10, 12, 0.78) 100%
   );
   z-index: 30;
 }
