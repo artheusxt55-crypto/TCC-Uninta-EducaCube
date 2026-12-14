@@ -1,6 +1,6 @@
 import * as React from "react";
 import { useRef, useState, useEffect, useCallback } from "react";
-import { BookOpen, FileText, GraduationCap, Sparkles, Paperclip } from "lucide-react";
+import { BookOpen, FileText, GraduationCap, Paperclip } from "lucide-react";
 import { cn } from "../../lib/utils";
 import "../../styles/ai-chat-input.css";
 
@@ -96,10 +96,26 @@ function MorphingText({ text }: { text: string }) {
 }
 
 function ModeIcon({ model }: { model: string }) {
-  if (model.includes("Plano")) return <GraduationCap size={14} strokeWidth={1.85} aria-hidden="true" />;
-  if (model.includes("Prova")) return <FileText size={14} strokeWidth={1.85} aria-hidden="true" />;
-  if (model.includes("Resumo")) return <BookOpen size={14} strokeWidth={1.85} aria-hidden="true" />;
-  return <Sparkles size={14} strokeWidth={1.85} aria-hidden="true" />;
+  if (model.includes("Plano")) return <GraduationCap size={14} strokeWidth={1.8} aria-hidden="true" />;
+  if (model.includes("Prova")) return <FileText size={14} strokeWidth={1.8} aria-hidden="true" />;
+  if (model.includes("Resumo")) return <BookOpen size={14} strokeWidth={1.8} aria-hidden="true" />;
+  return (
+    <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+      <path
+        d="M8 1.75L13.5 4.9V11.1L8 14.25L2.5 11.1V4.9L8 1.75Z"
+        stroke="currentColor"
+        strokeWidth="1.4"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M8 8V14.25M8 8L13.5 4.9M8 8L2.5 4.9"
+        stroke="currentColor"
+        strokeWidth="1.25"
+        strokeLinejoin="round"
+        opacity="0.7"
+      />
+    </svg>
+  );
 }
 
 function ArrowUpIcon() {
