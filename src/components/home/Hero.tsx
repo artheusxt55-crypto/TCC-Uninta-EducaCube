@@ -1,15 +1,13 @@
-import { lazy, Suspense } from "react";
 import { ArrowRight } from "lucide-react";
 
+import OwlShowcase from "../OwlShowcase";
 import { ROUTES } from "./content";
 
-const OwlShowcase = lazy(() => import("../OwlShowcase"));
-
 type HeroProps = {
-    isFull: boolean;
+    isFull?: boolean;
 };
 
-export default function Hero({ isFull }: HeroProps) {
+export default function Hero(_props: HeroProps) {
     return (
         <section
             className="ec-hero"
@@ -54,29 +52,7 @@ export default function Hero({ isFull }: HeroProps) {
                     aria-hidden="true"
                 >
                     <div className="ec-owl-stage">
-                        {isFull ? (
-                            <Suspense
-                                fallback={
-                                    <img
-                                        src="/educacubelogo.webp"
-                                        alt="Coruja do EducaCube"
-                                        width={380}
-                                        height={380}
-                                        className="owl-mobile-image"
-                                    />
-                                }
-                            >
-                                <OwlShowcase />
-                            </Suspense>
-                        ) : (
-                            <img
-                                src="/educacubelogo.webp"
-                                alt="Coruja do EducaCube"
-                                width={380}
-                                height={380}
-                                className="owl-mobile-image"
-                            />
-                        )}
+                        <OwlShowcase />
                     </div>
                 </div>
             </div>
