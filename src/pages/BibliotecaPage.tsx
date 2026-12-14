@@ -32,7 +32,7 @@ import {
   X,
 } from "lucide-react";
 
-import { VioletAuroraBackground } from "../components/biblioteca/VioletAuroraBackground";
+import { PerlinNoiseBackground } from "../components/biblioteca/PerlinNoiseBackground";
 import { usePerformanceMode } from "../hooks/usePerformanceMode";
 import { limparConversasLocaisAura } from "../lib/aura-storage";
 import {
@@ -755,7 +755,7 @@ export default function BibliotecaPage() {
         Pular para o acervo
       </a>
 
-      <VioletAuroraBackground />
+      <PerlinNoiseBackground />
 
       <div className="ct-shell">
         <div

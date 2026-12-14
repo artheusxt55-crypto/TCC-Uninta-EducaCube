@@ -303,8 +303,51 @@ export function registrarRecente(uid: string | null | undefined, id: string): st
   return proximos;
 }
 
+function normalizarMateriaisLista(itens: unknown[]): MaterialBiblioteca[] {
+  const lista = itens
+    .filter((item: unknown): item is Record<string, unknown> => Boolean(item && typeof item === "object"))
+    .map((item: Record<string, unknown>) => ({
+      id: typeof item.id === "string" ? item.id : "",
+      titulo: typeof item.titulo === "string" && item.titulo.trim() ? item.titulo.trim() : "Material sem título",
+      autor: typeof item.autor === "string" ? item.autor.trim() : "",
+      categoria: typeof item.categoria === "string" && item.categoria.trim() ? item.categoria.trim() : "Geral",
+      descricao: typeof item.descricao === "string" ? item.descricao.trim() : "",
+      capa: urlExternaSegura(typeof item.capa === "string" ? item.capa : null),
+      url_pdf: urlExternaSegura(typeof item.url_pdf === "string" ? item.url_pdf : null),
+    }));
+
+  lista.sort(
+    (a, b) =>
+      a.titulo.localeCompare(b.titulo, "pt-BR", { sensitivity: "base" }) ||
+      a.id.localeCompare(b.id, "pt-BR"),
+  );
+
+  return lista;
+}
+
+async function listarBibliotecaFirestore(): Promise<MaterialBiblioteca[] | null> {
+  try {
+    const [{ firebaseConfigurado, db }, { collection, getDocs }] = await Promise.all([
+      import("./firebase"),
+      import("firebase/firestore"),
+    ]);
+    if (!firebaseConfigurado) return null;
+
+    const snapshot = await getDocs(collection(db, "biblioteca"));
+    const brutos = snapshot.docs.map((doc) => ({
+      id: doc.id,
+      ...(doc.data() as Record<string, unknown>),
+    }));
+    return normalizarMateriaisLista(brutos);
+  } catch {
+    return null;
+  }
+}
+
 export async function listarBiblioteca(_user?: User | null): Promise<MaterialBiblioteca[]> {
-  let resposta: Response;
+  let resposta: Response | null = null;
+  let erroRede = false;
+
   try {
     resposta = await fetch("/api/aura-dados", {
       method: "POST",
@@ -312,15 +355,27 @@ export async function listarBiblioteca(_user?: User | null): Promise<MaterialBib
       body: JSON.stringify({ acao: "listar_biblioteca" }),
     });
   } catch {
-    throw new ErroPlataforma(
-      "Não foi possível conectar ao servidor. Verifique sua internet.",
-      "NETWORK",
-    );
+    erroRede = true;
   }
 
-  const corpo = await resposta.json().catch(() => ({}));
+  if (resposta) {
+    const corpo = await resposta.json().catch(() => ({}));
+    if (resposta.ok && corpo?.sucesso !== false) {
+      if (!Array.isArray(corpo?.materiais)) {
+        return [];
+      }
+      return normalizarMateriaisLista(corpo.materiais);
+    }
 
-  if (!resposta.ok || corpo?.sucesso === false) {
+    // Em ambientes de Preview/Dev sem variáveis privadas de Admin SDK na função serverless,
+    // tenta leitura pública sanitizada direto do Firestore Web SDK antes de falhar.
+    if (resposta.status >= 500 || resposta.status === 404) {
+      const viaFirestore = await listarBibliotecaFirestore();
+      if (viaFirestore) {
+        return viaFirestore;
+      }
+    }
+
     const mensagem = corpo?.erro ?? corpo?.error;
     const codigo = corpo?.codigo ?? corpo?.code;
     throw new ErroPlataforma(
@@ -331,19 +386,15 @@ export async function listarBiblioteca(_user?: User | null): Promise<MaterialBib
     );
   }
 
-  if (!Array.isArray(corpo?.materiais)) {
-    return [];
+  const viaFirestore = await listarBibliotecaFirestore();
+  if (viaFirestore) {
+    return viaFirestore;
   }
 
-  return corpo.materiais
-    .filter((item: unknown): item is Record<string, unknown> => Boolean(item && typeof item === "object"))
-    .map((item: Record<string, unknown>) => ({
-      id: typeof item.id === "string" ? item.id : "",
-      titulo: typeof item.titulo === "string" ? item.titulo : "Material sem título",
-      autor: typeof item.autor === "string" ? item.autor : "",
-      categoria: typeof item.categoria === "string" ? item.categoria : "Geral",
-      descricao: typeof item.descricao === "string" ? item.descricao : "",
-      capa: urlExternaSegura(typeof item.capa === "string" ? item.capa : null),
-      url_pdf: urlExternaSegura(typeof item.url_pdf === "string" ? item.url_pdf : null),
-    }));
+  throw new ErroPlataforma(
+    erroRede
+      ? "Não foi possível conectar ao servidor. Verifique sua internet."
+      : "Não foi possível carregar o acervo da CubeTeca.",
+    "NETWORK",
+  );
 }
