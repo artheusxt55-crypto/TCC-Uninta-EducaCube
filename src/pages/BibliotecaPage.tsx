@@ -5,6 +5,7 @@ import {
   useMemo,
   useRef,
   useState,
+  type CSSProperties,
   type PointerEvent as ReactPointerEvent,
 } from "react";
 import { onAuthStateChanged, type User } from "firebase/auth";
@@ -1007,9 +1008,11 @@ export default function BibliotecaPage() {
             <div className="ct-topbar__controls">
               <div
                 className="ct-view-switch"
+                data-view={modoVisualizacao}
                 role="group"
                 aria-label="Modo de visualização"
               >
+                <span className="ct-view-switch__thumb" aria-hidden="true" />
                 <button
                   type="button"
                   className="ct-view-btn"
@@ -1241,14 +1244,23 @@ export default function BibliotecaPage() {
                   )}
                 </div>
               ) : modoVisualizacao === "estante" ? (
-                <div className="ct-shelf">
+                <div
+                  key={`${visaoSidebar}-${categoriaAtiva ?? "all"}-${modoVisualizacao}`}
+                  className="ct-shelf"
+                >
                   {materiaisFiltrados.map((material, idx) => {
                     const codigo = `CT-${String(idx + 1).padStart(2, "0")}`;
                     const naPilha = pilhaSet.has(material.id);
                     const downloadUrl = criarUrlDownloadPdf(material.url_pdf);
 
                     return (
-                      <article key={material.id} className="ct-book">
+                      <article
+                        key={material.id}
+                        className="ct-book"
+                        style={
+                          { "--i": Math.min(idx, 10) } as CSSProperties
+                        }
+                      >
                         <button
                           type="button"
                           className="ct-book__cover-btn"
@@ -1258,7 +1270,9 @@ export default function BibliotecaPage() {
                           <CapaLivro
                             material={material}
                             codigo={codigo}
-                            reduzirMovimento={reduzirMovimento}
+                            reduzirMovimento={
+                              reduzirMovimento || performanceMode === "minimal"
+                            }
                           />
                         </button>
 
@@ -1331,14 +1345,24 @@ export default function BibliotecaPage() {
                   })}
                 </div>
               ) : (
-                <ol className="ct-ledger" aria-label="Fichário catalográfico">
+                <ol
+                  key={`${visaoSidebar}-${categoriaAtiva ?? "all"}-${modoVisualizacao}`}
+                  className="ct-ledger"
+                  aria-label="Fichário catalográfico"
+                >
                   {materiaisFiltrados.map((material, idx) => {
                     const codigo = String(idx + 1).padStart(2, "0");
                     const naPilha = pilhaSet.has(material.id);
                     const downloadUrl = criarUrlDownloadPdf(material.url_pdf);
 
                     return (
-                      <li key={material.id} className="ct-ledger-row">
+                      <li
+                        key={material.id}
+                        className="ct-ledger-row"
+                        style={
+                          { "--i": Math.min(idx, 10) } as CSSProperties
+                        }
+                      >
                         <span className="ct-ledger-row__num">{codigo}</span>
 
                         <div className="ct-ledger-row__thumb" aria-hidden="true">
@@ -1762,7 +1786,7 @@ export default function BibliotecaPage() {
                   <div className="ct-ficha__actions">
                     <button
                       type="button"
-                      className="ct-btn ct-btn--glass"
+                      className="ct-btn ct-btn--glass ct-fav-btn"
                       aria-pressed={pilhaSet.has(materialAberto.id)}
                       onClick={() => alternarPilha(materialAberto.id)}
                     >
