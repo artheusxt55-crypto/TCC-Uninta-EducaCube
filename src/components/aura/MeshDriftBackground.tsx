@@ -296,10 +296,10 @@ void main() {
 `;
 
 const COLORS = new Float32Array([
-  0.118, 0.118, 0.118, // #1E1E1E
-  0.078, 0.078, 0.078, // #141414
-  0.039, 0.039, 0.039, // #0A0A0A
-  0.357, 0.357, 0.357, // #5B5B5B
+  0.082, 0.055, 0.141, // #150E24 (roxo noturno fechado)
+  0.055, 0.039, 0.098, // #0E0A19 (roxo abissal quase preto)
+  0.027, 0.020, 0.051, // #07050D (preto-violeta base)
+  0.231, 0.149, 0.400, // #3B2666 (violeta contido p/ blobs e spotlight)
   0, 0, 0,
   0, 0, 0,
   0, 0, 0,

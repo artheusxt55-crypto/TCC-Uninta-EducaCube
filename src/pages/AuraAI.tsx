@@ -2810,11 +2810,6 @@ export default function AuraEducacube() {
               <div className="aura-chat-scroll aura-chat-scroll--welcome">
                 <div className="aura-welcome-stage">
                   <div className="aura-welcome">
-                    <span className="aura-welcome-kicker">
-                      <span>AURA</span>
-                      <span className="aura-welcome-kicker-cube">EducaCube</span>
-                    </span>
-
                     <h1 className="aura-welcome-title">
                       Como a <span className="aura-welcome-accent">Aura</span> pode lhe ajudar hoje?
                     </h1>
