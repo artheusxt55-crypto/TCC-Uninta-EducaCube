@@ -116,6 +116,16 @@ test("gerarSinopsePedagogica preserva sinopse existente e gera sinopse por area 
     "Sinopse original completa do livro.",
   );
 
+  const realPorId = gerarSinopsePedagogica({
+    id: "226",
+    titulo: "A Microfísica do Poder",
+    autor: "Michel Foucault",
+    categoria: "CIÊNCIAS SOCIAIS",
+    descricao: "",
+  });
+  assert.ok(realPorId.length >= 100);
+  assert.match(realPorId, /Foucault|poder/i);
+
   const gerada = gerarSinopsePedagogica({
     titulo: "Dislexia e Atenção na Escola",
     autor: "Dra. Ana",

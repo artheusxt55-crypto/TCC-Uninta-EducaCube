@@ -1,5 +1,6 @@
 import type { User } from "firebase/auth";
 import { ErroPlataforma } from "./plataforma.ts";
+import { SINOPSES_CUBETECA } from "../data/sinopses-cubeteca.ts";
 
 export type MaterialBiblioteca = {
   id: string;
@@ -303,7 +304,7 @@ export function registrarRecente(uid: string | null | undefined, id: string): st
   return proximos;
 }
 
-const CACHE_KEY = "educacube_cubeteca_cache_v2";
+const CACHE_KEY = "educacube_cubeteca_cache_v3";
 const CACHE_TTL_MS = 5 * 60 * 1000;
 
 const TEMAS_TITULO: readonly { padrao: RegExp; foco: string }[] = [
@@ -330,6 +331,7 @@ const TEMAS_TITULO: readonly { padrao: RegExp; foco: string }[] = [
 ];
 
 export function gerarSinopsePedagogica(dados: {
+  id?: string | null;
   titulo?: string | null;
   autor?: string | null;
   categoria?: string | null;
@@ -337,6 +339,11 @@ export function gerarSinopsePedagogica(dados: {
 }): string {
   const existente = typeof dados.descricao === "string" ? dados.descricao.trim() : "";
   if (existente.length >= 12) return existente;
+
+  const idLimpo = typeof dados.id === "string" ? dados.id.trim() : "";
+  if (idLimpo && SINOPSES_CUBETECA[idLimpo]) {
+    return SINOPSES_CUBETECA[idLimpo];
+  }
 
   const titulo =
     typeof dados.titulo === "string" && dados.titulo.trim()
@@ -426,12 +433,15 @@ function normalizarMateriaisLista(itens: unknown[]): MaterialBiblioteca[] {
       const descricaoBruta =
         typeof item.descricao === "string" ? item.descricao.trim() : "";
 
+      const id = typeof item.id === "string" ? item.id : "";
+
       return {
-        id: typeof item.id === "string" ? item.id : "",
+        id,
         titulo,
         autor,
         categoria,
         descricao: gerarSinopsePedagogica({
+          id,
           titulo,
           autor,
           categoria,
