@@ -2411,6 +2411,11 @@ export default function AuraEducacube() {
           id="aura-sidebar"
           className={`aura-sidebar ${sidebarOpen ? "open" : ""}`}
           aria-label="Histórico e navegação da AURA"
+          onPointerMove={(e) => {
+            const rect = e.currentTarget.getBoundingClientRect();
+            e.currentTarget.style.setProperty("--mx", `${e.clientX - rect.left}px`);
+            e.currentTarget.style.setProperty("--my", `${e.clientY - rect.top}px`);
+          }}
         >
           <div className="aura-drawer-header">
             <div className="aura-drawer-heading">

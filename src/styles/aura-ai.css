@@ -127,29 +127,32 @@
 }
 
 .aura-sidebar {
+  --mx: 50%;
+  --my: 0%;
   position: fixed;
   top: 14px;
   left: 14px;
   bottom: 14px;
   display: flex;
   flex-direction: column;
-  width: min(308px, calc(100vw - 28px));
+  width: min(304px, calc(100vw - 28px));
   height: calc(100% - 28px);
   min-height: 0;
   overflow: hidden;
-  border: 1px solid rgba(167, 139, 250, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.075);
   border-radius: 20px;
-  background-color: #090611;
+  background-color: #06050A;
   background-image:
-    url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='120'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)' opacity='0.035'/></svg>"),
-    radial-gradient(circle at 14% 0%, rgba(76, 46, 138, 0.28) 0%, rgba(21, 14, 36, 0.12) 42%, transparent 72%),
-    linear-gradient(180deg, #110B1F 0%, #0A0713 54%, #07050D 100%);
-  background-size: 120px 120px, auto, auto;
+    radial-gradient(280px circle at var(--mx) var(--my), rgba(124, 77, 255, 0.09), transparent 70%),
+    url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='120'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.88' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)' opacity='0.032'/></svg>"),
+    radial-gradient(ellipse 90% 42% at 24% 0%, rgba(72, 42, 138, 0.18) 0%, transparent 72%),
+    linear-gradient(180deg, #0B0814 0%, #07060C 48%, #050408 100%);
+  background-size: auto, 120px 120px, auto, auto;
   box-shadow:
-    inset 0 1px 0 rgba(196, 181, 253, 0.16),
-    0 28px 80px rgba(0, 0, 0, 0.78);
+    inset 0 1px 0 rgba(255, 255, 255, 0.09),
+    0 30px 90px rgba(0, 0, 0, 0.85);
   z-index: 100;
-  transform: translateX(calc(-100% - 28px)) scale(0.98);
+  transform: translateX(calc(-100% - 28px)) scale(0.985);
   transform-origin: left center;
   opacity: 0;
   pointer-events: none;
@@ -158,10 +161,52 @@
     opacity 220ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
+.aura-sidebar::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 20%;
+  right: 20%;
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(167, 139, 250, 0.42) 50%,
+    transparent 100%
+  );
+  pointer-events: none;
+  z-index: 2;
+}
+
 .aura-sidebar.open {
   transform: translateX(0) scale(1);
   opacity: 1;
   pointer-events: auto;
+}
+
+.aura-sidebar.open .aura-drawer-header,
+.aura-sidebar.open .aura-history,
+.aura-sidebar.open .aura-sidebar-bottom {
+  animation: auraDrawerRise 340ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.aura-sidebar.open .aura-history {
+  animation-delay: 50ms;
+}
+
+.aura-sidebar.open .aura-sidebar-bottom {
+  animation-delay: 95ms;
+}
+
+@keyframes auraDrawerRise {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 .aura-drawer-header {
@@ -464,10 +509,10 @@
   min-height: 38px;
   padding: 0 12px;
   margin-bottom: 16px;
-  border: 1px solid rgba(167, 139, 250, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: 12px;
-  background: rgba(20, 14, 34, 0.72);
-  color: #8F87A8;
+  background: rgba(255, 255, 255, 0.03);
+  color: #847F96;
   transition:
     border-color 160ms var(--aura-ease),
     background-color 160ms var(--aura-ease),
@@ -607,30 +652,30 @@
   display: flex;
   flex-direction: column;
   align-items: center;
+  justify-content: center;
   text-align: center;
-  padding: 36px 18px 24px;
-  margin-top: 12px;
-  border: 1px dashed rgba(167, 139, 250, 0.16);
-  border-radius: 16px;
-  background: rgba(20, 14, 34, 0.32);
+  padding: 56px 20px 24px;
+  margin-top: 8px;
+  border: none;
+  background: transparent;
 }
 
 .aura-history-empty-mark {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 38px;
-  height: 38px;
-  margin-bottom: 12px;
-  border-radius: 12px;
-  border: 1px solid rgba(167, 139, 250, 0.22);
-  background: rgba(167, 139, 250, 0.09);
-  color: #C4B5FD;
+  width: 34px;
+  height: 34px;
+  margin-bottom: 14px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(167, 139, 250, 0.06);
+  color: #A78BFA;
 }
 
 .aura-history-empty-title {
   margin: 0 0 6px;
-  color: #EAE6F5;
+  color: #E2DFEC;
   font-size: 0.875rem;
   font-weight: 500;
   letter-spacing: -0.01em;
@@ -639,7 +684,8 @@
 .aura-history-empty {
   margin: 0;
   padding: 0;
-  color: #948DA8;
+  max-width: 24ch;
+  color: #7E7990;
   font-size: 0.78rem;
   line-height: 1.55;
 }
@@ -647,8 +693,8 @@
 .aura-sidebar-bottom {
   flex-shrink: 0;
   padding: 12px 14px;
-  border-top: 1px solid rgba(167, 139, 250, 0.12);
-  background: rgba(14, 9, 26, 0.55);
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  background: rgba(6, 5, 10, 0.7);
 }
 
 .aura-drawer-footer-row {
