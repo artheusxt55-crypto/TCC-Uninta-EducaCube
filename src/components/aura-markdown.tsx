@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { sanitizarUrlMarkdown } from "../lib/url-segura.ts";
 
    
                                                               
@@ -39,17 +40,22 @@ function renderInline(text: string, keyPrefix: string): ReactNode[] {
     } else if (token.startsWith("[")) {
       const linkMatch = /\[([^\]]+)\]\(([^)]+)\)/.exec(token);
       if (linkMatch) {
-        nodes.push(
-          <a
-            key={key}
-            className="aura-md-link"
-            href={linkMatch[2]}
-            target="_blank"
-            rel="noreferrer noopener"
-          >
-            {linkMatch[1]}
-          </a>
-        );
+        const hrefSeguro = sanitizarUrlMarkdown(linkMatch[2]);
+        if (hrefSeguro) {
+          nodes.push(
+            <a
+              key={key}
+              className="aura-md-link"
+              href={hrefSeguro}
+              target="_blank"
+              rel="noreferrer noopener"
+            >
+              {linkMatch[1]}
+            </a>
+          );
+        } else {
+          nodes.push(linkMatch[1]);
+        }
       }
     }
     lastIndex = match.index + token.length;

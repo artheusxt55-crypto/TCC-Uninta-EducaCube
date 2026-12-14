@@ -31,7 +31,7 @@ export default function KnowledgeMotion() {
                     className="transform-particles-wrapper"
                     data-reveal
                 >
-                    <Suspense fallback={null}>
+                    <Suspense fallback={<div className="transform-particles" aria-hidden="true" />}>
                         <TransformDesktop />
                     </Suspense>
                 </div>

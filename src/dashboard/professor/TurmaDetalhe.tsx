@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { Archive, ArchiveRestore, ArrowLeft, Copy, Pencil, Plus, Trash2, UserMinus } from "lucide-react";
 import {
@@ -31,9 +31,12 @@ export default function TurmaDetalhe() {
   const [aviso, setAviso] = useState<{ tipo: "sucesso" | "erro"; texto: string } | null>(null);
   const [ocupado, setOcupado] = useState<string | null>(null);
 
+  const geracaoRef = useRef(0);
+
   useTitulo(dados?.turma.nome ?? "Turma");
 
   const carregar = useCallback(async () => {
+    const minha = ++geracaoRef.current;
     setErro(null);
     try {
       const u = usuarioAtual();
@@ -42,8 +45,10 @@ export default function TurmaDetalhe() {
         apiProfessor.alunos(u, id),
         apiProfessor.atividades(u, id),
       ]);
+      if (minha !== geracaoRef.current) return;
       setDados({ turma, alunos, atividades });
     } catch (e) {
+      if (minha !== geracaoRef.current) return;
       setErro(msg(e));
     }
   }, [id]);
@@ -54,6 +59,9 @@ export default function TurmaDetalhe() {
     setEditando(false);
     setNovaAtividade(false);
     void carregar();
+    return () => {
+      geracaoRef.current += 1;
+    };
   }, [carregar]);
 
   if (erro) {

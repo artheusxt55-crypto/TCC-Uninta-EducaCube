@@ -1,21 +1,16 @@
-import admin from "firebase-admin";
-import { construirContextoRAG, ehTurnoDeCriacao } from "./_lib/rag/index.js";
-
-                                                            
-                 
-                                                               
-
-if (!admin.apps.length) {
-  admin.initializeApp({
-    credential: admin.credential.cert({
-      projectId: process.env.FIREBASE_PROJECT_ID,
-      clientEmail: process.env.FIREBASE_CLIENT_EMAIL,
-      privateKey: process.env.FIREBASE_PRIVATE_KEY?.replace(/\\n/g, "\n"),
-    }),
-  });
-}
-
-const auth = admin.auth();
+import {
+  autenticar,
+  configurarCors,
+  verificarOrigem,
+  responderErro,
+  ErroApi,
+} from "./_lib/seguranca.js";
+import {
+  executarPipelineRedis,
+  extrairIpCliente,
+  verificarRateLimit,
+} from "./_lib/ratelimit.js";
+import { construirMensagensRAG, ehTurnoDeCriacao } from "./_lib/rag/index.js";
 
                                                             
                            
@@ -40,219 +35,48 @@ const GROQ_MODEL =
                 
                                                                
 
-const UPSTASH_URL = process.env.UPSTASH_REDIS_REST_URL;
-const UPSTASH_TOKEN = process.env.UPSTASH_REDIS_REST_TOKEN;
-
-                                                            
-             
-                                                               
-
-  
-                                 
-  
-                                        
-  
-           
-  
-                           
-                           
-                           
-  
-                                            
-   
-
 const USER_RATE_LIMIT = 20;
 const USER_RATE_WINDOW_SECONDS = 300;
-
-  
-                            
-  
-                                           
-  
-                                      
-   
 
 const IP_RATE_LIMIT = 300;
 const IP_RATE_WINDOW_SECONDS = 300;
 
-                                                            
-        
-                                                               
-
-async function redisCommand(command) {
-  if (!UPSTASH_URL || !UPSTASH_TOKEN) {
-    return null;
-  }
-
-  try {
-    const response = await fetch(UPSTASH_URL, {
-      method: "POST",
-
-      headers: {
-        Authorization: `Bearer ${UPSTASH_TOKEN}`,
-        "Content-Type": "application/json",
-      },
-
-      body: JSON.stringify(command),
-    });
-
-    if (!response.ok) {
-      return null;
-    }
-
-    return await response.json();
-  } catch (error) {
-    console.error(
-      "[AURA] Erro no Redis:",
-      error?.message
-    );
-
-    return null;
-  }
-}
-
-                                                            
-                         
-                                                               
-
 async function checkUserRateLimit(uid) {
-  if (!UPSTASH_URL || !UPSTASH_TOKEN) {
-    return {
-      allowed: true,
-      remaining: USER_RATE_LIMIT,
-    };
-  }
-
-  const key = `aura:ratelimit:user:${uid}`;
-
-  const result = await redisCommand([
-    ["INCR", key],
-  ]);
-
-  const count = Number(result?.result ?? 0);
-
-    
-                                          
-                  
-     
-
-  if (count === 1) {
-    await redisCommand([
-      ["EXPIRE", key, USER_RATE_WINDOW_SECONDS],
-    ]);
-  }
-
-  return {
-    allowed: count <= USER_RATE_LIMIT,
-
-    remaining: Math.max(
-      USER_RATE_LIMIT - count,
-      0
-    ),
-  };
+  return verificarRateLimit({
+    chave: `aura:ratelimit:user:${uid}`,
+    limite: USER_RATE_LIMIT,
+    janelaSegundos: USER_RATE_WINDOW_SECONDS,
+  });
 }
-
-                                                            
-                    
-                                                               
 
 async function checkIpRateLimit(ip) {
-  if (!UPSTASH_URL || !UPSTASH_TOKEN) {
-    return {
-      allowed: true,
-      remaining: IP_RATE_LIMIT,
-    };
-  }
-
-  const key = `aura:ratelimit:ip:${ip}`;
-
-  const result = await redisCommand([
-    ["INCR", key],
-  ]);
-
-  const count = Number(result?.result ?? 0);
-
-  if (count === 1) {
-    await redisCommand([
-      ["EXPIRE", key, IP_RATE_WINDOW_SECONDS],
-    ]);
-  }
-
-  return {
-    allowed: count <= IP_RATE_LIMIT,
-
-    remaining: Math.max(
-      IP_RATE_LIMIT - count,
-      0
-    ),
-  };
+  return verificarRateLimit({
+    chave: `aura:ratelimit:ip:${ip}`,
+    limite: IP_RATE_LIMIT,
+    janelaSegundos: IP_RATE_WINDOW_SECONDS,
+  });
 }
 
-                                                            
-           
-                                                               
-
 async function registrarMetrica(uid, dados = {}) {
-  if (!UPSTASH_URL || !UPSTASH_TOKEN) {
-    return;
-  }
-
   try {
     const key = `aura:metrics:${uid}`;
-
-      
-                            
-       
-
-    await redisCommand([
-      ["HINCRBY", key, "requests", 1],
-    ]);
-
-      
-             
-       
+    const comandos = [["HINCRBY", key, "requests", 1]];
 
     if (dados.provider === "nemotron") {
-      await redisCommand([
-        ["HINCRBY", key, "nemotron_requests", 1],
-      ]);
+      comandos.push(["HINCRBY", key, "nemotron_requests", 1]);
     }
-
-      
-           
-       
-
     if (dados.provider === "groq") {
-      await redisCommand([
-        ["HINCRBY", key, "groq_requests", 1],
-      ]);
+      comandos.push(["HINCRBY", key, "groq_requests", 1]);
     }
-
-      
-               
-       
-
     if (dados.fallback) {
-      await redisCommand([
-        ["HINCRBY", key, "fallbacks", 1],
-      ]);
+      comandos.push(["HINCRBY", key, "fallbacks", 1]);
     }
-
-      
-            
-       
-
     if (dados.error) {
-      await redisCommand([
-        ["HINCRBY", key, "errors", 1],
-      ]);
+      comandos.push(["HINCRBY", key, "errors", 1]);
     }
-  } catch (error) {
-      
-                                          
-                          
-       
 
+    await executarPipelineRedis(comandos);
+  } catch (error) {
     console.error(
       "[AURA] Erro ao registrar métrica:",
       error?.message
@@ -264,41 +88,16 @@ async function registrarMetrica(uid, dados = {}) {
                
                                                                
 
-async function autenticarUsuario(req) {
-  const authorization =
-    req.headers.authorization || "";
-
-    
-                            
-    
-                                         
-     
-
-  if (!authorization.startsWith("Bearer ")) {
-    throw new Error("AUTH_REQUIRED");
+function lerCorpo(req) {
+  let b = req.body;
+  if (typeof b === "string") {
+    try {
+      b = JSON.parse(b);
+    } catch {
+      return {};
+    }
   }
-
-  const token =
-    authorization
-      .slice(7)
-      .trim();
-
-  if (!token) {
-    throw new Error("AUTH_REQUIRED");
-  }
-
-    
-                                      
-                                            
-     
-
-  const decoded = await auth.verifyIdToken(token);
-
-  if (decoded.email_verified !== true) {
-    throw new Error("EMAIL_NOT_VERIFIED");
-  }
-
-  return decoded;
+  return b && typeof b === "object" && !Array.isArray(b) ? b : {};
 }
 
                                                             
@@ -388,8 +187,7 @@ function limparRaciocinio(texto) {
 }
 
 async function chamarNemotron({
-  prompt,
-  contextoRAG,
+  mensagensRAG,
 }) {
   if (!AURA_IA_KEY) {
     throw new Error(
@@ -402,8 +200,12 @@ async function chamarNemotron({
 
     messages: [
       {
+        role: "system",
+        content: mensagensRAG.system,
+      },
+      {
         role: "user",
-        content: contextoRAG,
+        content: mensagensRAG.user,
       },
     ],
 
@@ -511,8 +313,7 @@ async function chamarNemotron({
                                                                
 
 async function chamarGroq({
-  prompt,
-  contextoRAG,
+  mensagensRAG,
 }) {
   if (!GROQ_API_KEY) {
     throw new Error(
@@ -539,10 +340,15 @@ async function chamarGroq({
 
           messages: [
             {
+              role: "system",
+              content:
+                mensagensRAG.system,
+            },
+            {
               role: "user",
 
               content:
-                contextoRAG,
+                mensagensRAG.user,
             },
           ],
 
@@ -550,6 +356,7 @@ async function chamarGroq({
 
           max_tokens: 2048,
         }),
+        signal: AbortSignal.timeout(AURA_IA_TIMEOUT_MS),
       }
     );
 
@@ -566,11 +373,12 @@ async function chamarGroq({
     await response.json();
 
   const texto =
-    data
-      ?.choices?.[0]
-      ?.message
-      ?.content
-      ?.trim();
+    limparRaciocinio(
+      data
+        ?.choices?.[0]
+        ?.message
+        ?.content
+    );
 
   if (!texto) {
     throw new Error(
@@ -593,40 +401,28 @@ export default async function handler(
   req,
   res
 ) {
-    
-                                             
-     
+  configurarCors(req, res);
 
   res.setHeader(
     "Cache-Control",
     "no-store"
   );
 
-                                                            
-                
-                                                               
-
-  if (req.method !== "POST") {
-    return res.status(405).json({
-      error:
-        "Método não permitido.",
-    });
-  }
-
-    
-                                  
-                     
-     
-
   let uid = null;
 
   try {
-                                                            
-                      
-                                                               
+    verificarOrigem(req);
+
+    if (req.method === "OPTIONS") {
+      return res.status(204).end();
+    }
+
+    if (req.method !== "POST") {
+      throw new ErroApi(405, "METHOD_NOT_ALLOWED", "Método não permitido.");
+    }
 
     const usuario =
-      await autenticarUsuario(req);
+      await autenticar(req);
 
     uid = usuario.uid;
 
@@ -653,20 +449,7 @@ export default async function handler(
                              
                                                                
 
-    const forwardedFor =
-      req.headers[
-        "x-forwarded-for"
-      ];
-
-    const ip =
-      typeof forwardedFor ===
-      "string"
-        ? forwardedFor
-            .split(",")[0]
-            .trim()
-        : req.socket
-            ?.remoteAddress ||
-          "unknown";
+    const ip = extrairIpCliente(req);
 
                                                             
                                       
@@ -698,7 +481,7 @@ export default async function handler(
 
       anexos:
         anexosOriginais = [],
-    } = req.body || {};
+    } = lerCorpo(req);
 
                                                             
                      
@@ -753,7 +536,11 @@ export default async function handler(
       }
 
       // Criação de prova/plano/material: sem memória, para não misturar assuntos antigos.
-      memoria = ehTurnoDeCriacao(prompt)
+      const temMarcaCriacaoFinal =
+        /\n\n\[ENTENDIMENTO DO SISTEMA SOBRE ESTE PEDIDO DE CRIAÇÃO — [^\[\]\r\n]+\]$/.test(
+          prompt
+        );
+      memoria = temMarcaCriacaoFinal && ehTurnoDeCriacao(prompt)
         ? null
         : await modMemoria.lerMemoriaParaPrompt(uid);
     } catch (erroMemoria) {
@@ -770,8 +557,8 @@ export default async function handler(
       console.error("[AURA] Config/anexos indisponíveis:", erroDados?.message);
     }
 
-    const contextoRAG =
-      await construirContextoRAG({
+    const mensagensRAG =
+      construirMensagensRAG({
         pergunta: prompt,
 
         contexto,
@@ -792,9 +579,7 @@ export default async function handler(
     try {
       const resultado =
         await chamarNemotron({
-          prompt,
-
-          contextoRAG,
+          mensagensRAG,
         });
 
       await registrarMetrica(
@@ -833,9 +618,7 @@ export default async function handler(
       try {
         const resultado =
           await chamarGroq({
-            prompt,
-
-            contextoRAG,
+            mensagensRAG,
           });
 
         await registrarMetrica(
@@ -891,65 +674,14 @@ export default async function handler(
       }
     }
   } catch (error) {
-                                                            
-                   
-                                                               
+    if (error instanceof ErroApi) {
+      return responderErro(res, error);
+    }
 
     console.error(
       "[AURA] Erro:",
       error?.message
     );
-
-                                                            
-                           
-                                                               
-
-    if (error?.message === "EMAIL_NOT_VERIFIED") {
-      return res.status(403).json({
-        error: "Confirme seu e-mail para utilizar a AURA.",
-        code: "EMAIL_NOT_VERIFIED",
-      });
-    }
-
-    if (
-      error?.message ===
-      "AUTH_REQUIRED"
-    ) {
-      return res.status(401).json({
-        error:
-          "É necessário estar autenticado para utilizar a AURA.",
-
-        code:
-          "AUTH_REQUIRED",
-      });
-    }
-
-                                                            
-                                       
-                                                               
-
-    if (
-      error?.code ===
-        "auth/id-token-expired" ||
-
-      error?.code ===
-        "auth/argument-error" ||
-
-      error?.code ===
-        "auth/id-token-revoked"
-    ) {
-      return res.status(401).json({
-        error:
-          "Sua sessão expirou. Faça login novamente.",
-
-        code:
-          "AUTH_INVALID",
-      });
-    }
-
-                                                            
-                      
-                                                               
 
     if (uid) {
       await registrarMetrica(
@@ -961,16 +693,6 @@ export default async function handler(
       );
     }
 
-                                                            
-                   
-                                                               
-
-    return res.status(500).json({
-      error:
-        "Não foi possível processar a solicitação.",
-
-      code:
-        "AURA_INTERNAL_ERROR",
-    });
+    return responderErro(res, error);
   }
 }

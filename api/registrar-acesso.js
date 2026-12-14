@@ -1,55 +1,28 @@
 
-import { getApps, initializeApp, cert } from "firebase-admin/app";
-import { getAuth } from "firebase-admin/auth";
+import { isIP } from "node:net";
 import { getFirestore, FieldValue } from "firebase-admin/firestore";
+import {
+  autenticar,
+  configurarCors,
+  exigirRateLimit,
+  extrairIpCliente,
+  verificarOrigem,
+  responderErro,
+  ErroApi,
+} from "./_lib/seguranca.js";
 
-if (!getApps().length) {
-  const chave = process.env.FIREBASE_SERVICE_ACCOUNT_KEY;
-
-  if (!chave) {
-    throw new Error(
-      "FIREBASE_SERVICE_ACCOUNT_KEY não está configurada na Vercel."
-    );
-  }
-
-  const serviceAccount = JSON.parse(chave);
-
-  initializeApp({
-    credential: cert(serviceAccount),
-  });
-}
-
-const adminAuth = getAuth();
-const db = getFirestore();
-
-function pegarIP(req) {
-  const forwarded = req.headers["x-forwarded-for"];
-
-  if (forwarded) {
-    const ip = forwarded.split(",")[0].trim();
-
-    if (ip) {
-      return ip;
-    }
-  }
-
-  return (
-    req.headers["x-real-ip"] ||
-    req.socket?.remoteAddress ||
-    null
-  );
-}
+const GEO_TIMEOUT_MS = 3000;
 
 function normalizarIP(ip) {
-  if (!ip) return null;
+  if (!ip || ip === "unknown") return null;
 
   let resultado = String(ip).trim();
 
   if (resultado.startsWith("::ffff:")) {
-    resultado = resultado.replace("::ffff:", "");
+    resultado = resultado.slice(7);
   }
 
-  return resultado;
+  return isIP(resultado) ? resultado : null;
 }
 
 async function localizarIP(ip) {
@@ -61,32 +34,23 @@ async function localizarIP(ip) {
     longitude: null,
   };
 
-  if (!ip) {
+  if (!ip || !isIP(ip)) {
     return resultado;
   }
 
   try {
     const resposta = await fetch(
-      `https://ipwho.is/${encodeURIComponent(ip)}`
+      `https://ipwho.is/${encodeURIComponent(ip)}`,
+      { signal: AbortSignal.timeout(GEO_TIMEOUT_MS) }
     );
 
     if (!resposta.ok) {
-      console.error(
-        "ipwho.is retornou status:",
-        resposta.status
-      );
-
       return resultado;
     }
 
     const geo = await resposta.json();
 
     if (!geo || geo.success !== true) {
-      console.error(
-        "IP não localizado:",
-        geo
-      );
-
       return resultado;
     }
 
@@ -102,71 +66,31 @@ async function localizarIP(ip) {
       resultado.longitude = geo.longitude;
     }
 
-    console.log(
-      "Geolocalização:",
-      resultado
-    );
-
     return resultado;
-
-  } catch (erro) {
-    console.error(
-      "Erro na geolocalização:",
-      erro
-    );
-
+  } catch {
     return resultado;
   }
 }
 
 export default async function handler(req, res) {
-
-  if (req.method !== "POST") {
-    return res.status(405).json({
-      sucesso: false,
-      erro: "Método não permitido",
-    });
-  }
+  configurarCors(req, res);
 
   try {
+    verificarOrigem(req);
 
-    const authorization =
-      req.headers.authorization || "";
-
-    if (!authorization.startsWith("Bearer ")) {
-      return res.status(401).json({
-        sucesso: false,
-        erro: "Token Bearer não informado",
-      });
+    if (req.method === "OPTIONS") {
+      return res.status(204).end();
     }
 
-    const token =
-      authorization.substring(7).trim();
-
-    if (!token) {
-      return res.status(401).json({
-        sucesso: false,
-        erro: "Token vazio",
-      });
+    if (req.method !== "POST") {
+      throw new ErroApi(405, "METHOD_NOT_ALLOWED", "Método não permitido.");
     }
 
-    const decodedToken =
-      await adminAuth.verifyIdToken(token);
-
-    if (decodedToken.email_verified !== true) {
-      return res.status(403).json({
-        sucesso: false,
-        erro: "Confirme seu e-mail para continuar.",
-        codigo: "EMAIL_NOT_VERIFIED",
-      });
-    }
+    const decodedToken = await autenticar(req);
+    await exigirRateLimit({ chave: `rl:acesso:${decodedToken.uid}`, limite: 20, janelaSegundos: 300 });
+    const db = getFirestore();
 
     const uid = decodedToken.uid;
-
-    console.log(
-      "Usuário autenticado:",
-      uid
-    );
 
     const nome =
       decodedToken.name || "";
@@ -178,12 +102,7 @@ export default async function handler(req, res) {
       decodedToken.picture || "";
 
     const ip =
-      normalizarIP(pegarIP(req));
-
-    console.log(
-      "IP detectado:",
-      ip
-    );
+      normalizarIP(extrairIpCliente(req));
 
     const geo =
       await localizarIP(ip);
@@ -227,10 +146,6 @@ export default async function handler(req, res) {
       }
     );
 
-    console.log(
-      "Perfil atualizado no Firestore."
-    );
-
     const acessoRef =
       await usuarioRef
         .collection("acessos")
@@ -261,11 +176,6 @@ export default async function handler(req, res) {
           uid,
         });
 
-    console.log(
-      "Acesso registrado:",
-      acessoRef.id
-    );
-
     return res.status(200).json({
       sucesso: true,
 
@@ -290,18 +200,6 @@ export default async function handler(req, res) {
     });
 
   } catch (erro) {
-
-    console.error(
-      "Erro ao registrar acesso:",
-      erro
-    );
-
-    return res.status(500).json({
-      sucesso: false,
-
-      erro:
-        erro?.message ||
-        "Não foi possível registrar o acesso",
-    });
+    return responderErro(res, erro);
   }
 }

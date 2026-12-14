@@ -1,35 +1,44 @@
 const GA_MEASUREMENT_ID = "G-3ZRNDZFYER";
+const GTAG_SCRIPT_ID = "educacube-gtag-js";
+const GTAG_SCRIPT_SRC = `https://www.googletagmanager.com/gtag/js?id=${GA_MEASUREMENT_ID}`;
 
 declare global {
     interface Window {
-        dataLayer: any[];
-        gtag: (...args: any[]) => void;
+        dataLayer: unknown[];
+        gtag: (...args: unknown[]) => void;
     }
 }
 
 let analyticsInicializado = false;
 
-   
-                                            
-  
-                                            
-                                                        
-   
 function prepararGtag() {
     if (typeof window === "undefined") return;
 
     window.dataLayer = window.dataLayer || [];
 
     if (typeof window.gtag !== "function") {
-        window.gtag = function (...args: any[]) {
+        window.gtag = function (...args: unknown[]) {
             window.dataLayer.push(args);
         };
     }
 }
 
-   
-                                              
-   
+function carregarScriptAnalytics() {
+    if (typeof document === "undefined") return;
+    if (
+        document.getElementById(GTAG_SCRIPT_ID) ||
+        document.querySelector(`script[src="${GTAG_SCRIPT_SRC}"]`)
+    ) {
+        return;
+    }
+
+    const script = document.createElement("script");
+    script.id = GTAG_SCRIPT_ID;
+    script.async = true;
+    script.src = GTAG_SCRIPT_SRC;
+    document.head.appendChild(script);
+}
+
 export function recusarAnalytics() {
     if (typeof window === "undefined") return;
 
@@ -41,19 +50,13 @@ export function recusarAnalytics() {
         ad_user_data: "denied",
         ad_personalization: "denied",
     });
-
-    console.log("🚫 Analytics recusado.");
 }
 
-   
-                                                                   
-   
 export function aceitarAnalytics() {
     if (typeof window === "undefined") return;
 
     prepararGtag();
 
-                                           
     window.gtag("consent", "update", {
         analytics_storage: "granted",
         ad_storage: "denied",
@@ -61,55 +64,27 @@ export function aceitarAnalytics() {
         ad_personalization: "denied",
     });
 
-                                    
     if (analyticsInicializado) {
-        console.log("📊 Analytics já estava inicializado.");
         return;
     }
 
-      
-                                                  
-                                
-       
+    carregarScriptAnalytics();
+    window.gtag("js", new Date());
     window.gtag("config", GA_MEASUREMENT_ID, {
         send_page_view: true,
         anonymize_ip: true,
     });
 
     analyticsInicializado = true;
-
-    console.log(
-        "📊 Google Analytics inicializado:",
-        GA_MEASUREMENT_ID
-    );
-
-      
-                       
-                                                
-                                        
-       
-    window.gtag("event", "analytics_teste", {
-        origem: "educacube",
-    });
-
-    console.log("📤 analytics_teste enviado.");
 }
 
-   
-                                   
-   
 export function registrarEvento(
     nome: string,
-    parametros?: Record<string, any>
+    parametros?: Record<string, unknown>
 ) {
     if (typeof window === "undefined") return;
 
     if (!analyticsInicializado) {
-        console.warn(
-            "⚠️ Evento não enviado porque o Analytics ainda não foi aceito/inicializado:",
-            nome
-        );
-
         return;
     }
 
@@ -117,10 +92,5 @@ export function registrarEvento(
         "event",
         nome,
         parametros || {}
-    );
-
-    console.log(
-        "📤 Evento enviado:",
-        nome
     );
 }

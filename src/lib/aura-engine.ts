@@ -133,6 +133,41 @@ export interface AuraAnexoTexto {
   texto: string;
 }
 
+export function extrairMensagemErroAura(
+  status: number,
+  data: Record<string, unknown> | null | undefined,
+): string {
+  const bruto = data?.erro ?? data?.error ?? data?.message;
+  const msgApi = typeof bruto === "string" && bruto.trim() ? bruto.trim() : null;
+  const codigo = typeof data?.codigo === "string"
+    ? data.codigo
+    : typeof data?.code === "string"
+      ? data.code
+      : null;
+
+  if (codigo === "EMAIL_NOT_VERIFIED") {
+    return msgApi || "Confirme seu e-mail para utilizar a AURA.";
+  }
+
+  if (codigo === "ORIGIN_NOT_ALLOWED") {
+    return msgApi || "Origem não autorizada.";
+  }
+
+  if (status === 401) {
+    return msgApi || "Sua sessão expirou. Entre novamente na sua conta.";
+  }
+
+  if (status === 429) {
+    return msgApi || "Você atingiu o limite de uso da AURA. Aguarde alguns minutos e tente novamente.";
+  }
+
+  if (status >= 500) {
+    return msgApi || "A AURA está temporariamente indisponível. Tente novamente em instantes.";
+  }
+
+  return msgApi || "Erro ao comunicar com a AURA.";
+}
+
 export async function perguntarAura(
   prompt: string,
   contexto: string[] = [],
@@ -168,36 +203,9 @@ export async function perguntarAura(
   }
 
   if (!response.ok) {
-    let mensagem =
-      "Erro ao comunicar com a AURA.";
-
-    if (data?.error) {
-      mensagem = data.error;
-    }
-
-    if (data?.message) {
-      mensagem = data.message;
-    }
-
-    if (response.status === 401) {
-      mensagem =
-        data?.error ||
-        "Sua sessão expirou. Entre novamente na sua conta.";
-    }
-
-    if (response.status === 429) {
-      mensagem =
-        data?.error ||
-        "Você atingiu o limite de uso da AURA. Aguarde alguns minutos e tente novamente.";
-    }
-
-    if (response.status >= 500) {
-      mensagem =
-        data?.error ||
-        "A AURA está temporariamente indisponível. Tente novamente em instantes.";
-    }
-
-    throw new Error(mensagem);
+    throw new Error(
+      extrairMensagemErroAura(response.status, data)
+    );
   }
 
   if (

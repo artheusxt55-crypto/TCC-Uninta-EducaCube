@@ -96,10 +96,33 @@ test("origem: outro site é recusado", async () =>
     await codigo(() => S.verificarOrigem({ headers: { origin: "https://site-malicioso.com", host: "educacube.online" } })),
     "ORIGIN_NOT_ALLOWED",
   ));
-test("origem: mesmo domínio e lista permitida passam; sem Origin passa", () => {
+test("origem: mesmo domínio e lista permitida passam; sem Origin passa; spoofing de X-Forwarded-Host é barrado", async () => {
   S.verificarOrigem({ headers: { origin: "https://educacube.online", host: "x.vercel.app" } });
   S.verificarOrigem({ headers: { origin: "https://meu-app.vercel.app", "x-forwarded-host": "meu-app.vercel.app" } });
   S.verificarOrigem({ headers: {} });
+  assert.equal(
+    await codigo(() =>
+      S.verificarOrigem({
+        headers: {
+          origin: "https://evil.com",
+          host: "educacube.online",
+          "x-forwarded-host": "evil.com",
+        },
+      }),
+    ),
+    "ORIGIN_NOT_ALLOWED",
+  );
+  assert.equal(
+    await codigo(() =>
+      S.verificarOrigem({
+        headers: {
+          origin: "https://evil.com",
+          "x-forwarded-host": "educacube.online, evil.com",
+        },
+      }),
+    ),
+    "ORIGIN_NOT_ALLOWED",
+  );
 });
 test("CORS nunca usa * e não ecoa origem desconhecida", () => {
   const h = {};

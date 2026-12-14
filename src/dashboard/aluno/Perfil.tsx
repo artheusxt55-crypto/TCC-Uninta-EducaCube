@@ -1,5 +1,6 @@
 import { LogOut } from "lucide-react";
 import { auth } from "../../lib/firebase";
+import { limparConversasLocaisAura } from "../../lib/aura-storage";
 import { Cabecalho, useTitulo } from "../comuns";
 import { useAluno } from "./AlunoDados";
 
@@ -41,7 +42,14 @@ export default function Perfil() {
       </section>
 
       <div>
-        <button type="button" className="edc-btn edc-btn-secundario" onClick={() => void auth.signOut()}>
+        <button
+          type="button"
+          className="edc-btn edc-btn-secundario"
+          onClick={() => {
+            limparConversasLocaisAura();
+            void auth.signOut();
+          }}
+        >
           <LogOut aria-hidden="true" size={16} /> Sair da conta
         </button>
       </div>

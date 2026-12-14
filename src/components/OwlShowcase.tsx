@@ -46,6 +46,9 @@ export default function EducaCubeOwl() {
             ref={videoRef}
             className="owl-mobile-image edu-cube-owl"
             src="/owl-educacube.webm"
+            poster="/educacubelogo.webp"
+            width={380}
+            height={380}
             autoPlay
             loop
             muted

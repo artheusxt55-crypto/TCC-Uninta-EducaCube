@@ -1,462 +1,155 @@
-import fetch from "node-fetch";
-import { getApps, initializeApp, cert } from "firebase-admin/app";
-import { getAuth } from "firebase-admin/auth";
-import { configurarCors, origemAutorizada } from "./_lib/origem.js";
+import {
+  autenticar,
+  configurarCors,
+  exigirRateLimit,
+  verificarOrigem,
+  responderErro,
+  ErroApi,
+} from "./_lib/seguranca.js";
 
-                                                            
-                 
-                                                               
+const UPSTASH_URL = process.env.UPSTASH_REDIS_REST_URL;
+const UPSTASH_TOKEN = process.env.UPSTASH_REDIS_REST_TOKEN;
+const REDIS_TIMEOUT_MS = 5000;
+const MAX_ITENS_MEMORIA = 50;
 
-function getFirebaseAuth() {
-  if (getApps().length > 0) {
-    return getAuth();
-  }
-
-  const serviceAccountKey =
-    process.env.FIREBASE_SERVICE_ACCOUNT_KEY;
-
-  if (!serviceAccountKey) {
-    throw new Error(
-      "FIREBASE_SERVICE_ACCOUNT_KEY não está configurada."
-    );
-  }
-
-  const serviceAccount =
-    JSON.parse(serviceAccountKey);
-
-  initializeApp({
-    credential: cert(serviceAccount),
-  });
-
-  return getAuth();
-}
-
-                                                            
-                
-                                                               
-
-const UPSTASH_URL =
-  process.env.UPSTASH_REDIS_REST_URL;
-
-const UPSTASH_TOKEN =
-  process.env.UPSTASH_REDIS_REST_TOKEN;
-
-                                                            
-       
-                                                               
-
-
-                                                            
-               
-                                                               
-
-async function autenticarUsuario(req) {
-  const authorization =
-    req.headers.authorization || "";
-
-  if (!authorization.startsWith("Bearer ")) {
-    const erro = new Error("AUTH_REQUIRED");
-    erro.statusCode = 401;
-    throw erro;
-  }
-
-  const token =
-    authorization
-      .substring(7)
-      .trim();
-
-  if (!token) {
-    const erro = new Error("AUTH_REQUIRED");
-    erro.statusCode = 401;
-    throw erro;
-  }
-
-  const auth = getFirebaseAuth();
-
-    
-                                     
-    
-                                               
-     
-
-  const decodedToken =
-    await auth.verifyIdToken(token);
-
-  if (!decodedToken?.uid) {
-    const erro =
-      new Error("USUARIO_INVALIDO");
-
-    erro.statusCode = 401;
-
-    throw erro;
-  }
-
-  if (decodedToken.email_verified !== true) {
-    throw new Error("EMAIL_NOT_VERIFIED");
-  }
-
-  return decodedToken;
-}
-
-                                                            
-                          
-                                                               
+const ACOES_PERMITIDAS = new Set(["rpush", "lrange", "ltrim"]);
 
 function normalizarUid(uid) {
-    
-                                        
-    
-                                              
-                                                   
-     
-
-  if (
-    typeof uid !== "string" ||
-    !uid.trim()
-  ) {
-    const erro =
-      new Error("UID_INVALIDO");
-
-    erro.statusCode = 401;
-
-    throw erro;
+  if (typeof uid !== "string" || !uid.trim()) {
+    throw new ErroApi(401, "AUTH_INVALID", "Usuário autenticado inválido.");
   }
 
   const resultado = uid.trim();
-
-    
-                                                   
-                                                  
-                                         
-     
-
-  if (
-    !/^[A-Za-z0-9_-]+$/.test(resultado)
-  ) {
-    const erro =
-      new Error("UID_INVALIDO");
-
-    erro.statusCode = 401;
-
-    throw erro;
+  if (!/^[A-Za-z0-9_-]+$/.test(resultado)) {
+    throw new ErroApi(401, "AUTH_INVALID", "Usuário autenticado inválido.");
   }
 
   return resultado;
 }
 
-                                                            
-                   
-                                                               
+function lerCorpoObjeto(req) {
+  let corpo = req.body;
+  if (corpo === undefined || corpo === null) {
+    return {};
+  }
+  if (typeof corpo === "string") {
+    if (!corpo.trim()) return {};
+    try {
+      corpo = JSON.parse(corpo);
+    } catch {
+      throw new ErroApi(400, "INVALID_BODY", "Corpo JSON inválido.");
+    }
+  }
+  if (!corpo || typeof corpo !== "object" || Array.isArray(corpo)) {
+    throw new ErroApi(400, "INVALID_BODY", "Corpo da requisição deve ser um objeto.");
+  }
+  return corpo;
+}
 
-const ACOES_PERMITIDAS = new Set([
-  "rpush",
-  "lrange",
-  "ltrim",
-]);
-
-                                                            
-          
-                                                               
-
-export default async function handler(
-  req,
-  res
-) {
+export default async function handler(req, res) {
   configurarCors(req, res);
 
-  if (!origemAutorizada(req)) {
-    return res.status(403).json({ error: "Origem não autorizada." });
-  }
-
-                                                            
-            
-                                                               
-
-  if (req.method === "OPTIONS") {
-    return res.status(200).end();
-  }
-
-                                                            
-           
-                                                               
-
-  if (
-    req.method !== "POST" &&
-    req.method !== "GET"
-  ) {
-    return res.status(405).json({
-      error: "Método não permitido",
-    });
-  }
-
   try {
-                                                            
-                   
-                                                               
+    verificarOrigem(req);
 
-    if (
-      !UPSTASH_URL ||
-      !UPSTASH_TOKEN
-    ) {
-      console.error(
-        "[MEMORIA] Variáveis do Redis não configuradas."
-      );
-
-      return res.status(500).json({
-        error:
-          "Serviço de memória não configurado.",
-      });
+    if (req.method === "OPTIONS") {
+      return res.status(204).end();
     }
 
-                                                            
-                   
-                                                               
-
-    const decodedToken =
-      await autenticarUsuario(req);
-
-      
-                                         
-                              
-       
-
-    const uid =
-      normalizarUid(
-        decodedToken.uid
-      );
-
-                                                            
-           
-                                                               
-
-    const body =
-      req.body || {};
-
-    const {
-      texto,
-      autor,
-      acao,
-    } = body;
-
-                                                            
-                        
-                                                               
-
-    if (
-      typeof acao !== "string" ||
-      !ACOES_PERMITIDAS.has(acao)
-    ) {
-      return res.status(400).json({
-        error:
-          "Ação de memória não permitida.",
-      });
+    if (req.method !== "POST" && req.method !== "GET") {
+      throw new ErroApi(405, "METHOD_NOT_ALLOWED", "Método não permitido.");
     }
 
-                                                            
-                       
-                                                               
+    const decodedToken = await autenticar(req);
+    const uid = normalizarUid(decodedToken.uid);
 
-      
-                  
-      
-             
-      
-                      
-      
-             
-      
-                       
-      
-                                               
-                                  
-       
+    await exigirRateLimit({
+      chave: `rl:memoria:${uid}`,
+      limite: 30,
+      janelaSegundos: 300,
+    });
 
-    const redisKey =
-      `aura:memoria:${uid}`;
+    if (!UPSTASH_URL || !UPSTASH_TOKEN) {
+      throw new ErroApi(500, "MEMORY_NOT_CONFIGURED", "Serviço de memória não configurado.");
+    }
 
-                                                            
-                
-                                                               
+    const body = lerCorpoObjeto(req);
+    const { texto, autor, acao } = body;
 
-    let finalUrl =
-      `${UPSTASH_URL}/${acao}/${encodeURIComponent(redisKey)}`;
+    if (typeof acao !== "string" || !ACOES_PERMITIDAS.has(acao)) {
+      throw new ErroApi(400, "VALIDATION", "Ação de memória não permitida.");
+    }
 
-    let method = "POST";
-
-                                                            
-            
-                                                               
+    const redisKey = `aura:memoria:${uid}`;
+    const baseUrl = UPSTASH_URL.replace(/\/$/, "");
 
     if (acao === "rpush") {
-      if (
-        typeof texto !== "string" ||
-        !texto.trim()
-      ) {
-        return res.status(400).json({
-          error:
-            "texto é obrigatório para rpush.",
-        });
+      if (typeof texto !== "string" || !texto.trim()) {
+        throw new ErroApi(400, "VALIDATION", "texto é obrigatório para rpush.");
+      }
+      if (typeof autor !== "string" || !autor.trim()) {
+        throw new ErroApi(400, "VALIDATION", "autor é obrigatório para rpush.");
       }
 
-      if (
-        typeof autor !== "string" ||
-        !autor.trim()
-      ) {
-        return res.status(400).json({
-          error:
-            "autor é obrigatório para rpush.",
-        });
+      const textoSeguro = texto.trim().slice(0, 12000);
+      const autorSeguro = autor.trim().slice(0, 100);
+      const mensagem = `${autorSeguro}: ${textoSeguro}`;
+
+      const resp = await fetch(`${baseUrl}/pipeline`, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${UPSTASH_TOKEN}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify([
+          ["RPUSH", redisKey, mensagem],
+          ["LTRIM", redisKey, -MAX_ITENS_MEMORIA, -1],
+        ]),
+        signal: AbortSignal.timeout(REDIS_TIMEOUT_MS),
+      });
+
+      if (!resp.ok) {
+        console.error("[MEMORIA] Erro Redis:", resp.status);
+        throw new ErroApi(502, "MEMORY_UNAVAILABLE", "Falha ao acessar a memória.");
       }
 
-        
-                            
-         
-
-      const textoSeguro =
-        texto
-          .trim()
-          .slice(0, 12000);
-
-      const autorSeguro =
-        autor
-          .trim()
-          .slice(0, 100);
-
-      const mensagem =
-        `${autorSeguro}: ${textoSeguro}`;
-
-      finalUrl +=
-        `/${encodeURIComponent(mensagem)}`;
-
-      method = "POST";
-    }
-
-                                                            
-             
-                                                               
-
-    else if (acao === "lrange") {
-        
-                                            
-                                    
-         
-
-      finalUrl +=
-        "/0/-1";
-
-      method = "GET";
-    }
-
-  
-    else if (acao === "ltrim") {
-   
-   
-
-      finalUrl +=
-        "/-10/-1";
-
-      method = "POST";
-    }
-
-   
-    const resp =
-      await fetch(
-        finalUrl,
-        {
-          method,
-
-          headers: {
-            Authorization:
-              `Bearer ${UPSTASH_TOKEN}`,
-          },
-        }
-      );
-
-    if (!resp.ok) {
-      const textoErro =
-        await resp.text();
-
-      console.error(
-        "[MEMORIA] Erro Redis:",
-        resp.status,
-        textoErro
-      );
-
-      return res.status(502).json({
-        error:
-          "Falha ao acessar a memória.",
+      const data = await resp.json();
+      return res.status(200).json({
+        success: true,
+        data: Array.isArray(data) ? data[0] : data,
       });
     }
 
- 
-    const data =
-      await resp.json();
+    let finalUrl = `${baseUrl}/${acao}/${encodeURIComponent(redisKey)}`;
+    let method = "POST";
 
+    if (acao === "lrange") {
+      finalUrl += "/0/-1";
+      method = "GET";
+    } else if (acao === "ltrim") {
+      finalUrl += `/-${MAX_ITENS_MEMORIA}/-1`;
+      method = "POST";
+    }
+
+    const resp = await fetch(finalUrl, {
+      method,
+      headers: {
+        Authorization: `Bearer ${UPSTASH_TOKEN}`,
+      },
+      signal: AbortSignal.timeout(REDIS_TIMEOUT_MS),
+    });
+
+    if (!resp.ok) {
+      console.error("[MEMORIA] Erro Redis:", resp.status);
+      throw new ErroApi(502, "MEMORY_UNAVAILABLE", "Falha ao acessar a memória.");
+    }
+
+    const data = await resp.json();
     return res.status(200).json({
       success: true,
       data,
     });
-
   } catch (error) {
-   
-    if (error?.message === "EMAIL_NOT_VERIFIED") {
-      return res.status(403).json({ error: "Confirme seu e-mail para continuar." });
-    }
-
-    if (
-      error?.message ===
-        "AUTH_REQUIRED"
-    ) {
-      return res.status(401).json({
-        error:
-          "Autenticação necessária.",
-      });
-    }
-
-    if (
-      error?.code ===
-        "auth/id-token-expired"
-    ) {
-      return res.status(401).json({
-        error:
-          "Token expirado. Faça login novamente.",
-      });
-    }
-
-    if (
-      error?.code ===
-        "auth/argument-error" ||
-      error?.code ===
-        "auth/invalid-id-token"
-    ) {
-      return res.status(401).json({
-        error:
-          "Token de autenticação inválido.",
-      });
-    }
-
-    if (
-      error?.message ===
-        "UID_INVALIDO"
-    ) {
-      return res.status(401).json({
-        error:
-          "Usuário autenticado inválido.",
-      });
-    }
-
-                                                            
-                 
-                                                               
-
-    console.error(
-      "[MEMORIA] Erro:",
-      error
-    );
-
-    return res.status(500).json({
-      error:
-        "Falha no backend.",
-    });
+    return responderErro(res, error);
   }
 }

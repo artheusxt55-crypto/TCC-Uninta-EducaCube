@@ -301,7 +301,7 @@ export async function extrairTextoArquivo(base64, nome = "") {
 
   const extensao = /\.([a-z0-9]+)$/i.exec(String(nome))?.[1]?.toLowerCase() || "";
 
-  if (buffer.readUInt32LE(0) === 0x04034b50) {
+  if (buffer.length >= 4 && buffer.readUInt32LE(0) === 0x04034b50) {
     const tipo = EXTENSOES_OFFICE[extensao];
 
     if (!tipo) throw new ErroDados(415, "ARQUIVO_TIPO", "Só consigo ler PDF, Word (.docx), PowerPoint (.pptx) e Excel (.xlsx).");

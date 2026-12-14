@@ -175,3 +175,10 @@ test("extrairTextoPdf recusa vazio, grande e não-PDF", async () => {
   const grande = Buffer.concat([Buffer.from("%PDF-"), Buffer.alloc(m.LIMITES.pdfBytes)]).toString("base64");
   await assert.rejects(m.extrairTextoPdf(grande), { codigo: "PDF_GRANDE" });
 });
+
+test("extrairTextoArquivo recusa arquivos menores que 4 bytes com 415 sem lancar RangeError", async () => {
+  for (const conteudo of ["a", "ab", "abc"]) {
+    const b64 = Buffer.from(conteudo).toString("base64");
+    await assert.rejects(m.extrairTextoArquivo(b64, "curto.docx"), { status: 415, codigo: "ARQUIVO_TIPO" });
+  }
+});

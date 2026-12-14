@@ -978,8 +978,9 @@
             "aceito"
         );
 
+        const secureFlag = window.location.protocol === "https:" ? "; Secure" : "";
         document.cookie =
-            `${CHAVE_CONSENTIMENTO}=aceito; Max-Age=31536000; Path=/; SameSite=Lax`;
+            `${CHAVE_CONSENTIMENTO}=aceito; Max-Age=31536000; Path=/; SameSite=Lax${secureFlag}`;
 
         atualizarStatus();
 
@@ -996,8 +997,9 @@
             "recusado"
         );
 
+        const secureFlag = window.location.protocol === "https:" ? "; Secure" : "";
         document.cookie =
-            `${CHAVE_CONSENTIMENTO}=recusado; Max-Age=31536000; Path=/; SameSite=Lax`;
+            `${CHAVE_CONSENTIMENTO}=recusado; Max-Age=31536000; Path=/; SameSite=Lax${secureFlag}`;
 
         atualizarStatus();
 

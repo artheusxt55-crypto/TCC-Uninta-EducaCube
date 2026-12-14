@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { ArrowLeft, Check, Eye, EyeOff, Pencil, Trash2 } from "lucide-react";
 import { apiProfessor, type AtividadeBasica, type EntregaProfessor } from "../../lib/api-plataforma";
@@ -40,13 +40,19 @@ export default function AtividadeCorrecao() {
   const [aviso, setAviso] = useState<{ tipo: "sucesso" | "erro"; texto: string } | null>(null);
   const [ocupado, setOcupado] = useState<string | null>(null);
 
+  const geracaoRef = useRef(0);
+
   useTitulo(carga?.atividade.titulo ?? "Atividade");
 
   const carregar = useCallback(async () => {
+    const minha = ++geracaoRef.current;
     setErro(null);
     try {
-      setCarga(await apiProfessor.entregas(usuarioAtual(), id));
+      const resultado = await apiProfessor.entregas(usuarioAtual(), id);
+      if (minha !== geracaoRef.current) return;
+      setCarga(resultado);
     } catch (e) {
+      if (minha !== geracaoRef.current) return;
       setErro(msg(e));
     }
   }, [id]);
@@ -57,6 +63,9 @@ export default function AtividadeCorrecao() {
     setEditando(false);
     setFiltro("todas");
     void carregar();
+    return () => {
+      geracaoRef.current += 1;
+    };
   }, [carregar]);
 
   const voltar = (
@@ -185,7 +194,7 @@ export default function AtividadeCorrecao() {
           ) : (
             <ul className="edc-lista edc-lista-correcao">
               {lista.map((e) => (
-                <li key={e.alunoUid}>
+                <li key={`${e.alunoUid}-${e.entregaId ?? "sem"}`}>
                   <CartaoEntrega
                     entrega={e}
                     pontos={atividade.pontos}
@@ -246,6 +255,12 @@ function CartaoEntrega({
   const [erroNota, setErroNota] = useState<string | null>(null);
   const [ocupado, setOcupado] = useState(false);
   const [aviso, setAviso] = useState<{ tipo: "sucesso" | "erro"; texto: string } | null>(null);
+
+  useEffect(() => {
+    setNota(entrega.nota === null ? "" : String(entrega.nota).replace(".", ","));
+    setFeedback(entrega.feedback ?? "");
+    setErroNota(null);
+  }, [entrega.entregaId, entrega.nota, entrega.feedback, entrega.corrigidaEm]);
 
   const entregou = entrega.entregaId !== null;
   const corrigida = entrega.corrigidaEm !== null;

@@ -40,7 +40,11 @@ export function ProfessorDados({ children }: { children: ReactNode }) {
       const [resumo, turmas] = await Promise.all([apiProfessor.resumo(u), apiProfessor.turmas(u)]);
       if (minha === geracao.current) setEstado({ status: "pronto", resumo, turmas });
     } catch (e) {
-      if (minha === geracao.current) setEstado({ status: "erro", mensagem: mensagemDe(e) });
+      if (minha === geracao.current) {
+        setEstado((prev) =>
+          silencioso && prev.status === "pronto" ? prev : { status: "erro", mensagem: mensagemDe(e) },
+        );
+      }
     }
   }, []);
 

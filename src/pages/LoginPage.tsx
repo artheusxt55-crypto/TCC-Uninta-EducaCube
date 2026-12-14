@@ -1,7 +1,11 @@
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
+import { useNavigate } from "react-router-dom";
 
-import { auth, googleProvider } from "../lib/firebase";
+import { IconCube } from "../components/home/icons";
+
+import { auth, firebaseConfigurado, googleProvider } from "../lib/firebase";
+import { limparConversasLocaisAura } from "../lib/aura-storage";
 
 import {
   createUserWithEmailAndPassword,
@@ -126,6 +130,7 @@ async function vincularPerfil(user: User, tipo: TipoUsuario) {
       throw new ErroPerfil(erro.message, true);
     }
 
+    limparConversasLocaisAura();
     await auth.signOut().catch(() => undefined);
 
     if (erro instanceof ErroPlataforma && erro.codigo === "ROLE_MISMATCH" && erro.papelReal) {
@@ -155,6 +160,7 @@ const mensagemDeErro = (erro: unknown) =>
     : obterMensagemErroFirebase(erro);
 
 export default function LoginPage() {
+  const navigate = useNavigate();
   const [modo, setModo] =
     useState<ModoAutenticacao>("login");
 
@@ -203,8 +209,14 @@ export default function LoginPage() {
   }
 
   async function handleReenviarVerificacao() {
-    const user = auth.currentUser;
     limparMensagens();
+
+    if (!firebaseConfigurado) {
+      setMensagemErro("Autenticação Firebase não configurada neste ambiente local (.env).");
+      return;
+    }
+
+    const user = auth.currentUser;
 
     if (!user) {
       setMensagemErro("Entre com seu e-mail e senha para reenviar a confirmação.");
@@ -241,7 +253,7 @@ export default function LoginPage() {
       window.localStorage.removeItem(EMAIL_SALVO_KEY);
     }
 
-    window.location.href = rotaDoPapel(papel);
+    navigate(rotaDoPapel(papel), { replace: true });
   }
 
   async function handleLogin(
@@ -249,6 +261,11 @@ export default function LoginPage() {
   ) {
     event.preventDefault();
     limparMensagens();
+
+    if (!firebaseConfigurado) {
+      setMensagemErro("Autenticação Firebase não configurada neste ambiente local (.env).");
+      return;
+    }
 
     const email = emailInput.trim();
 
@@ -282,6 +299,11 @@ export default function LoginPage() {
   ) {
     event.preventDefault();
     limparMensagens();
+
+    if (!firebaseConfigurado) {
+      setMensagemErro("Autenticação Firebase não configurada neste ambiente local (.env).");
+      return;
+    }
 
     const nome = nomeInput.trim();
     const email = emailInput.trim();
@@ -337,6 +359,7 @@ export default function LoginPage() {
         return;
       }
 
+      limparConversasLocaisAura();
       await auth.signOut();
 
       setModo("login");
@@ -354,6 +377,12 @@ export default function LoginPage() {
 
   async function handleGoogleLogin() {
     limparMensagens();
+
+    if (!firebaseConfigurado) {
+      setMensagemErro("Autenticação Firebase não configurada neste ambiente local (.env).");
+      return;
+    }
+
     setCarregandoAuth(true);
 
     try {
@@ -366,7 +395,7 @@ export default function LoginPage() {
 
       await registrarAcessoApi(resultado.user);
 
-      window.location.href = rotaDoPapel(papel);
+      navigate(rotaDoPapel(papel), { replace: true });
     } catch (error) {
       tratarErro(error);
     } finally {
@@ -376,6 +405,11 @@ export default function LoginPage() {
 
   async function handleEsqueciSenha() {
     limparMensagens();
+
+    if (!firebaseConfigurado) {
+      setMensagemErro("Autenticação Firebase não configurada neste ambiente local (.env).");
+      return;
+    }
 
     const email = emailInput.trim();
 
@@ -415,8 +449,8 @@ export default function LoginPage() {
               className="login-logo"
               aria-label="Voltar para o EducaCube"
             >
-              <span className="login-logo-mark">
-                E
+              <span className="login-logo-mark" aria-hidden="true">
+                <IconCube className="login-cube-svg" />
               </span>
 
               <span className="login-logo-text">
@@ -484,6 +518,15 @@ export default function LoginPage() {
                   </button>
                 </div>
               </div>
+
+              {!firebaseConfigurado && !mensagemErro && (
+                <div
+                  className="login-message login-message-error"
+                  role="alert"
+                >
+                  Autenticação Firebase não configurada neste ambiente local (.env).
+                </div>
+              )}
 
               {mensagemErro && (
                 <div
@@ -811,12 +854,12 @@ export default function LoginPage() {
           </div>
         </section>
 
-        <section className="login-right">
+        <section className="login-right" aria-label="Apresentação do EducaCube">
           <div className="login-right-content">
 
             <div className="login-right-brand">
-              <span className="login-right-mark">
-                E
+              <span className="login-right-mark" aria-hidden="true">
+                <IconCube className="login-cube-svg" />
               </span>
 
               <span className="login-right-brand-text">
@@ -831,21 +874,24 @@ export default function LoginPage() {
               </span>
 
               <h2>
-                Estudos, materiais e apoio em um só lugar.
+                {tipoUsuario === "professor"
+                  ? "Planejamento, turmas e correções em um só lugar."
+                  : "Estudos, materiais e apoio em um só lugar."}
               </h2>
 
               <p>
-                Organize seus estudos, consulte seus
-                materiais e use a Aura quando precisar
-                de ajuda para entender um conteúdo.
+                {tipoUsuario === "professor"
+                  ? "Crie turmas, publique atividades, acompanhe entregas e conte com a AURA para estruturar provas e planos de aula."
+                  : "Organize seus estudos, consulte seus materiais, entregue atividades e use a AURA para aprofundar cada tema."}
               </p>
 
               <div className="login-right-detail">
-                <div className="login-detail-line" />
+                <div className="login-detail-line" aria-hidden="true" />
 
                 <p>
-                  Um ambiente pensado para acompanhar
-                  sua rotina de estudos.
+                  {tipoUsuario === "professor"
+                    ? "Um ambiente pensado para apoiar sua rotina docente com clareza."
+                    : "Um ambiente pensado para acompanhar sua rotina de estudos."}
                 </p>
               </div>
 
@@ -855,7 +901,9 @@ export default function LoginPage() {
               <strong>EDUCACUBE</strong>
 
               <span>
-                Seu ambiente de estudos.
+                {tipoUsuario === "professor"
+                  ? "Seu ambiente docente."
+                  : "Seu ambiente de estudos."}
               </span>
             </div>
 

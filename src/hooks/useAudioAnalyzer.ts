@@ -22,11 +22,38 @@ export function useAudioAnalyzer(): AudioAnalyzerReturn {
   const audioContextRef = useRef<AudioContext | null>(null);
   const analyserRef = useRef<AnalyserNode | null>(null);
   const animationFrameRef = useRef<number | null>(null);
+  const activeRef = useRef(false);
+  const startingRef = useRef(false);
+  const mountedRef = useRef(true);
+  const sessionRef = useRef(0);
+
+  const liberarRecursos = useCallback(() => {
+    if (animationFrameRef.current !== null) {
+      cancelAnimationFrame(animationFrameRef.current);
+      animationFrameRef.current = null;
+    }
+
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach((track) => track.stop());
+      streamRef.current = null;
+    }
+
+    if (audioContextRef.current) {
+      audioContextRef.current.close().catch(() => {});
+      audioContextRef.current = null;
+    }
+
+    analyserRef.current = null;
+    activeRef.current = false;
+    startingRef.current = false;
+  }, []);
 
   const start = useCallback(async () => {
-    try {
-      if (isActive) return;
+    if (activeRef.current || startingRef.current) return;
+    startingRef.current = true;
+    const session = ++sessionRef.current;
 
+    try {
       setIsProcessing(true);
 
       if (!navigator.mediaDevices?.getUserMedia) {
@@ -43,6 +70,12 @@ export function useAudioAnalyzer(): AudioAnalyzerReturn {
             autoGainControl: true,
           },
         });
+
+      if (!mountedRef.current || session !== sessionRef.current) {
+        stream.getTracks().forEach((track) => track.stop());
+        startingRef.current = false;
+        return;
+      }
 
       streamRef.current = stream;
 
@@ -66,6 +99,11 @@ export function useAudioAnalyzer(): AudioAnalyzerReturn {
         await audioContext.resume();
       }
 
+      if (!mountedRef.current || session !== sessionRef.current) {
+        liberarRecursos();
+        return;
+      }
+
       const analyser =
         audioContext.createAnalyser();
 
@@ -81,6 +119,8 @@ export function useAudioAnalyzer(): AudioAnalyzerReturn {
 
       source.connect(analyser);
 
+      activeRef.current = true;
+      startingRef.current = false;
       setIsActive(true);
       setIsProcessing(false);
 
@@ -151,87 +191,33 @@ export function useAudioAnalyzer(): AudioAnalyzerReturn {
         error
       );
 
-      setIsActive(false);
-      setIsProcessing(false);
-
-      if (streamRef.current) {
-        streamRef.current
-          .getTracks()
-          .forEach((track) =>
-            track.stop()
-          );
-
-        streamRef.current = null;
+      if (mountedRef.current) {
+        setIsActive(false);
+        setIsProcessing(false);
       }
 
-      if (audioContextRef.current) {
-        await audioContextRef.current
-          .close()
-          .catch(() => {});
-
-        audioContextRef.current = null;
-      }
+      liberarRecursos();
     }
-  }, [isActive]);
+  }, [liberarRecursos]);
 
   const stop = useCallback(() => {
-    if (animationFrameRef.current !== null) {
-      cancelAnimationFrame(
-        animationFrameRef.current
-      );
-
-      animationFrameRef.current = null;
-    }
-
-    if (streamRef.current) {
-      streamRef.current
-        .getTracks()
-        .forEach((track) =>
-          track.stop()
-        );
-
-      streamRef.current = null;
-    }
-
-    if (audioContextRef.current) {
-      audioContextRef.current
-        .close()
-        .catch(() => {});
-
-      audioContextRef.current = null;
-    }
-
-    analyserRef.current = null;
+    sessionRef.current += 1;
+    liberarRecursos();
 
     setIsActive(false);
     setIsProcessing(false);
     setVolume(0);
     setFrequency(0);
-  }, []);
+  }, [liberarRecursos]);
 
   useEffect(() => {
+    mountedRef.current = true;
     return () => {
-      if (animationFrameRef.current !== null) {
-        cancelAnimationFrame(
-          animationFrameRef.current
-        );
-      }
-
-      if (streamRef.current) {
-        streamRef.current
-          .getTracks()
-          .forEach((track) =>
-            track.stop()
-          );
-      }
-
-      if (audioContextRef.current) {
-        audioContextRef.current
-          .close()
-          .catch(() => {});
-      }
+      mountedRef.current = false;
+      sessionRef.current += 1;
+      liberarRecursos();
     };
-  }, []);
+  }, [liberarRecursos]);
 
   return {
     isActive,

@@ -15,6 +15,8 @@ import {
   useReducedMotion,
 } from "motion/react";
 
+import { Link } from "react-router-dom";
+
 import {
   Box,
   MessageCircle,
@@ -27,7 +29,8 @@ import {
   Send,
   Square,
   Mic,
-  Crown,
+  ArrowLeft,
+  Check,
   User,
   WifiOff,
   Search,
@@ -87,6 +90,15 @@ import {
 } from "../lib/aura-assistente";
 
 import { AssistenteCriacaoAura } from "../components/AssistenteCriacaoAura";
+
+import { onAuthStateChanged } from "firebase/auth";
+import { auth } from "../lib/firebase";
+import {
+  carregarConversasAura,
+  limparConversasLocaisAura,
+  salvarConversasAura,
+} from "../lib/aura-storage";
+import { buscarPapel, rotaDoPapel, type Papel } from "../lib/plataforma";
 
 import "../styles/aura-ai.css";
 
@@ -384,92 +396,15 @@ function formatBytes(bytes: number): string {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
-function createInitialHistory(): AuraConversation[] {
-  const now = Date.now();
-
-  return [
-    {
-      id: "c1",
-      title: "Sequência didática sobre frações",
-      messages: [],
-      updatedAt: now - 2 * HOUR,
-    },
-    {
-      id: "c2",
-      title: "Resumo do capítulo 4 — Ecologia",
-      messages: [],
-      updatedAt: now - 5 * HOUR,
-    },
-    {
-      id: "c3",
-      title: "Questões de vestibular — Literatura",
-      messages: [],
-      updatedAt: now - 26 * HOUR,
-    },
-    {
-      id: "c4",
-      title: "Plano de aula — Revolução Industrial",
-      messages: [],
-      updatedAt: now - 3 * DAY,
-    },
-    {
-      id: "c5",
-      title: "Comparação Piaget x Vygotsky",
-      messages: [],
-      updatedAt: now - 6 * DAY,
-    },
-    {
-      id: "c6",
-      title: "Redação ENEM — estrutura dissertativa",
-      messages: [],
-      updatedAt: now - 20 * DAY,
-    },
-  ];
-}
-
-function loadStoredConversations(): AuraConversation[] {
-  if (typeof window === "undefined") {
-    return createInitialHistory();
-  }
-
-  try {
-    const stored = window.localStorage.getItem(
-      STORAGE_KEY
-    );
-
-    if (!stored) {
-      return createInitialHistory();
-    }
-
-    const parsed = JSON.parse(
-      stored
-    ) as AuraConversation[];
-
-    if (!Array.isArray(parsed)) {
-      return createInitialHistory();
-    }
-
-    return parsed;
-  } catch {
-    return createInitialHistory();
-  }
+function loadStoredConversations(uid?: string | null): AuraConversation[] {
+  return carregarConversasAura<AuraConversation>(uid);
 }
 
 function saveConversations(
+  uid: string | null | undefined,
   conversations: AuraConversation[]
 ) {
-  if (typeof window === "undefined") {
-    return;
-  }
-
-  try {
-    window.localStorage.setItem(
-      STORAGE_KEY,
-      JSON.stringify(conversations)
-    );
-  } catch {
-                                   
-  }
+  salvarConversasAura(uid, conversations);
 }
 
 function getConversationSummaries(
@@ -820,11 +755,28 @@ export default function AuraEducacube() {
     setHistorySearch,
   ] = useState("");
 
+  const [usuarioUid, setUsuarioUid] = useState<string | null>(
+    () => auth.currentUser?.uid ?? null
+  );
+
+  const [usuarioNome, setUsuarioNome] = useState<string>(
+    () => auth.currentUser?.displayName || auth.currentUser?.email?.split("@")[0] || ""
+  );
+
+  const [usuarioEmail, setUsuarioEmail] = useState<string>(
+    () => auth.currentUser?.email || ""
+  );
+
+  const [usuarioPapel, setUsuarioPapel] = useState<Papel | null>(null);
+
+  const [confirmandoExclusaoId, setConfirmandoExclusaoId] =
+    useState<string | null>(null);
+
   const [
     conversations,
     setConversations,
-  ] = useState<AuraConversation[]>(
-    loadStoredConversations
+  ] = useState<AuraConversation[]>(() =>
+    loadStoredConversations(auth.currentUser?.uid ?? null)
   );
 
   const [
@@ -932,18 +884,79 @@ export default function AuraEducacube() {
       null
     );
 
+  const messagesRef = useRef<AuraMessage[]>(messages);
+  messagesRef.current = messages;
+
+  const isOnlineRef = useRef(isOnline);
+  isOnlineRef.current = isOnline;
+
+  const pendingTimersRef = useRef<Set<number>>(new Set());
+
+  function scheduleTimeout(fn: () => void, ms: number) {
+    const id = window.setTimeout(() => {
+      pendingTimersRef.current.delete(id);
+      fn();
+    }, ms);
+    pendingTimersRef.current.add(id);
+    return id;
+  }
+
   const hasConversation =
     messages.length > 0;
 
-                                                                     
-            
-                                                                        
+  useEffect(() => {
+    let ativo = true;
+
+    const unsub = onAuthStateChanged(auth, (user) => {
+      if (!user) {
+        limparConversasLocaisAura();
+        setUsuarioUid(null);
+        setUsuarioNome("");
+        setUsuarioEmail("");
+        setUsuarioPapel(null);
+        setConversations([]);
+        messagesRef.current = [];
+        setMessages([]);
+        setActiveConversationId(null);
+        return;
+      }
+
+      setUsuarioNome(
+        user.displayName || user.email?.split("@")[0] || "Usuário"
+      );
+      setUsuarioEmail(user.email || "");
+
+      void buscarPapel(user)
+        .then((papel) => {
+          if (ativo && auth.currentUser?.uid === user.uid) {
+            setUsuarioPapel(papel);
+          }
+        })
+        .catch(() => undefined);
+
+      setUsuarioUid((prevUid) => {
+        if (prevUid !== user.uid) {
+          setConversations(loadStoredConversations(user.uid));
+          messagesRef.current = [];
+          setMessages([]);
+          setActiveConversationId(null);
+        }
+        return user.uid;
+      });
+    });
+
+    return () => {
+      ativo = false;
+      unsub();
+    };
+  }, []);
 
   useEffect(() => {
     saveConversations(
+      usuarioUid,
       conversations
     );
-  }, [conversations]);
+  }, [usuarioUid, conversations]);
 
                                                                      
            
@@ -951,6 +964,7 @@ export default function AuraEducacube() {
 
   useEffect(() => {
     const goOnline = () => {
+      isOnlineRef.current = true;
       setIsOnline(true);
 
       setAuraState((current) =>
@@ -961,6 +975,7 @@ export default function AuraEducacube() {
     };
 
     const goOffline = () => {
+      isOnlineRef.current = false;
       setIsOnline(false);
       setAuraState("offline");
     };
@@ -1098,6 +1113,11 @@ export default function AuraEducacube() {
           completeTimeoutRef.current
         );
       }
+
+      for (const timerId of pendingTimersRef.current) {
+        window.clearTimeout(timerId);
+      }
+      pendingTimersRef.current.clear();
 
       recognitionRef.current?.abort();
 
@@ -1337,19 +1357,16 @@ export default function AuraEducacube() {
       novaRespostaIdRef.current =
         assistantMessage.id;
 
-      setMessages((previous) => {
-        const next = [
-          ...previous,
-          assistantMessage,
-        ];
-
-        updateConversationMessages(
-          conversationId,
-          next
-        );
-
-        return next;
-      });
+      const nextMessages = [
+        ...messagesRef.current,
+        assistantMessage,
+      ];
+      messagesRef.current = nextMessages;
+      setMessages(nextMessages);
+      updateConversationMessages(
+        conversationId,
+        nextMessages
+      );
 
       // Aprende com a troca em segundo plano (ignora comandos e respostas de erro).
       if (resposta.provider !== "memoria" && resposta.resposta?.trim()) {
@@ -1375,7 +1392,7 @@ export default function AuraEducacube() {
           }
 
           setAuraState(
-            isOnline
+            isOnlineRef.current
               ? "idle"
               : "offline"
           );
@@ -1402,19 +1419,16 @@ export default function AuraEducacube() {
           createdAt: Date.now(),
         };
 
-      setMessages((previous) => {
-        const next = [
-          ...previous,
-          errorMessage,
-        ];
-
-        updateConversationMessages(
-          conversationId,
-          next
-        );
-
-        return next;
-      });
+      const nextErrorMessages = [
+        ...messagesRef.current,
+        errorMessage,
+      ];
+      messagesRef.current = nextErrorMessages;
+      setMessages(nextErrorMessages);
+      updateConversationMessages(
+        conversationId,
+        nextErrorMessages
+      );
 
       setAuraState("error");
 
@@ -1428,7 +1442,7 @@ export default function AuraEducacube() {
           }
 
           setAuraState(
-            isOnline
+            isOnlineRef.current
               ? "idle"
               : "offline"
           );
@@ -1448,22 +1462,12 @@ export default function AuraEducacube() {
 
     setAuraState("thinking");
 
-    thinkingTimeoutRef.current =
-      window.setTimeout(() => {
-        if (
-          token !==
-          generationTokenRef.current
-        ) {
-          return;
-        }
-
-        void appendAssistantResponse(
-          conversationId,
-          token,
-          promptText,
-          historyForContext
-        );
-      }, 600);
+    void appendAssistantResponse(
+      conversationId,
+      token,
+      promptText,
+      historyForContext
+    );
   }
 
                                                                      
@@ -1544,24 +1548,16 @@ export default function AuraEducacube() {
         createdAt: Date.now(),
       };
 
-    let historySnapshot: AuraMessage[] =
-      [];
-
-    setMessages((previous) => {
-      const next = [
-        ...previous,
-        userMessage,
-      ];
-
-      historySnapshot = next;
-
-      updateConversationMessages(
-        conversationId,
-        next
-      );
-
-      return next;
-    });
+    const historySnapshot = [
+      ...messagesRef.current,
+      userMessage,
+    ];
+    messagesRef.current = historySnapshot;
+    setMessages(historySnapshot);
+    updateConversationMessages(
+      conversationId,
+      historySnapshot
+    );
 
     // Pedido novo de criação, sem arquivo novo e sem citar o arquivo: não reaproveita anexos antigos.
     if (
@@ -1846,12 +1842,12 @@ export default function AuraEducacube() {
     setAudioLevel(0);
 
     setAuraState(
-      isOnline ? "idle" : "offline"
+      isOnlineRef.current ? "idle" : "offline"
     );
   }
 
   function startMicrophone() {
-    if (!isOnline) return;
+    if (!isOnlineRef.current) return;
 
     const speechWindow =
       window as WindowWithSpeechRecognition;
@@ -1887,19 +1883,21 @@ export default function AuraEducacube() {
     };
 
     recognition.onresult = (event) => {
-      let transcript = "";
+      let finalTranscript = "";
 
       for (
         let i = event.resultIndex;
         i < event.results.length;
         i += 1
       ) {
-        transcript +=
-          event.results[i][0].transcript;
+        if (event.results[i].isFinal) {
+          finalTranscript +=
+            event.results[i][0].transcript;
+        }
       }
 
       const cleanTranscript =
-        transcript.trim();
+        finalTranscript.trim();
 
       if (!cleanTranscript) return;
 
@@ -1919,7 +1917,7 @@ export default function AuraEducacube() {
       setAudioLevel(0);
 
       setAuraState(
-        isOnline ? "idle" : "offline"
+        isOnlineRef.current ? "idle" : "offline"
       );
     };
 
@@ -1930,7 +1928,7 @@ export default function AuraEducacube() {
       setAudioLevel(0);
 
       setAuraState(
-        isOnline ? "idle" : "offline"
+        isOnlineRef.current ? "idle" : "offline"
       );
     };
 
@@ -1944,7 +1942,7 @@ export default function AuraEducacube() {
       setMicActive(false);
 
       setAuraState(
-        isOnline ? "idle" : "offline"
+        isOnlineRef.current ? "idle" : "offline"
       );
     }
   }
@@ -1981,7 +1979,7 @@ export default function AuraEducacube() {
       setSpeakingMessageId(null);
 
       setAuraState(
-        isOnline ? "idle" : "offline"
+        isOnlineRef.current ? "idle" : "offline"
       );
 
       return;
@@ -2025,7 +2023,7 @@ export default function AuraEducacube() {
       speechRef.current = null;
 
       setAuraState(
-        isOnline ? "idle" : "offline"
+        isOnlineRef.current ? "idle" : "offline"
       );
     };
 
@@ -2034,7 +2032,7 @@ export default function AuraEducacube() {
       speechRef.current = null;
 
       setAuraState(
-        isOnline ? "idle" : "offline"
+        isOnlineRef.current ? "idle" : "offline"
       );
     };
 
@@ -2059,7 +2057,7 @@ export default function AuraEducacube() {
 
       setCopiedMessageId(message.id);
 
-      window.setTimeout(() => {
+      scheduleTimeout(() => {
         setCopiedMessageId((current) =>
           current === message.id
             ? null
@@ -2097,7 +2095,7 @@ export default function AuraEducacube() {
           message.id
         );
 
-        window.setTimeout(() => {
+        scheduleTimeout(() => {
           setCopiedMessageId(
             (current) =>
               current === message.id
@@ -2143,6 +2141,7 @@ export default function AuraEducacube() {
           message.id !== messageId
       );
 
+    messagesRef.current = updatedMessages;
     setMessages(updatedMessages);
 
     updateConversationMessages(
@@ -2207,6 +2206,7 @@ export default function AuraEducacube() {
 
     speechRef.current = null;
 
+    messagesRef.current = [];
     setMessages([]);
     setInput("");
     setAttachments([]);
@@ -2247,6 +2247,7 @@ export default function AuraEducacube() {
     }
 
     setActiveConversationId(id);
+    messagesRef.current = conversation.messages;
     setMessages(
       conversation.messages
     );
@@ -2261,7 +2262,7 @@ export default function AuraEducacube() {
 
     setSidebarOpen(false);
 
-    window.setTimeout(() => {
+    scheduleTimeout(() => {
       const element =
         scrollRef.current;
 
@@ -2340,24 +2341,13 @@ export default function AuraEducacube() {
            
                                                                         
 
-  function deleteConversation(
+  function confirmarExcluirConversa(
     event: MouseEvent,
     id: string
   ) {
     event.stopPropagation();
 
-    const conversation =
-      conversations.find(
-        (item) => item.id === id
-      );
-
-    if (!conversation) return;
-
-    const confirmed = window.confirm(
-      `Excluir a conversa "${conversation.title}"?`
-    );
-
-    if (!confirmed) return;
+    setConfirmandoExclusaoId(null);
 
     setConversations((previous) =>
       previous.filter(
@@ -2371,10 +2361,11 @@ export default function AuraEducacube() {
       clearGenerationTimers();
 
       setActiveConversationId(null);
+      messagesRef.current = [];
       setMessages([]);
 
       setAuraState(
-        isOnline ? "idle" : "offline"
+        isOnlineRef.current ? "idle" : "offline"
       );
     }
   }
@@ -2841,8 +2832,9 @@ export default function AuraEducacube() {
                     opacity: 0,
                   }}
                 >
-                  Nenhuma conversa
-                  encontrada.
+                  {historySearch.trim()
+                    ? "Nenhuma conversa encontrada."
+                    : "Suas conversas com a AURA aparecerão aqui."}
                 </motion.p>
               )}
             </AnimatePresence>
@@ -2893,15 +2885,6 @@ export default function AuraEducacube() {
                                 ? "active"
                                 : ""
                             }`}
-                            onClick={() =>
-                              openConversation(
-                                conversation.id
-                              )
-                            }
-                            role="button"
-                            tabIndex={
-                              0
-                            }
                             variants={
                               reducedMotion
                                 ? undefined
@@ -2912,22 +2895,6 @@ export default function AuraEducacube() {
                                 x: 2,
                               }
                             )}
-                            onKeyDown={(
-                              event
-                            ) => {
-                              if (
-                                event.key ===
-                                  "Enter" ||
-                                event.key ===
-                                  " "
-                              ) {
-                                event.preventDefault();
-
-                                openConversation(
-                                  conversation.id
-                                );
-                              }
-                            }}
                           >
                             {isEditing ? (
                               <input
@@ -2966,76 +2933,116 @@ export default function AuraEducacube() {
                               />
                             ) : (
                               <>
-                                <div className="aura-history-item-title">
-                                  {
-                                    conversation.title
-                                  }
-                                </div>
+                                <button
+                                  type="button"
+                                  className="aura-history-item-trigger"
+                                  onClick={() => {
+                                    setConfirmandoExclusaoId(null);
+                                    openConversation(
+                                      conversation.id
+                                    );
+                                  }}
+                                >
+                                  <span className="aura-history-item-title">
+                                    {
+                                      conversation.title
+                                    }
+                                  </span>
+                                </button>
 
                                 <div className="aura-history-item-actions">
-                                  <motion.button
-                                    type="button"
-                                    className="aura-history-action"
-                                    aria-label="Renomear conversa"
-                                    onClick={(
-                                      event
-                                    ) =>
-                                      startRenameConversation(
-                                        event,
-                                        conversation
-                                      )
-                                    }
-                                    whileHover={hoverProps(
-                                      {
-                                        scale: 1.12,
-                                      }
-                                    )}
-                                    whileTap={
-                                      reducedMotion
-                                        ? undefined
-                                        : {
-                                            scale: 0.9,
+                                  {confirmandoExclusaoId === conversation.id ? (
+                                    <>
+                                      <button
+                                        type="button"
+                                        className="aura-history-action aura-history-confirm"
+                                        aria-label={`Confirmar exclusão de ${conversation.title}`}
+                                        onClick={(event) =>
+                                          confirmarExcluirConversa(
+                                            event,
+                                            conversation.id
+                                          )
+                                        }
+                                      >
+                                        <Check size={14} />
+                                      </button>
+                                      <button
+                                        type="button"
+                                        className="aura-history-action"
+                                        aria-label="Cancelar exclusão"
+                                        onClick={(event) => {
+                                          event.stopPropagation();
+                                          setConfirmandoExclusaoId(null);
+                                        }}
+                                      >
+                                        <X size={14} />
+                                      </button>
+                                    </>
+                                  ) : (
+                                    <>
+                                      <motion.button
+                                        type="button"
+                                        className="aura-history-action"
+                                        aria-label="Renomear conversa"
+                                        onClick={(
+                                          event
+                                        ) =>
+                                          startRenameConversation(
+                                            event,
+                                            conversation
+                                          )
+                                        }
+                                        whileHover={hoverProps(
+                                          {
+                                            scale: 1.12,
                                           }
-                                    }
-                                  >
-                                    <Pencil
-                                      size={
-                                        14
-                                      }
-                                    />
-                                  </motion.button>
+                                        )}
+                                        whileTap={
+                                          reducedMotion
+                                            ? undefined
+                                            : {
+                                                scale: 0.9,
+                                              }
+                                        }
+                                      >
+                                        <Pencil
+                                          size={
+                                            14
+                                          }
+                                        />
+                                      </motion.button>
 
-                                  <motion.button
-                                    type="button"
-                                    className="aura-history-action"
-                                    aria-label="Excluir conversa"
-                                    onClick={(
-                                      event
-                                    ) =>
-                                      deleteConversation(
-                                        event,
-                                        conversation.id
-                                      )
-                                    }
-                                    whileHover={hoverProps(
-                                      {
-                                        scale: 1.12,
-                                      }
-                                    )}
-                                    whileTap={
-                                      reducedMotion
-                                        ? undefined
-                                        : {
-                                            scale: 0.9,
+                                      <motion.button
+                                        type="button"
+                                        className="aura-history-action"
+                                        aria-label="Excluir conversa"
+                                        onClick={(
+                                          event
+                                        ) => {
+                                          event.stopPropagation();
+                                          setConfirmandoExclusaoId(conversation.id);
+                                        }}
+                                        whileHover={hoverProps(
+                                          {
+                                            scale: 1.12,
                                           }
-                                    }
-                                  >
-                                    <Trash2
-                                      size={
-                                        14
-                                      }
-                                    />
-                                  </motion.button>
+                                        )}
+                                        whileTap={
+                                          reducedMotion
+                                            ? undefined
+                                            : {
+                                                scale: 0.9,
+                                              }
+                                        }
+                                      >
+                                        <Trash2
+                                          size={
+                                            14
+                                          }
+                                        />
+                                      </motion.button>
+                                    </>
+                                  )}
                                 </div>
                               </>
                             )}
@@ -3071,14 +3078,12 @@ export default function AuraEducacube() {
               ease: easePremium,
             }}
           >
-            <motion.div
-              className="aura-sidebar-user"
-              whileHover={hoverProps({
-                x: 2,
-              })}
+            <Link
+              to={usuarioPapel ? rotaDoPapel(usuarioPapel) : "/login"}
+              className="aura-sidebar-user aura-sidebar-user-link"
             >
               <div className="aura-sidebar-user-avatar">
-                <Crown
+                <ArrowLeft
                   size={14}
                   strokeWidth={2}
                 />
@@ -3086,21 +3091,20 @@ export default function AuraEducacube() {
 
               <div className="aura-sidebar-user-info">
                 <div className="aura-sidebar-user-name">
-                  Plano Estudante
+                  Voltar ao painel
                 </div>
 
                 <div className="aura-sidebar-user-status">
-                  EducaCube AURA
+                  {usuarioPapel === "professor"
+                    ? "Docente · EducaCube"
+                    : usuarioPapel === "aluno"
+                      ? "Discente · EducaCube"
+                      : "EducaCube AURA"}
                 </div>
               </div>
-            </motion.div>
+            </Link>
 
-            <motion.div
-              className="aura-sidebar-user"
-              whileHover={hoverProps({
-                x: 2,
-              })}
-            >
+            <div className="aura-sidebar-user">
               <div className="aura-sidebar-user-avatar">
                 <User
                   size={14}
@@ -3110,14 +3114,14 @@ export default function AuraEducacube() {
 
               <div className="aura-sidebar-user-info">
                 <div className="aura-sidebar-user-name">
-                  Aluno(a)
+                  {usuarioNome || "Usuário autenticado"}
                 </div>
 
                 <div className="aura-sidebar-user-status">
-                  @educacube
+                  {usuarioEmail || "Conta verificada"}
                 </div>
               </div>
-            </motion.div>
+            </div>
           </motion.div>
         </motion.aside>
 
@@ -3202,6 +3206,8 @@ export default function AuraEducacube() {
                 <img
                   src="/LogoIA.png"
                   alt="AURA"
+                  width={32}
+                  height={32}
                   className="aura-header-logo"
                 />
               </motion.div>
@@ -4413,7 +4419,7 @@ export default function AuraEducacube() {
                       </span>
                     </div>
 
-                    <AnimatePresence mode="wait">
+                    <AnimatePresence>
                       {isBusy ? (
                         <motion.button
                           key="stop"
