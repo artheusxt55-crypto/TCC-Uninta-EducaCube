@@ -134,11 +134,21 @@
   color: #FFFFFF;
 }
 
-.ct-brand__cube {
-  width: 22px;
-  height: 22px;
-  color: var(--color-lavender, #CCB9F8);
+.ct-brand__logo {
+  width: 34px;
+  height: 35px;
+  object-fit: contain;
   flex-shrink: 0;
+  filter: drop-shadow(0 4px 12px rgba(109, 74, 255, 0.35));
+}
+
+.ct-brand__logo--sm {
+  width: 26px;
+  height: 27px;
+}
+
+.ct-brand--mobile {
+  gap: 0.45rem;
 }
 
 .ct-brand__stack {
@@ -148,10 +158,14 @@
 
 .ct-brand__title {
   font-family: var(--font-display, "Fraunces", Georgia, serif);
-  font-size: 1.125rem;
-  font-weight: 400;
+  font-size: 1.2rem;
+  font-weight: 500;
   letter-spacing: -0.015em;
   color: #FFFFFF;
+}
+
+.ct-brand__cube-word {
+  color: #A78BFA;
 }
 
 .ct-brand__sub {
@@ -671,6 +685,113 @@
   border-radius: 999px;
   background: rgba(14, 9, 30, 0.58);
   border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+/* Faixa compacta: Livros vistos recentemente */
+.ct-recents-strip {
+  display: grid;
+  gap: 0.75rem;
+  padding: 1rem 1.125rem;
+  border-radius: 16px;
+  background: rgba(14, 9, 30, 0.56);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+.ct-recents-strip__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.ct-recents-strip__title {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-family: var(--font-mono, "IBM Plex Mono", monospace);
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--color-lavender, #CCB9F8);
+}
+
+.ct-recents-strip__all {
+  min-height: 36px;
+  padding: 0 0.5rem;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--edu-text-muted, #B8B5C4);
+  transition: color 150ms var(--ease-out);
+}
+
+.ct-recents-strip__all:hover {
+  color: #FFFFFF;
+}
+
+.ct-recents-strip__list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr));
+  gap: 0.65rem;
+}
+
+.ct-recent-card {
+  display: grid;
+  gap: 0.2rem;
+  text-align: left;
+  padding: 0.7rem 0.85rem;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  transition:
+    background-color 150ms var(--ease-out),
+    border-color 150ms var(--ease-out),
+    transform 120ms var(--ease-out);
+}
+
+.ct-recent-card:active {
+  transform: scale(0.98);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .ct-recent-card:hover {
+    background: rgba(255, 255, 255, 0.07);
+    border-color: rgba(204, 185, 248, 0.28);
+  }
+}
+
+.ct-recent-card__cat {
+  font-family: var(--font-mono, "IBM Plex Mono", monospace);
+  font-size: 0.6875rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--color-lavender, #CCB9F8);
+}
+
+.ct-recent-card__title {
+  font-family: var(--font-display, "Fraunces", Georgia, serif);
+  font-size: 0.9375rem;
+  font-weight: 400;
+  color: #FFFFFF;
+  line-height: 1.25;
+  display: -webkit-box;
+  -webkit-line-clamp: 1;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.ct-recent-card__author {
+  font-size: 0.78rem;
+  color: var(--edu-text-faint, #8E8B9E);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ct-fav-btn[aria-pressed="true"] {
+  color: #C4A0FF;
+  border-color: rgba(196, 160, 255, 0.36);
+  background: rgba(109, 74, 255, 0.18);
 }
 
 .ct-notice {

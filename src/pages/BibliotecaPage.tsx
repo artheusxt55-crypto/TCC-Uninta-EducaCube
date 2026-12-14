@@ -12,13 +12,13 @@ import {
   AlertCircle,
   ArrowLeft,
   ArrowRight,
-  Bookmark,
   BookOpen,
   Check,
   Clock,
   Copy,
   Download,
   ExternalLink,
+  Heart,
   Layers,
   LayoutGrid,
   List,
@@ -32,7 +32,6 @@ import {
 } from "lucide-react";
 
 import { VioletAuroraBackground } from "../components/biblioteca/VioletAuroraBackground";
-import { IconCube } from "../components/home/icons";
 import { usePerformanceMode } from "../hooks/usePerformanceMode";
 import { limparConversasLocaisAura } from "../lib/aura-storage";
 import {
@@ -725,16 +724,16 @@ export default function BibliotecaPage() {
 
   const tituloPrateleira =
     visaoSidebar === "pilha"
-      ? "Pilha de Estudos"
+      ? "Favoritos"
       : visaoSidebar === "recentes"
-        ? "Lidos recentemente"
+        ? "Vistos recentemente"
         : categoriaAtiva || "Acervo completo";
 
   const subtituloPrateleira =
     visaoSidebar === "pilha"
-      ? "Obras guardadas para preparar suas aulas e consultas rápidas."
+      ? "Livros favoritados para preparar suas aulas e consultas rápidas."
       : visaoSidebar === "recentes"
-        ? "Retome as últimas obras abertas na Sala de Leitura."
+        ? "Retome os últimos livros abertos na CubeTeca."
         : categoriaAtiva
           ? "Obras catalogadas nesta área do acervo pedagógico."
           : "Livros de pedagogia, didática e neuroeducação prontos para ler ou baixar.";
@@ -772,9 +771,18 @@ export default function BibliotecaPage() {
         >
           <div className="ct-sidebar__head">
             <a href="/" className="ct-brand" aria-label="EducaCube · CubeTeca">
-              <IconCube className="ct-brand__cube" />
+              <img
+                src="/logo-cubeteca.webp"
+                alt=""
+                width={34}
+                height={35}
+                className="ct-brand__logo"
+                decoding="async"
+              />
               <span className="ct-brand__stack">
-                <span className="ct-brand__title">CubeTeca</span>
+                <span className="ct-brand__title">
+                  <span className="ct-brand__cube-word">Cube</span>Teca
+                </span>
                 <span className="ct-brand__sub">EducaCube</span>
               </span>
             </a>
@@ -814,8 +822,8 @@ export default function BibliotecaPage() {
                 onClick={() => selecionarVisao("pilha")}
               >
                 <span className="ct-side-item__lead">
-                  <Bookmark size={15} strokeWidth={1.75} aria-hidden="true" />
-                  <span className="ct-side-item__text">Pilha de Estudos</span>
+                  <Heart size={15} strokeWidth={1.75} aria-hidden="true" />
+                  <span className="ct-side-item__text">Favoritos</span>
                 </span>
                 <span className="ct-side-item__count">
                   {pilhaMateriais.length}
@@ -829,7 +837,7 @@ export default function BibliotecaPage() {
               >
                 <span className="ct-side-item__lead">
                   <Clock size={15} strokeWidth={1.75} aria-hidden="true" />
-                  <span className="ct-side-item__text">Recentes</span>
+                  <span className="ct-side-item__text">Vistos recentemente</span>
                 </span>
                 <span className="ct-side-item__count">
                   {recentesMateriais.length}
@@ -865,7 +873,7 @@ export default function BibliotecaPage() {
 
             {!carregando && !erro && recentesMateriais.length > 0 && (
               <div className="ct-sidebar__group">
-                <span className="ct-sidebar__label">Lidos recentemente</span>
+                <span className="ct-sidebar__label">Vistos recentemente</span>
 
                 {recentesMateriais.slice(0, 4).map((item) => (
                   <button
@@ -943,7 +951,19 @@ export default function BibliotecaPage() {
                 <Menu size={18} strokeWidth={1.75} aria-hidden="true" />
               </button>
 
-              <span className="ct-brand__title">CubeTeca</span>
+              <a href="/" className="ct-brand ct-brand--mobile" aria-label="EducaCube · CubeTeca">
+                <img
+                  src="/logo-cubeteca.webp"
+                  alt=""
+                  width={26}
+                  height={27}
+                  className="ct-brand__logo ct-brand__logo--sm"
+                  decoding="async"
+                />
+                <span className="ct-brand__title">
+                  <span className="ct-brand__cube-word">Cube</span>Teca
+                </span>
+              </a>
             </div>
 
             <div className="ct-search">
@@ -1035,8 +1055,13 @@ export default function BibliotecaPage() {
                 aria-controls="ct-drawer-pilha"
                 onClick={() => setPilhaAberta(true)}
               >
-                <Bookmark size={15} strokeWidth={1.75} aria-hidden="true" />
-                <span>Pilha</span>
+                <Heart
+                  size={15}
+                  strokeWidth={1.75}
+                  fill={pilhaMateriais.length > 0 ? "currentColor" : "none"}
+                  aria-hidden="true"
+                />
+                <span>Favoritos</span>
                 <span className="ct-badge-count">{pilhaMateriais.length}</span>
               </button>
             </div>
@@ -1082,6 +1107,51 @@ export default function BibliotecaPage() {
                 </button>
               </div>
             )}
+
+            {!carregando &&
+              !erro &&
+              !temFiltroAtivo &&
+              recentesMateriais.length > 0 && (
+                <section
+                  className="ct-recents-strip"
+                  aria-label="Livros vistos recentemente"
+                >
+                  <div className="ct-recents-strip__head">
+                    <span className="ct-recents-strip__title">
+                      <Clock size={14} strokeWidth={1.75} aria-hidden="true" />
+                      <span>Vistos recentemente</span>
+                    </span>
+                    <button
+                      type="button"
+                      className="ct-recents-strip__all"
+                      onClick={() => selecionarVisao("recentes")}
+                    >
+                      Ver todos ({recentesMateriais.length})
+                    </button>
+                  </div>
+
+                  <div className="ct-recents-strip__list">
+                    {recentesMateriais.slice(0, 4).map((item) => (
+                      <button
+                        key={item.id}
+                        type="button"
+                        className="ct-recent-card"
+                        onClick={(e) => abrirLeitor(item, e.currentTarget)}
+                      >
+                        <span className="ct-recent-card__cat">
+                          {item.categoria || "Geral"}
+                        </span>
+                        <span className="ct-recent-card__title">
+                          {item.titulo}
+                        </span>
+                        <span className="ct-recent-card__author">
+                          {item.autor || "Acervo EducaCube"}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                </section>
+              )}
 
             <section
               id="acervo-biblioteca"
@@ -1146,17 +1216,19 @@ export default function BibliotecaPage() {
                     {materiais.length === 0
                       ? "Acervo em atualização"
                       : visaoSidebar === "pilha" && !busca.trim()
-                        ? "Sua Pilha de Estudos está vazia"
+                        ? "Você ainda não favoritou nenhum livro"
                         : visaoSidebar === "recentes" && !busca.trim()
-                          ? "Nenhuma leitura registrada ainda"
+                          ? "Nenhum livro visto recentemente"
                           : "Nenhuma obra corresponde a esta consulta"}
                   </h2>
                   <p className="ct-state__desc">
                     {materiais.length === 0
                       ? "Ainda não há obras publicadas na CubeTeca."
                       : visaoSidebar === "pilha" && !busca.trim()
-                        ? "Clique no marcador de qualquer obra para reuni-la aqui e copiar sua bibliografia."
-                        : "Ajuste os termos de pesquisa ou volte para o acervo completo."}
+                        ? "Clique no coração de qualquer livro para salvá-lo em Favoritos."
+                        : visaoSidebar === "recentes" && !busca.trim()
+                          ? "Os livros que você abrir no leitor aparecerão automaticamente aqui."
+                          : "Ajuste os termos de pesquisa ou volte para o acervo completo."}
                   </p>
                   {temFiltroAtivo && (
                     <button
@@ -1236,16 +1308,17 @@ export default function BibliotecaPage() {
 
                           <button
                             type="button"
-                            className="ct-icon-btn"
+                            className="ct-icon-btn ct-fav-btn"
                             aria-pressed={naPilha}
                             aria-label={
                               naPilha
-                                ? `Remover ${material.titulo} da Pilha de Estudos`
-                                : `Salvar ${material.titulo} na Pilha de Estudos`
+                                ? `Remover ${material.titulo} dos Favoritos`
+                                : `Favoritar ${material.titulo}`
                             }
+                            title={naPilha ? "Remover dos Favoritos" : "Favoritar"}
                             onClick={() => alternarPilha(material.id)}
                           >
-                            <Bookmark
+                            <Heart
                               size={16}
                               strokeWidth={1.75}
                               fill={naPilha ? "currentColor" : "none"}
@@ -1332,16 +1405,17 @@ export default function BibliotecaPage() {
 
                           <button
                             type="button"
-                            className="ct-icon-btn"
+                            className="ct-icon-btn ct-fav-btn"
                             aria-pressed={naPilha}
                             aria-label={
                               naPilha
-                                ? `Remover ${material.titulo} da Pilha de Estudos`
-                                : `Salvar ${material.titulo} na Pilha de Estudos`
+                                ? `Remover ${material.titulo} dos Favoritos`
+                                : `Favoritar ${material.titulo}`
                             }
+                            title={naPilha ? "Remover dos Favoritos" : "Favoritar"}
                             onClick={() => alternarPilha(material.id)}
                           >
-                            <Bookmark
+                            <Heart
                               size={16}
                               strokeWidth={1.75}
                               fill={naPilha ? "currentColor" : "none"}
@@ -1377,10 +1451,10 @@ export default function BibliotecaPage() {
         <div className="ct-drawer__head">
           <div>
             <h2 id={drawerTitleId} className="ct-drawer__title">
-              Pilha de Estudos
+              Favoritos e Recentes
             </h2>
             <p className="ct-drawer__sub">
-              Referências guardadas para suas aulas e estudos.
+              Seus livros favoritados e leituras recentes na CubeTeca.
             </p>
           </div>
 
@@ -1388,7 +1462,7 @@ export default function BibliotecaPage() {
             ref={pilhaCloseRef}
             type="button"
             className="ct-icon-btn"
-            aria-label="Fechar Pilha de Estudos"
+            aria-label="Fechar Favoritos"
             onClick={fecharDrawerPilha}
           >
             <X size={18} strokeWidth={1.75} aria-hidden="true" />
@@ -1396,16 +1470,16 @@ export default function BibliotecaPage() {
         </div>
 
         <div className="ct-drawer__body">
-          <section aria-label="Obras guardadas">
+          <section aria-label="Livros favoritados">
             <div className="ct-drawer__section-head">
-              <span className="ct-kicker">Na pilha</span>
+              <span className="ct-kicker">Favoritos</span>
               <span className="ct-mono">{pilhaMateriais.length}</span>
             </div>
 
             {pilhaMateriais.length === 0 ? (
               <p className="ct-state__desc">
-                Guarde obras clicando no ícone de marcador para montar sua
-                bibliografia de aula.
+                Favorite livros clicando no ícone de coração para acessá-los
+                rapidamente ou copiar sua lista de referências.
               </p>
             ) : (
               <ul className="ct-drawer__list">
@@ -1440,9 +1514,9 @@ export default function BibliotecaPage() {
           </section>
 
           {recentesMateriais.length > 0 && (
-            <section aria-label="Lidos recentemente">
+            <section aria-label="Vistos recentemente">
               <div className="ct-drawer__section-head">
-                <span className="ct-kicker">Lidos recentemente</span>
+                <span className="ct-kicker">Vistos recentemente</span>
                 <span className="ct-mono">{recentesMateriais.length}</span>
               </div>
 
@@ -1692,7 +1766,7 @@ export default function BibliotecaPage() {
                       aria-pressed={pilhaSet.has(materialAberto.id)}
                       onClick={() => alternarPilha(materialAberto.id)}
                     >
-                      <Bookmark
+                      <Heart
                         size={15}
                         strokeWidth={1.75}
                         fill={
@@ -1704,8 +1778,8 @@ export default function BibliotecaPage() {
                       />
                       <span>
                         {pilhaSet.has(materialAberto.id)
-                          ? "Remover da Pilha"
-                          : "Guardar na Pilha"}
+                          ? "Remover dos Favoritos"
+                          : "Favoritar livro"}
                       </span>
                     </button>
 
