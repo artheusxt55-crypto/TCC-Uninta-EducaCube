@@ -1,6 +1,9 @@
 import type { User } from "firebase/auth";
 import { ErroPlataforma } from "./plataforma.ts";
-import { SINOPSES_CUBETECA } from "../data/sinopses-cubeteca.ts";
+import {
+  IDS_REMOVIDOS_CUBETECA,
+  SINOPSES_CUBETECA,
+} from "../data/sinopses-cubeteca.ts";
 
 export type MaterialBiblioteca = {
   id: string;
@@ -304,7 +307,7 @@ export function registrarRecente(uid: string | null | undefined, id: string): st
   return proximos;
 }
 
-const CACHE_KEY = "educacube_cubeteca_cache_v3";
+const CACHE_KEY = "educacube_cubeteca_cache_v4";
 const CACHE_TTL_MS = 5 * 60 * 1000;
 
 const TEMAS_TITULO: readonly { padrao: RegExp; foco: string }[] = [
@@ -419,7 +422,13 @@ function salvarCacheBiblioteca(itens: MaterialBiblioteca[]): void {
 
 function normalizarMateriaisLista(itens: unknown[]): MaterialBiblioteca[] {
   const lista = itens
-    .filter((item: unknown): item is Record<string, unknown> => Boolean(item && typeof item === "object"))
+    .filter((item: unknown): item is Record<string, unknown> => {
+      if (!item || typeof item !== "object") return false;
+      const id = typeof (item as Record<string, unknown>).id === "string"
+        ? ((item as Record<string, unknown>).id as string).trim()
+        : "";
+      return !id || !IDS_REMOVIDOS_CUBETECA.has(id);
+    })
     .map((item: Record<string, unknown>) => {
       const titulo =
         typeof item.titulo === "string" && item.titulo.trim()

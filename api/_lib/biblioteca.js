@@ -1,5 +1,6 @@
 import { getApps, initializeApp, cert } from "firebase-admin/app";
 import { getFirestore } from "firebase-admin/firestore";
+import { IDS_REMOVIDOS_CUBETECA } from "./biblioteca-curadoria.js";
 
 function garantirAdmin() {
   if (getApps().length) return;
@@ -62,9 +63,11 @@ export async function listarMateriaisBiblioteca() {
   const db = getFirestore();
   const snapshot = await db.collection("biblioteca").get();
 
-  const materiais = snapshot.docs.map((doc) =>
-    mapearMaterialBiblioteca(doc.id, typeof doc.data === "function" ? doc.data() : {}),
-  );
+  const materiais = snapshot.docs
+    .filter((doc) => !IDS_REMOVIDOS_CUBETECA.has(String(doc.id)))
+    .map((doc) =>
+      mapearMaterialBiblioteca(doc.id, typeof doc.data === "function" ? doc.data() : {}),
+    );
 
   materiais.sort(
     (a, b) =>
