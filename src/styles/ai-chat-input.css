@@ -70,11 +70,19 @@
 .ac-shell--expanded {
   justify-content: space-between;
   border-radius: 24px;
-  border-color: rgba(255, 255, 255, 0.18);
+  border-color: rgba(255, 255, 255, 0.16);
   background: rgba(16, 16, 20, 0.82);
   box-shadow:
     0 24px 64px rgba(0, 0, 0, 0.56),
-    inset 0 1px 0 rgba(255, 255, 255, 0.11);
+    inset 0 1px 0 rgba(255, 255, 255, 0.1);
+}
+
+.ac-shell:focus-within {
+  border-color: rgba(204, 185, 248, 0.42);
+  box-shadow:
+    0 0 0 3px rgba(204, 185, 248, 0.12),
+    0 24px 64px rgba(0, 0, 0, 0.56),
+    inset 0 1px 0 rgba(255, 255, 255, 0.12);
 }
 
 .ac-shell--dragover {
@@ -258,6 +266,12 @@
   overflow-y: auto;
   scrollbar-width: thin;
   scrollbar-color: rgba(255, 255, 255, 0.16) transparent;
+}
+
+.aura-page textarea.ac-textarea:focus,
+.aura-page textarea.ac-textarea:focus-visible {
+  outline: none !important;
+  box-shadow: none !important;
 }
 
 .ac-textarea::placeholder {

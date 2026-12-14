@@ -24,10 +24,6 @@ import {
   FilePenLine,
   Folder,
   Settings,
-  Paperclip,
-  Send,
-  Square,
-  Mic,
   ArrowLeft,
   ArrowRight,
   Check,
@@ -44,7 +40,7 @@ import {
   Volume2,
   VolumeX,
   AlertTriangle,
-  Menu,
+  PanelLeft,
   X,
 } from "lucide-react";
 
@@ -2645,34 +2641,83 @@ export default function AuraEducacube() {
         </aside>
 
         <main className="aura-main">
-          <header className="aura-header">
-            <div className="aura-header-left">
+          <header className="aura-topbar">
+            <div className="aura-topbar-left">
               <button
                 type="button"
-                className="aura-mobile-menu-button"
-                onClick={() => setSidebarOpen(true)}
-                aria-label="Abrir menu"
+                className="aura-topbar-icon-btn"
+                onClick={() => setSidebarOpen((open) => !open)}
+                aria-label="Abrir histórico e menu"
                 aria-expanded={sidebarOpen}
                 aria-controls="aura-sidebar"
+                title="Histórico e menu"
               >
-                <Menu size={18} aria-hidden="true" />
+                <PanelLeft size={17} strokeWidth={1.75} aria-hidden="true" />
               </button>
 
-              <div className="aura-header-logo-slot">
+              <Link
+                to={usuarioPapel ? rotaDoPapel(usuarioPapel) : "/"}
+                className="aura-topbar-brand"
+                title="Voltar ao EducaCube"
+              >
                 <img
                   src="/logo-cubeteca.webp"
-                  alt="AURA"
-                  width={30}
-                  height={31}
-                  className="aura-header-logo"
+                  alt=""
+                  width={22}
+                  height={23}
+                  className="aura-topbar-logo"
                   decoding="async"
                 />
-              </div>
+                <span className="aura-topbar-wordmark">
+                  Educa<em>Cube</em>
+                </span>
+              </Link>
+            </div>
 
-              <div className="aura-header-title-group">
-                <div className="aura-header-title">AURA</div>
+            <nav className="aura-topbar-nav" aria-label="Áreas da AURA">
+              {NAV_ITEMS.filter((item) => item.id !== "config").map((item) => {
+                const active = activeNav === item.id;
+                const shortLabel =
+                  item.id === "chat"
+                    ? "Chat"
+                    : item.id === "estudos"
+                      ? "Estudos"
+                      : item.id === "biblioteca"
+                        ? "Acervo"
+                        : item.id === "provas"
+                          ? "Provas"
+                          : item.id === "materiais"
+                            ? "Materiais"
+                            : item.label;
 
-                <div className="aura-header-status">
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    className={`aura-topbar-tab ${active ? "is-active" : ""}`}
+                    aria-current={active ? "page" : undefined}
+                    onClick={() => handleNavigation(item.id)}
+                  >
+                    {active && (
+                      <motion.span
+                        layoutId="aura-topbar-pill"
+                        className="aura-topbar-tab-pill"
+                        transition={{
+                          type: "spring",
+                          stiffness: 420,
+                          damping: 34,
+                        }}
+                      />
+                    )}
+                    <span className="aura-topbar-tab-label">{shortLabel}</span>
+                  </button>
+                );
+              })}
+            </nav>
+
+            <div className="aura-topbar-right">
+              {auraState !== "idle" && (
+                <div className="aura-live-pill" role="status">
                   <span
                     className="aura-header-status-dot"
                     data-state={auraState}
@@ -2680,17 +2725,27 @@ export default function AuraEducacube() {
                   />
                   <span>{AURA_STATE_LABELS[auraState]}</span>
                 </div>
-              </div>
-            </div>
+              )}
 
-            <div>
               <button
                 type="button"
-                className="aura-header-action"
-                aria-label="Nova conversa"
-                onClick={startNewConversation}
+                className={`aura-topbar-icon-btn ${activeNav === "config" ? "is-active" : ""}`}
+                onClick={() => handleNavigation("config")}
+                aria-label="Configurações da AURA"
+                aria-current={activeNav === "config" ? "page" : undefined}
+                title="Configurações"
               >
-                <Plus size={17} aria-hidden="true" />
+                <Settings size={16} strokeWidth={1.75} aria-hidden="true" />
+              </button>
+
+              <button
+                type="button"
+                className="aura-topbar-new"
+                onClick={startNewConversation}
+                aria-label="Nova conversa"
+              >
+                <Plus size={15} strokeWidth={2} aria-hidden="true" />
+                <span>Nova</span>
               </button>
             </div>
           </header>
@@ -2756,25 +2811,19 @@ export default function AuraEducacube() {
                 <div className="aura-welcome-stage">
                   <div className="aura-welcome">
                     <span className="aura-welcome-kicker">
-                      AURA · ASSISTENTE PEDAGÓGICA
+                      AURA · EDUCACUBE
                     </span>
 
                     <h1 className="aura-welcome-title">
-                      {usuarioPapel === "professor" ? (
-                        <>
-                          O que vamos <em>preparar</em> hoje?
-                        </>
-                      ) : (
-                        <>
-                          Por onde <em>começamos</em> hoje?
-                        </>
-                      )}
+                      {usuarioPapel === "professor"
+                        ? "Sua mesa de aula, em foco."
+                        : "Estudo com clareza e método."}
                     </h1>
 
                     <p className="aura-welcome-subtitle">
                       {usuarioPapel === "professor"
-                        ? "Traga um tema, um PDF ou uma turma — eu estruturo aulas, provas e roteiros com você."
-                        : "Traga um tema, um PDF ou uma dúvida — eu estruturo o estudo e as questões com você."}
+                        ? "Planos alinhados à BNCC, avaliações com gabarito e leitura de materiais em segundos."
+                        : "Transforme livros, PDFs e anotações em roteiros, resumos e questões comentadas."}
                     </p>
                   </div>
 
