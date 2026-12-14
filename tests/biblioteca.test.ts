@@ -117,13 +117,14 @@ test("gerarSinopsePedagogica preserva sinopse existente e gera sinopse por area 
   );
 
   const gerada = gerarSinopsePedagogica({
-    titulo: "Atenção na Escola",
+    titulo: "Dislexia e Atenção na Escola",
     autor: "Dra. Ana",
     categoria: "TDAH",
     descricao: "",
   });
-  assert.match(gerada, /TDAH/);
+  assert.match(gerada, /Dislexia e Atenção na Escola/);
   assert.match(gerada, /Dra\. Ana/);
+  assert.match(gerada, /TDAH/);
 });
 
 test("obterCandidatosCapa retorna URLs seguras e fallbacks do Google Drive", () => {

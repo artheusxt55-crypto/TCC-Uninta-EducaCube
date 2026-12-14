@@ -303,8 +303,31 @@ export function registrarRecente(uid: string | null | undefined, id: string): st
   return proximos;
 }
 
-const CACHE_KEY = "educacube_cubeteca_cache_v1";
+const CACHE_KEY = "educacube_cubeteca_cache_v2";
 const CACHE_TTL_MS = 5 * 60 * 1000;
+
+const TEMAS_TITULO: readonly { padrao: RegExp; foco: string }[] = [
+  { padrao: /\bdislex|\bdiscalcul|\bdisgraf|\bdisortograf/, foco: "identificação e estratégias de apoio para dificuldades específicas de leitura, escrita e cálculo" },
+  { padrao: /\bfuncoes?\s+executiv|\bmemoria|\batencao|\bfoco/, foco: "atenção, memória de trabalho, planejamento e autorregulação no processo de aprendizagem" },
+  { padrao: /\bautis|\btea\b|\bespectro/, foco: "comunicação, inclusão escolar e adaptações pedagógicas para estudantes no espectro autista" },
+  { padrao: /\btdah|\bhiperativ|\bdeficit\s+de\s+atencao/, foco: "manejo da atenção, organização da rotina e mediação pedagógica voltada ao TDAH" },
+  { padrao: /\bpsicofarmac|\bfarmacolog|\bmedicament|\bpsicotrop/, foco: "mecanismos de ação, uso clínico e impactos educacionais do acompanhamento psicofarmacológico" },
+  { padrao: /\balfabetiz|\bletramento|\bleitura|\bescrita/, foco: "práticas de alfabetização, compreensão leitora e consolidação da escrita em sala de aula" },
+  { padrao: /\binclus|\bacessibil|\baee\b|\bdeficien|\bdua\b/, foco: "diretrizes de educação inclusiva, acessibilidade pedagógica e atendimento especializado" },
+  { padrao: /\binfanc|\bcrianc|\beducacao\s+infantil|\bprimeira\s+infanc/, foco: "desenvolvimento infantil, marcos cognitivos e práticas educativas nos anos iniciais" },
+  { padrao: /\badolesc|\bjuvent|\bensino\s+medio/, foco: "transformações cognitivas, socioemocionais e engajamento escolar na adolescência" },
+  { padrao: /\bemoc|\bansi|\bdepress|\bsaude\s+mental|\bsocioemoc/, foco: "regulação emocional, saúde mental e acolhimento socioemocional no ambiente escolar" },
+  { padrao: /\bpsicomotric|\bmotor|\bcorpo|\bmovimento/, foco: "desenvolvimento psicomotor, coordenação e sua relação com a aprendizagem" },
+  { padrao: /\blinguag|\bfono|\bfala|\bcomunicac/, foco: "desenvolvimento da linguagem, comunicação funcional e mediação pedagógica" },
+  { padrao: /\bavaliac|\bdiagnost|\bintervenc|\bprotocolo/, foco: "critérios de avaliação, observação sistemática e planos práticos de intervenção" },
+  { padrao: /\bjogo|\bludic|\bbrinc|\batividad|\boficin/, foco: "atividades práticas, recursos lúdicos e dinâmicas aplicáveis ao cotidiano escolar" },
+  { padrao: /\bfamilia|\bpais|\bcuidador/, foco: "parceria entre escola e família com orientações acessíveis para o acompanhamento diário" },
+  { padrao: /\bcerebr|\bplasticid|\bsinaps|\bneuro/, foco: "funcionamento cerebral, neuroplasticidade e evidências neurocientíficas aplicadas ao ensino" },
+  { padrao: /\bcomportament|\baba\b|\bconduta/, foco: "análise do comportamento, manejo positivo e construção de autonomia em sala" },
+  { padrao: /\bdidat|\bcurricul|\bbncc|\bplano\s+de\s+aula|\bmetodolog/, foco: "planejamento didático, metodologias ativas e organização curricular para a prática docente" },
+  { padrao: /\bdesenvolviment/, foco: "etapas do desenvolvimento humano e seus reflexos na aprendizagem escolar" },
+  { padrao: /\bpsicolog/, foco: "fundamentos psicológicos que explicam motivação, vínculos e processos de aprendizagem" },
+];
 
 export function gerarSinopsePedagogica(dados: {
   titulo?: string | null;
@@ -319,45 +342,44 @@ export function gerarSinopsePedagogica(dados: {
     typeof dados.titulo === "string" && dados.titulo.trim()
       ? dados.titulo.trim()
       : "esta obra";
-  const autor =
-    typeof dados.autor === "string" && dados.autor.trim()
-      ? ` de ${dados.autor.trim()}`
-      : "";
+  const autorLimpo =
+    typeof dados.autor === "string" && dados.autor.trim() ? dados.autor.trim() : "";
   const cat =
     typeof dados.categoria === "string" && dados.categoria.trim()
       ? dados.categoria.trim()
       : "Pedagogia";
-  const catNorm = normalizarTexto(cat);
 
-  if (catNorm.includes("tdah") || catNorm.includes("atencao") || catNorm.includes("hiperativ")) {
-    return `Obra${autor} voltada à compreensão do TDAH, reunindo fundamentos clínicos e estratégias pedagógicas de atenção, organização e mediação em sala de aula.`;
-  }
-  if (catNorm.includes("tea") || catNorm.includes("autis")) {
-    return `Referência${autor} dedicada ao Transtorno do Espectro Autista (TEA), com orientações práticas para comunicação, inclusão escolar e adaptações curriculares.`;
-  }
-  if (catNorm.includes("psicofarmac")) {
-    return `Guia técnico${autor} sobre psicofarmacologia aplicada ao contexto educacional e clínico, abordando mecanismos de ação, efeitos e acompanhamento interdisciplinar.`;
-  }
-  if (catNorm.includes("neuro")) {
-    return `Estudo${autor} em ${cat}, conectando achados sobre memória, plasticidade cerebral e funções executivas às práticas cotidianas de ensino e aprendizagem.`;
-  }
-  if (catNorm.includes("desenvolvimento")) {
-    return `Material${autor} sobre ${cat}, examinando marcos cognitivos, socioemocionais e motores que orientam o acompanhamento escolar em cada etapa.`;
-  }
-  if (catNorm.includes("psicolog")) {
-    return `Leitura${autor} na área de ${cat}, explorando processos emocionais, motivação e relações interpessoais fundamentais para o ambiente educativo.`;
-  }
-  if (catNorm.includes("alfabetiz") || catNorm.includes("leitura")) {
-    return `Obra${autor} voltada à alfabetização e letramento, com propostas didáticas e sequências práticas para consolidar leitura e escrita.`;
-  }
-  if (catNorm.includes("inclus")) {
-    return `Referência${autor} em educação inclusiva, reunindo diretrizes de acessibilidade pedagógica, desenho universal para a aprendizagem e atendimento especializado.`;
-  }
-  if (catNorm.includes("didat") || catNorm.includes("pedagog") || catNorm.includes("ensin")) {
-    return `Texto de referência${autor} em ${cat}, trazendo fundamentos teóricos e ferramentas aplicáveis ao planejamento de aulas e à mediação docente.`;
+  const textoAnalise = normalizarTexto(`${titulo} ${cat}`);
+  const focos: string[] = [];
+  for (const tema of TEMAS_TITULO) {
+    if (tema.padrao.test(textoAnalise)) {
+      focos.push(tema.foco);
+      if (focos.length >= 2) break;
+    }
   }
 
-  return `Obra${autor} catalogada em ${cat} na CubeTeca, selecionada como material de apoio para estudo, pesquisa acadêmica e preparação de aulas sobre "${titulo}".`;
+  const ehManual = /\b(manual|guia|cartilha|caderno|protocolo|livro\s+de\s+atividades)\b/.test(
+    normalizarTexto(titulo),
+  );
+  const abertura = ehManual
+    ? `Guia prático sobre "${titulo}"`
+    : `Em "${titulo}"`;
+  const autoria = autorLimpo ? `, ${autorLimpo}` : "";
+
+  if (focos.length > 0) {
+    const verbo = ehManual
+      ? autorLimpo
+        ? ` (${autorLimpo}), reunindo `
+        : ", reunindo "
+      : autorLimpo
+        ? " aborda "
+        : " explora ";
+    const corpo =
+      focos.length === 2 ? `${focos[0]}, articulados a ${focos[1]}` : focos[0];
+    return `${abertura}${ehManual ? "" : autoria}${verbo}${corpo}, com aplicação direta em ${cat}.`;
+  }
+
+  return `${abertura}${autoria} apresenta fundamentos e referências práticas em ${cat}, apoiando estudos, pesquisas e planejamento de aulas sobre o tema.`;
 }
 
 export function lerCacheBiblioteca(): MaterialBiblioteca[] | null {

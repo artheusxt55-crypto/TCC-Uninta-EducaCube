@@ -1158,12 +1158,12 @@
 }
 
 .ct-book__synopsis {
-  margin-top: 0.15rem;
+  margin-top: 0.2rem;
   font-size: 0.8125rem;
-  line-height: 1.46;
+  line-height: 1.48;
   color: var(--edu-text-muted, #C6C4D4);
   display: -webkit-box;
-  -webkit-line-clamp: 2;
+  -webkit-line-clamp: 3;
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
