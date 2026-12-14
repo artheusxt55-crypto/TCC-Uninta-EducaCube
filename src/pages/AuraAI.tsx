@@ -2410,48 +2410,40 @@ export default function AuraEducacube() {
         <aside
           id="aura-sidebar"
           className={`aura-sidebar ${sidebarOpen ? "open" : ""}`}
-          aria-label="Navegação da AURA"
+          aria-label="Histórico e navegação da AURA"
         >
-          <div className="aura-sidebar-top">
-            <div className="aura-brand">
-              <div className="aura-brand-mark">
-                <img
-                  src="/logo-cubeteca.webp"
-                  alt=""
-                  width={28}
-                  height={29}
-                  className="aura-brand-logo"
-                  decoding="async"
-                />
-              </div>
-
-              <div className="aura-brand-name">
-                <span>
-                  Educa<em className="aura-brand-cube">Cube</em>
-                </span>
-                <b>AURA · Assistente</b>
-              </div>
+          <div className="aura-drawer-header">
+            <div className="aura-drawer-heading">
+              <span className="aura-drawer-title">Conversas</span>
+              <span className="aura-drawer-count">
+                {conversations.length}
+              </span>
             </div>
 
-            <button
-              type="button"
-              className="aura-drawer-close"
-              onClick={() => setSidebarOpen(false)}
-              aria-label="Fechar menu"
-            >
-              <X size={18} aria-hidden="true" />
-            </button>
-          </div>
+            <div className="aura-drawer-controls">
+              <button
+                type="button"
+                className="aura-drawer-icon-btn"
+                onClick={() => {
+                  startNewConversation();
+                  setSidebarOpen(false);
+                }}
+                aria-label="Nova conversa"
+                title="Nova conversa"
+              >
+                <Plus size={16} strokeWidth={1.9} aria-hidden="true" />
+              </button>
 
-          <div className="aura-sidebar-top">
-            <button
-              type="button"
-              className="aura-new-chat"
-              onClick={startNewConversation}
-            >
-              <Plus size={16} aria-hidden="true" />
-              <span>Nova conversa</span>
-            </button>
+              <button
+                type="button"
+                className="aura-drawer-icon-btn"
+                onClick={() => setSidebarOpen(false)}
+                aria-label="Fechar painel"
+                title="Fechar"
+              >
+                <X size={16} strokeWidth={1.85} aria-hidden="true" />
+              </button>
+            </div>
           </div>
 
           <nav className="aura-navigation" aria-label="Áreas da AURA">
@@ -2467,7 +2459,7 @@ export default function AuraEducacube() {
                   aria-current={active ? "page" : undefined}
                   onClick={() => handleNavigation(item.id)}
                 >
-                  <Icon size={17} strokeWidth={1.75} aria-hidden="true" />
+                  <Icon size={16} strokeWidth={1.75} aria-hidden="true" />
                   <span>{item.label}</span>
                 </button>
               );
@@ -2476,22 +2468,46 @@ export default function AuraEducacube() {
 
           <div className="aura-history">
             <div className="aura-history-search">
-              <Search size={14} aria-hidden="true" />
+              <Search size={14} strokeWidth={1.8} aria-hidden="true" />
 
               <input
                 value={historySearch}
                 onChange={(event) => setHistorySearch(event.target.value)}
-                placeholder="Buscar conversas"
+                placeholder="Filtrar conversas..."
                 aria-label="Buscar conversas"
               />
             </div>
 
             {historyGroups.length === 0 && (
-              <p className="aura-history-empty">
-                {historySearch.trim()
-                  ? "Nenhuma conversa encontrada."
-                  : "Suas conversas com a AURA aparecerão aqui."}
-              </p>
+              <div className="aura-history-empty-card">
+                <div className="aura-history-empty-mark" aria-hidden="true">
+                  <svg width="18" height="18" viewBox="0 0 16 16" fill="none">
+                    <path
+                      d="M8 1.75L13.5 4.9V11.1L8 14.25L2.5 11.1V4.9L8 1.75Z"
+                      stroke="currentColor"
+                      strokeWidth="1.3"
+                      strokeLinejoin="round"
+                    />
+                    <path
+                      d="M8 8V14.25M8 8L13.5 4.9M8 8L2.5 4.9"
+                      stroke="currentColor"
+                      strokeWidth="1.2"
+                      strokeLinejoin="round"
+                      opacity="0.65"
+                    />
+                  </svg>
+                </div>
+                <p className="aura-history-empty-title">
+                  {historySearch.trim()
+                    ? "Nada encontrado"
+                    : "Nenhuma conversa ainda"}
+                </p>
+                <p className="aura-history-empty">
+                  {historySearch.trim()
+                    ? "Tente buscar por outro termo ou assunto."
+                    : "Seus diálogos, planos e resumos com a Aura ficarão organizados aqui."}
+                </p>
+              </div>
             )}
 
             {historyGroups.map((group) => (
@@ -2601,41 +2617,33 @@ export default function AuraEducacube() {
           </div>
 
           <div className="aura-sidebar-bottom">
-            <Link
-              to={usuarioPapel ? rotaDoPapel(usuarioPapel) : "/login"}
-              className="aura-sidebar-user aura-sidebar-user-link"
-            >
-              <div className="aura-sidebar-user-avatar">
-                <ArrowLeft size={14} strokeWidth={2} aria-hidden="true" />
-              </div>
-
-              <div className="aura-sidebar-user-info">
-                <div className="aura-sidebar-user-name">Voltar ao painel</div>
-
-                <div className="aura-sidebar-user-status">
-                  {usuarioPapel === "professor"
-                    ? "Docente · EducaCube"
-                    : usuarioPapel === "aluno"
-                      ? "Discente · EducaCube"
-                      : "EducaCube AURA"}
-                </div>
-              </div>
-            </Link>
-
-            <div className="aura-sidebar-user">
-              <div className="aura-sidebar-user-avatar">
-                <User size={14} strokeWidth={2} aria-hidden="true" />
-              </div>
-
-              <div className="aura-sidebar-user-info">
-                <div className="aura-sidebar-user-name">
-                  {usuarioNome || "Modo visualização"}
+            <div className="aura-drawer-footer-row">
+              <div className="aura-drawer-account">
+                <div className="aura-sidebar-user-avatar">
+                  <User size={13} strokeWidth={2} aria-hidden="true" />
                 </div>
 
-                <div className="aura-sidebar-user-status">
-                  {usuarioEmail || "Acesso temporário · EducaCube"}
+                <div className="aura-sidebar-user-info">
+                  <div className="aura-sidebar-user-name">
+                    {usuarioNome || "Visitante"}
+                  </div>
+                  <div className="aura-sidebar-user-status">
+                    {usuarioPapel === "professor"
+                      ? "Docente"
+                      : usuarioPapel === "aluno"
+                        ? "Discente"
+                        : "Modo prévia"}
+                  </div>
                 </div>
               </div>
+
+              <Link
+                to={usuarioPapel ? rotaDoPapel(usuarioPapel) : "/login"}
+                className="aura-drawer-back-pill"
+              >
+                <ArrowLeft size={13} strokeWidth={2} aria-hidden="true" />
+                <span>{usuarioPapel ? "Painel" : "Entrar"}</span>
+              </Link>
             </div>
           </div>
         </aside>
