@@ -18,18 +18,14 @@ import {
 import { Link } from "react-router-dom";
 
 import {
-  Box,
   MessageCircle,
   FileText,
   BookOpen,
   FilePenLine,
   Folder,
   Settings,
-  Paperclip,
-  Send,
-  Square,
-  Mic,
   ArrowLeft,
+  ArrowRight,
   Check,
   User,
   WifiOff,
@@ -44,11 +40,14 @@ import {
   Volume2,
   VolumeX,
   AlertTriangle,
-  Menu,
+  PanelLeft,
   X,
 } from "lucide-react";
 
-import NeuralOrb, {
+import MeshDriftBackground from "../components/aura/MeshDriftBackground";
+import { PromptInput } from "../components/ui/ai-chat-input";
+
+import {
   type AuraState,
 } from "../components/NeuralOrb";
 
@@ -328,51 +327,7 @@ const DAY = 24 * HOUR;
          
                                                                       
 
-const easePremium = [0.22, 1, 0.36, 1] as const;
-
-const fadeUp = {
-  hidden: {
-    opacity: 0,
-    y: 18,
-    filter: "blur(8px)",
-  },
-  visible: {
-    opacity: 1,
-    y: 0,
-    filter: "blur(0px)",
-    transition: {
-      duration: 0.65,
-      ease: easePremium,
-    },
-  },
-};
-
-const listContainer = {
-  hidden: {},
-  visible: {
-    transition: {
-      staggerChildren: 0.065,
-      delayChildren: 0.08,
-    },
-  },
-};
-
-const listItem = {
-  hidden: {
-    opacity: 0,
-    y: 10,
-    filter: "blur(4px)",
-  },
-  visible: {
-    opacity: 1,
-    y: 0,
-    filter: "blur(0px)",
-    transition: {
-      duration: 0.48,
-      ease: easePremium,
-    },
-  },
-};
+const easePremium = [0.16, 1, 0.3, 1] as const;
 
                                                                    
           
@@ -517,128 +472,9 @@ const AURA_STATE_LABELS: Record<
                  
                                                                       
 
-function AnimatedWelcomeTitle({
-  reducedMotion,
-}: {
-  reducedMotion: boolean;
-}) {
-  const firstLine =
-    "A inteligência educacional";
-
-  const secondBefore =
-    "do ";
-
-  const accent =
-    "EducaCube";
-
-  const secondAfter =
-    ", à sua disposição.";
-
-  const renderCharacters = (
-    text: string,
-    offset: number,
-    className = ""
-  ) =>
-    Array.from(text).map(
-      (character, index) => {
-        const delay =
-          0.12 +
-          (offset + index) * 0.018;
-
-        if (reducedMotion) {
-          return (
-            <span
-              key={`${offset}-${index}`}
-              className={`aura-title-char ${className}`}
-            >
-              {character === " "
-                ? "\u00A0"
-                : character}
-            </span>
-          );
-        }
-
-        return (
-          <motion.span
-            key={`${offset}-${index}`}
-            className={`aura-title-char ${className}`}
-            initial={{
-              opacity: 0,
-              y: 18,
-              filter: "blur(7px)",
-              scale: 0.985,
-            }}
-            animate={{
-              opacity: 1,
-              y: 0,
-              filter: "blur(0px)",
-              scale: 1,
-            }}
-            transition={{
-              duration: 0.62,
-              delay,
-              ease: easePremium,
-            }}
-          >
-            {character === " "
-              ? "\u00A0"
-              : character}
-          </motion.span>
-        );
-      }
-    );
-
-  return (
-    <div
-      className="aura-welcome-title"
-      aria-label="A inteligência educacional do EducaCube, à sua disposição."
-    >
-      <span className="aura-title-line">
-        {renderCharacters(
-          firstLine,
-          0
-        )}
-      </span>
-
-      <br />
-
-      <span className="aura-title-line">
-        {renderCharacters(
-          secondBefore,
-          firstLine.length
-        )}
-
-        <em>
-          {renderCharacters(
-            accent,
-            firstLine.length +
-              secondBefore.length,
-            "aura-title-accent"
-          )}
-        </em>
-
-        {renderCharacters(
-          secondAfter,
-          firstLine.length +
-            secondBefore.length +
-            accent.length
-        )}
-      </span>
-    </div>
-  );
-}
-
-                                                                   
-            
-                                                                      
-
 export default function AuraEducacube() {
   const reducedMotion =
     useReducedMotion();
-
-                                                                     
-                    
-                                                                        
 
   const [isTouch, setIsTouch] = useState(false);
 
@@ -673,14 +509,6 @@ export default function AuraEducacube() {
     return () =>
       mq.removeListener(handler);
   }, []);
-
-  const hoverEnabled =
-    !isTouch && !reducedMotion;
-
-  const hoverProps = <T extends object>(
-    props: T
-  ) =>
-    hoverEnabled ? props : undefined;
 
                                                                      
           
@@ -767,6 +595,12 @@ export default function AuraEducacube() {
     () => auth.currentUser?.email || ""
   );
 
+  const [usuarioFoto, setUsuarioFoto] = useState<string>(
+    () => auth.currentUser?.photoURL || ""
+  );
+
+  const [fotoErro, setFotoErro] = useState(false);
+
   const [usuarioPapel, setUsuarioPapel] = useState<Papel | null>(null);
 
   const [confirmandoExclusaoId, setConfirmandoExclusaoId] =
@@ -832,6 +666,9 @@ export default function AuraEducacube() {
   >([]);
 
   const [anexoAviso, setAnexoAviso] =
+    useState("");
+
+  const [avisoVoz, setAvisoVoz] =
     useState("");
 
   const [assistente, setAssistente] =
@@ -913,6 +750,8 @@ export default function AuraEducacube() {
         setUsuarioUid(null);
         setUsuarioNome("");
         setUsuarioEmail("");
+        setUsuarioFoto("");
+        setFotoErro(false);
         setUsuarioPapel(null);
         setConversations([]);
         messagesRef.current = [];
@@ -925,6 +764,8 @@ export default function AuraEducacube() {
         user.displayName || user.email?.split("@")[0] || "Usuário"
       );
       setUsuarioEmail(user.email || "");
+      setUsuarioFoto(user.photoURL || "");
+      setFotoErro(false);
 
       void buscarPapel(user)
         .then((papel) => {
@@ -1857,12 +1698,14 @@ export default function AuraEducacube() {
       speechWindow.webkitSpeechRecognition;
 
     if (!Recognition) {
-      alert(
-        "Seu navegador não oferece reconhecimento de voz. Tente usar o Google Chrome ou Opera."
+      setAvisoVoz(
+        "Seu navegador não oferece reconhecimento de voz. Tente usar o Google Chrome ou Edge."
       );
 
       return;
     }
+
+    setAvisoVoz("");
 
     if (recognitionRef.current) {
       stopMicrophone();
@@ -1964,12 +1807,14 @@ export default function AuraEducacube() {
       typeof window === "undefined" ||
       !("speechSynthesis" in window)
     ) {
-      alert(
-        "Seu navegador não oferece leitura de voz."
+      setAvisoVoz(
+        "Seu navegador não oferece leitura em voz alta."
       );
 
       return;
     }
+
+    setAvisoVoz("");
 
     if (speakingMessageId === message.id) {
       window.speechSynthesis.cancel();
@@ -2561,760 +2406,378 @@ export default function AuraEducacube() {
       className="aura-page"
       onKeyDown={handleGlobalKeyDown}
     >
+      <MeshDriftBackground />
       <div className="aura-layout">
+        <button
+          type="button"
+          className={`aura-mobile-overlay ${sidebarOpen ? "is-visible" : ""}`}
+          onClick={() => setSidebarOpen(false)}
+          aria-label="Fechar menu lateral"
+          aria-hidden={!sidebarOpen}
+          tabIndex={sidebarOpen ? 0 : -1}
+        />
 
-        {                                                             
-                          
-                                                                         }
-
-        <AnimatePresence>
-          {sidebarOpen && (
-            <motion.div
-              className="aura-mobile-overlay is-visible"
-              initial={
-                reducedMotion
-                  ? false
-                  : { opacity: 0 }
-              }
-              animate={{
-                opacity: 1,
-              }}
-              exit={{
-                opacity: 0,
-              }}
-              transition={{
-                duration: 0.25,
-              }}
-              onClick={() =>
-                setSidebarOpen(false)
-              }
-              aria-hidden="true"
-            />
-          )}
-        </AnimatePresence>
-
-        {                                                             
-                   
-                                                                         }
-
-        <motion.aside
+        <aside
           id="aura-sidebar"
-          className={`aura-sidebar ${
-            sidebarOpen
-              ? "open"
-              : ""
-          }`}
-            
-                        
-                               
-                                               
-             
-          initial={
-            reducedMotion
-              ? false
-              : {
-                  opacity: 0,
-                }
-          }
-          animate={{
-            opacity: 1,
-          }}
-          transition={{
-            duration: 0.55,
-            ease: easePremium,
+          className={`aura-sidebar ${sidebarOpen ? "open" : ""}`}
+          aria-label="Histórico e navegação da AURA"
+          onPointerMove={(e) => {
+            const rect = e.currentTarget.getBoundingClientRect();
+            e.currentTarget.style.setProperty("--mx", `${e.clientX - rect.left}px`);
+            e.currentTarget.style.setProperty("--my", `${e.clientY - rect.top}px`);
           }}
         >
-          <div className="aura-sidebar-top">
-            <motion.div
-              className="aura-brand"
-              initial={
-                reducedMotion
-                  ? false
-                  : {
-                      opacity: 0,
-                      y: -8,
-                    }
-              }
-              animate={{
-                opacity: 1,
-                y: 0,
-              }}
-              transition={{
-                delay: 0.1,
-                duration: 0.5,
-                ease: easePremium,
-              }}
-            >
-              <div className="aura-brand-mark">
-                <Box
-                  size={24}
-                  strokeWidth={1.6}
-                />
-              </div>
-
-              <div className="aura-brand-name">
-                EducaCube
-
-                <b>
-                  AURA · Inteligência
-                  Educacional
-                </b>
-              </div>
-            </motion.div>
-
-            <motion.button
-              type="button"
-              className="aura-drawer-close"
-              onClick={() =>
-                setSidebarOpen(false)
-              }
-              aria-label="Fechar menu"
-              whileHover={hoverProps({
-                rotate: 90,
-                scale: 1.08,
-              })}
-              whileTap={
-                reducedMotion
-                  ? undefined
-                  : { scale: 0.9 }
-              }
-            >
-              <X size={16} />
-            </motion.button>
-          </div>
-
-          <div className="aura-sidebar-top">
-            <motion.button
-              type="button"
-              className="aura-new-chat"
-              onClick={
-                startNewConversation
-              }
-              whileHover={hoverProps({
-                y: -2,
-                scale: 1.008,
-              })}
-              whileTap={
-                reducedMotion
-                  ? undefined
-                  : {
-                      scale: 0.985,
-                    }
-              }
-            >
-              <Plus size={15} />
-
-              <span>
-                Nova conversa
+          <div className="aura-drawer-header">
+            <div className="aura-drawer-heading">
+              <span className="aura-drawer-title">Conversas</span>
+              <span className="aura-drawer-count">
+                {conversations.length}
               </span>
-            </motion.button>
+            </div>
+
+            <div className="aura-drawer-controls">
+              <button
+                type="button"
+                className="aura-drawer-icon-btn"
+                onClick={() => {
+                  startNewConversation();
+                  setSidebarOpen(false);
+                }}
+                aria-label="Nova conversa"
+                title="Nova conversa"
+              >
+                <Plus size={16} strokeWidth={1.9} aria-hidden="true" />
+              </button>
+
+              <button
+                type="button"
+                className="aura-drawer-icon-btn"
+                onClick={() => setSidebarOpen(false)}
+                aria-label="Fechar painel"
+                title="Fechar"
+              >
+                <X size={16} strokeWidth={1.85} aria-hidden="true" />
+              </button>
+            </div>
           </div>
 
-          <motion.nav
-            className="aura-navigation"
-            variants={
-              listContainer
-            }
-            initial="hidden"
-            animate="visible"
-          >
-            {NAV_ITEMS.map(
-              (item) => {
-                const Icon =
-                  item.icon;
+          <nav className="aura-navigation" aria-label="Áreas da AURA">
+            {NAV_ITEMS.map((item) => {
+              const Icon = item.icon;
+              const active = activeNav === item.id;
 
-                const active =
-                  activeNav ===
-                  item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  className={`aura-nav-item ${active ? "active" : ""}`}
+                  aria-current={active ? "page" : undefined}
+                  onClick={() => handleNavigation(item.id)}
+                >
+                  <Icon size={16} strokeWidth={1.75} aria-hidden="true" />
+                  <span>{item.label}</span>
+                </button>
+              );
+            })}
+          </nav>
 
-                return (
-                  <motion.button
-                    key={item.id}
-                    type="button"
-                    className={`aura-nav-item ${
-                      active
-                        ? "active"
-                        : ""
-                    }`}
-                    onClick={() =>
-                      handleNavigation(
-                        item.id
-                      )
-                    }
-                    variants={
-                      listItem
-                    }
-                    whileHover={hoverProps(
-                      {
-                        x: 3,
-                      }
-                    )}
-                    whileTap={
-                      reducedMotion
-                        ? undefined
-                        : {
-                            scale: 0.985,
-                          }
-                    }
-                  >
-                    <Icon
-                      size={17}
-                      strokeWidth={1.8}
-                    />
-
-                    <span>
-                      {item.label}
-                    </span>
-                  </motion.button>
-                );
-              }
-            )}
-          </motion.nav>
-
-          {             }
-
-          <motion.div
-            className="aura-history"
-            initial={
-              reducedMotion
-                ? false
-                : {
-                    opacity: 0,
-                    y: 8,
-                  }
-            }
-            animate={{
-              opacity: 1,
-              y: 0,
-            }}
-            transition={{
-              delay: 0.25,
-              duration: 0.5,
-              ease: easePremium,
-            }}
-          >
+          <div className="aura-history">
             <div className="aura-history-search">
-              <Search size={13} />
+              <Search size={14} strokeWidth={1.8} aria-hidden="true" />
 
               <input
-                value={
-                  historySearch
-                }
-                onChange={(
-                  event
-                ) =>
-                  setHistorySearch(
-                    event.target
-                      .value
-                  )
-                }
-                placeholder="Buscar conversas"
+                value={historySearch}
+                onChange={(event) => setHistorySearch(event.target.value)}
+                placeholder="Filtrar conversas..."
                 aria-label="Buscar conversas"
               />
             </div>
 
-            <AnimatePresence mode="popLayout">
-              {historyGroups.length ===
-                0 && (
-                <motion.p
-                  className="aura-history-empty"
-                  initial={
-                    reducedMotion
-                      ? false
-                      : {
-                          opacity: 0,
-                        }
-                  }
-                  animate={{
-                    opacity: 1,
-                  }}
-                  exit={{
-                    opacity: 0,
-                  }}
-                >
+            {historyGroups.length === 0 && (
+              <div className="aura-history-empty-card">
+                <div className="aura-history-empty-mark" aria-hidden="true">
+                  <svg width="18" height="18" viewBox="0 0 16 16" fill="none">
+                    <path
+                      d="M8 1.75L13.5 4.9V11.1L8 14.25L2.5 11.1V4.9L8 1.75Z"
+                      stroke="currentColor"
+                      strokeWidth="1.3"
+                      strokeLinejoin="round"
+                    />
+                    <path
+                      d="M8 8V14.25M8 8L13.5 4.9M8 8L2.5 4.9"
+                      stroke="currentColor"
+                      strokeWidth="1.2"
+                      strokeLinejoin="round"
+                      opacity="0.65"
+                    />
+                  </svg>
+                </div>
+                <p className="aura-history-empty-title">
                   {historySearch.trim()
-                    ? "Nenhuma conversa encontrada."
-                    : "Suas conversas com a AURA aparecerão aqui."}
-                </motion.p>
-              )}
-            </AnimatePresence>
-
-            {historyGroups.map(
-              (group) => (
-                <motion.div
-                  key={
-                    group.label
-                  }
-                  variants={
-                    reducedMotion
-                      ? undefined
-                      : listContainer
-                  }
-                  initial={
-                    reducedMotion
-                      ? false
-                      : "hidden"
-                  }
-                  animate={
-                    reducedMotion
-                      ? undefined
-                      : "visible"
-                  }
-                >
-                  <div className="aura-history-title">
-                    {group.label}
-                  </div>
-
-                  <div className="aura-history-list">
-                    {group.items.map(
-                      (
-                        conversation
-                      ) => {
-                        const isEditing =
-                          editingConversationId ===
-                          conversation.id;
-
-                        return (
-                          <motion.div
-                            key={
-                              conversation.id
-                            }
-                            className={`aura-history-item ${
-                              activeConversationId ===
-                              conversation.id
-                                ? "active"
-                                : ""
-                            }`}
-                            variants={
-                              reducedMotion
-                                ? undefined
-                                : listItem
-                            }
-                            whileHover={hoverProps(
-                              {
-                                x: 2,
-                              }
-                            )}
-                          >
-                            {isEditing ? (
-                              <input
-                                autoFocus
-                                className="aura-history-rename-input"
-                                value={
-                                  editingConversationTitle
-                                }
-                                onChange={(
-                                  event
-                                ) =>
-                                  setEditingConversationTitle(
-                                    event
-                                      .target
-                                      .value
-                                  )
-                                }
-                                onKeyDown={(
-                                  event
-                                ) =>
-                                  handleRenameKeyDown(
-                                    event,
-                                    conversation.id
-                                  )
-                                }
-                                onBlur={() =>
-                                  saveRenameConversation(
-                                    conversation.id
-                                  )
-                                }
-                                onClick={(
-                                  event
-                                ) =>
-                                  event.stopPropagation()
-                                }
-                              />
-                            ) : (
-                              <>
-                                <button
-                                  type="button"
-                                  className="aura-history-item-trigger"
-                                  onClick={() => {
-                                    setConfirmandoExclusaoId(null);
-                                    openConversation(
-                                      conversation.id
-                                    );
-                                  }}
-                                >
-                                  <span className="aura-history-item-title">
-                                    {
-                                      conversation.title
-                                    }
-                                  </span>
-                                </button>
-
-                                <div className="aura-history-item-actions">
-                                  {confirmandoExclusaoId === conversation.id ? (
-                                    <>
-                                      <button
-                                        type="button"
-                                        className="aura-history-action aura-history-confirm"
-                                        aria-label={`Confirmar exclusão de ${conversation.title}`}
-                                        onClick={(event) =>
-                                          confirmarExcluirConversa(
-                                            event,
-                                            conversation.id
-                                          )
-                                        }
-                                      >
-                                        <Check size={14} />
-                                      </button>
-                                      <button
-                                        type="button"
-                                        className="aura-history-action"
-                                        aria-label="Cancelar exclusão"
-                                        onClick={(event) => {
-                                          event.stopPropagation();
-                                          setConfirmandoExclusaoId(null);
-                                        }}
-                                      >
-                                        <X size={14} />
-                                      </button>
-                                    </>
-                                  ) : (
-                                    <>
-                                      <motion.button
-                                        type="button"
-                                        className="aura-history-action"
-                                        aria-label="Renomear conversa"
-                                        onClick={(
-                                          event
-                                        ) =>
-                                          startRenameConversation(
-                                            event,
-                                            conversation
-                                          )
-                                        }
-                                        whileHover={hoverProps(
-                                          {
-                                            scale: 1.12,
-                                          }
-                                        )}
-                                        whileTap={
-                                          reducedMotion
-                                            ? undefined
-                                            : {
-                                                scale: 0.9,
-                                              }
-                                        }
-                                      >
-                                        <Pencil
-                                          size={
-                                            14
-                                          }
-                                        />
-                                      </motion.button>
-
-                                      <motion.button
-                                        type="button"
-                                        className="aura-history-action"
-                                        aria-label="Excluir conversa"
-                                        onClick={(
-                                          event
-                                        ) => {
-                                          event.stopPropagation();
-                                          setConfirmandoExclusaoId(conversation.id);
-                                        }}
-                                        whileHover={hoverProps(
-                                          {
-                                            scale: 1.12,
-                                          }
-                                        )}
-                                        whileTap={
-                                          reducedMotion
-                                            ? undefined
-                                            : {
-                                                scale: 0.9,
-                                              }
-                                        }
-                                      >
-                                        <Trash2
-                                          size={
-                                            14
-                                          }
-                                        />
-                                      </motion.button>
-                                    </>
-                                  )}
-                                </div>
-                              </>
-                            )}
-                          </motion.div>
-                        );
-                      }
-                    )}
-                  </div>
-                </motion.div>
-              )
+                    ? "Nada encontrado"
+                    : "Nenhuma conversa ainda"}
+                </p>
+                <p className="aura-history-empty">
+                  {historySearch.trim()
+                    ? "Tente buscar por outro termo ou assunto."
+                    : "Seus diálogos, planos e resumos com a Aura ficarão organizados aqui."}
+                </p>
+              </div>
             )}
-          </motion.div>
 
-          {                    }
+            {historyGroups.map((group) => (
+              <div key={group.label}>
+                <div className="aura-history-title">{group.label}</div>
 
-          <motion.div
-            className="aura-sidebar-bottom"
-            initial={
-              reducedMotion
-                ? false
-                : {
-                    opacity: 0,
-                    y: 10,
-                  }
-            }
-            animate={{
-              opacity: 1,
-              y: 0,
-            }}
-            transition={{
-              delay: 0.35,
-              duration: 0.5,
-              ease: easePremium,
-            }}
-          >
-            <Link
-              to={usuarioPapel ? rotaDoPapel(usuarioPapel) : "/login"}
-              className="aura-sidebar-user aura-sidebar-user-link"
-            >
-              <div className="aura-sidebar-user-avatar">
-                <ArrowLeft
-                  size={14}
-                  strokeWidth={2}
-                />
+                <div className="aura-history-list">
+                  {group.items.map((conversation) => {
+                    const isEditing = editingConversationId === conversation.id;
+
+                    return (
+                      <div
+                        key={conversation.id}
+                        className={`aura-history-item ${
+                          activeConversationId === conversation.id ? "active" : ""
+                        }`}
+                      >
+                        {isEditing ? (
+                          <input
+                            autoFocus
+                            className="aura-history-rename-input"
+                            value={editingConversationTitle}
+                            onChange={(event) =>
+                              setEditingConversationTitle(event.target.value)
+                            }
+                            onKeyDown={(event) =>
+                              handleRenameKeyDown(event, conversation.id)
+                            }
+                            onBlur={() => saveRenameConversation(conversation.id)}
+                            onClick={(event) => event.stopPropagation()}
+                          />
+                        ) : (
+                          <>
+                            <button
+                              type="button"
+                              className="aura-history-item-trigger"
+                              onClick={() => {
+                                setConfirmandoExclusaoId(null);
+                                openConversation(conversation.id);
+                              }}
+                            >
+                              <span className="aura-history-item-title">
+                                {conversation.title}
+                              </span>
+                            </button>
+
+                            <div className="aura-history-item-actions">
+                              {confirmandoExclusaoId === conversation.id ? (
+                                <>
+                                  <button
+                                    type="button"
+                                    className="aura-history-action aura-history-confirm"
+                                    aria-label={`Confirmar exclusão de ${conversation.title}`}
+                                    onClick={(event) =>
+                                      confirmarExcluirConversa(event, conversation.id)
+                                    }
+                                  >
+                                    <Check size={14} aria-hidden="true" />
+                                  </button>
+                                  <button
+                                    type="button"
+                                    className="aura-history-action"
+                                    aria-label="Cancelar exclusão"
+                                    onClick={(event) => {
+                                      event.stopPropagation();
+                                      setConfirmandoExclusaoId(null);
+                                    }}
+                                  >
+                                    <X size={14} aria-hidden="true" />
+                                  </button>
+                                </>
+                              ) : (
+                                <>
+                                  <button
+                                    type="button"
+                                    className="aura-history-action"
+                                    aria-label="Renomear conversa"
+                                    onClick={(event) =>
+                                      startRenameConversation(event, conversation)
+                                    }
+                                  >
+                                    <Pencil size={14} aria-hidden="true" />
+                                  </button>
+
+                                  <button
+                                    type="button"
+                                    className="aura-history-action"
+                                    aria-label="Excluir conversa"
+                                    onClick={(event) => {
+                                      event.stopPropagation();
+                                      setConfirmandoExclusaoId(conversation.id);
+                                    }}
+                                  >
+                                    <Trash2 size={14} aria-hidden="true" />
+                                  </button>
+                                </>
+                              )}
+                            </div>
+                          </>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
               </div>
+            ))}
+          </div>
 
-              <div className="aura-sidebar-user-info">
-                <div className="aura-sidebar-user-name">
-                  Voltar ao painel
+          <div className="aura-sidebar-bottom">
+            <div className="aura-drawer-footer-row">
+              <div className="aura-drawer-account">
+                <div className="aura-sidebar-user-avatar">
+                  {usuarioFoto && !fotoErro ? (
+                    <img
+                      src={usuarioFoto}
+                      alt={usuarioNome || "Foto de perfil"}
+                      className="aura-sidebar-user-photo"
+                      referrerPolicy="no-referrer"
+                      onError={() => setFotoErro(true)}
+                    />
+                  ) : (
+                    <User size={14} strokeWidth={2} aria-hidden="true" />
+                  )}
                 </div>
 
-                <div className="aura-sidebar-user-status">
-                  {usuarioPapel === "professor"
-                    ? "Docente · EducaCube"
-                    : usuarioPapel === "aluno"
-                      ? "Discente · EducaCube"
-                      : "EducaCube AURA"}
+                <div className="aura-sidebar-user-info">
+                  <div className="aura-sidebar-user-name">
+                    {usuarioNome || "Conta EducaCube"}
+                  </div>
+                  <div className="aura-sidebar-user-status" title={usuarioEmail}>
+                    {usuarioEmail || "Conta verificada"}
+                  </div>
                 </div>
               </div>
-            </Link>
 
-            <div className="aura-sidebar-user">
-              <div className="aura-sidebar-user-avatar">
-                <User
-                  size={14}
-                  strokeWidth={2}
-                />
-              </div>
-
-              <div className="aura-sidebar-user-info">
-                <div className="aura-sidebar-user-name">
-                  {usuarioNome || "Usuário autenticado"}
-                </div>
-
-                <div className="aura-sidebar-user-status">
-                  {usuarioEmail || "Conta verificada"}
-                </div>
-              </div>
+              <Link
+                to={usuarioPapel ? rotaDoPapel(usuarioPapel) : "/app/dashboard/aluno"}
+                className="aura-drawer-back-pill"
+              >
+                <ArrowLeft size={13} strokeWidth={2} aria-hidden="true" />
+                <span>Painel</span>
+              </Link>
             </div>
-          </motion.div>
-        </motion.aside>
-
-        {                                                             
-                
-                                                                         }
+          </div>
+        </aside>
 
         <main className="aura-main">
-
-          {            }
-
-          <motion.header
-            className="aura-header"
-            initial={
-              reducedMotion
-                ? false
-                : {
-                    opacity: 0,
-                    y: -12,
-                  }
-            }
-            animate={{
-              opacity: 1,
-              y: 0,
-            }}
-            transition={{
-              duration: 0.6,
-              ease: easePremium,
-            }}
-          >
-            <div className="aura-header-left">
-
-              <motion.button
+          <header className="aura-topbar">
+            <div className="aura-topbar-left">
+              <button
                 type="button"
-                className="aura-mobile-menu-button"
-                onClick={() =>
-                  setSidebarOpen(true)
-                }
-                aria-label="Abrir menu"
-                aria-expanded={
-                  sidebarOpen
-                }
+                className="aura-topbar-icon-btn"
+                onClick={() => setSidebarOpen((open) => !open)}
+                aria-label="Abrir histórico e menu"
+                aria-expanded={sidebarOpen}
                 aria-controls="aura-sidebar"
-                whileHover={hoverProps({
-                  scale: 1.08,
-                })}
-                whileTap={
-                  reducedMotion
-                    ? undefined
-                    : {
-                        scale: 0.9,
-                      }
-                }
+                title="Histórico e menu"
               >
-                <Menu size={18} />
-              </motion.button>
+                <PanelLeft size={17} strokeWidth={1.75} aria-hidden="true" />
+              </button>
 
-              <motion.div
-                className="aura-header-logo-slot"
-                initial={
-                  reducedMotion
-                    ? false
-                    : {
-                        opacity: 0,
-                        scale: 0.8,
-                        filter:
-                          "blur(6px)",
-                      }
-                }
-                animate={{
-                  opacity: 1,
-                  scale: 1,
-                  filter:
-                    "blur(0px)",
-                }}
-                transition={{
-                  delay: 0.15,
-                  duration: 0.7,
-                  ease: easePremium,
-                }}
+              <Link
+                to={usuarioPapel ? rotaDoPapel(usuarioPapel) : "/"}
+                className="aura-topbar-brand"
+                title="Voltar ao EducaCube"
               >
                 <img
-                  src="/LogoIA.png"
-                  alt="AURA"
-                  width={32}
-                  height={32}
-                  className="aura-header-logo"
+                  src="/logo-cubeteca.webp"
+                  alt=""
+                  width={22}
+                  height={23}
+                  className="aura-topbar-logo"
+                  decoding="async"
                 />
-              </motion.div>
+                <span className="aura-topbar-wordmark">
+                  Educa<em>Cube</em>
+                </span>
+              </Link>
+            </div>
 
-              <div className="aura-header-title-group">
-                <div className="aura-header-title">
-                  AURA
-                </div>
+            <nav className="aura-topbar-nav" aria-label="Áreas da AURA">
+              {NAV_ITEMS.filter((item) => item.id !== "config").map((item) => {
+                const active = activeNav === item.id;
+                const shortLabel =
+                  item.id === "chat"
+                    ? "Chat"
+                    : item.id === "estudos"
+                      ? "Estudos"
+                      : item.id === "biblioteca"
+                        ? "Acervo"
+                        : item.id === "provas"
+                          ? "Provas"
+                          : item.id === "materiais"
+                            ? "Materiais"
+                            : item.label;
 
-                <motion.div
-                  className="aura-header-status"
-                  key={auraState}
-                  initial={
-                    reducedMotion
-                      ? false
-                      : {
-                          opacity: 0,
-                          y: 3,
-                        }
-                  }
-                  animate={{
-                    opacity: 1,
-                    y: 0,
-                  }}
-                  transition={{
-                    duration: 0.3,
-                  }}
-                >
-                  <motion.span
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    className={`aura-topbar-tab ${active ? "is-active" : ""}`}
+                    aria-current={active ? "page" : undefined}
+                    onClick={() => handleNavigation(item.id)}
+                  >
+                    {active && (
+                      <motion.span
+                        layoutId="aura-topbar-pill"
+                        className="aura-topbar-tab-pill"
+                        transition={{
+                          type: "spring",
+                          stiffness: 420,
+                          damping: 34,
+                        }}
+                      />
+                    )}
+                    <span className="aura-topbar-tab-label">{shortLabel}</span>
+                  </button>
+                );
+              })}
+            </nav>
+
+            <div className="aura-topbar-right">
+              {auraState !== "idle" && (
+                <div className="aura-live-pill" role="status">
+                  <span
                     className="aura-header-status-dot"
-                    animate={
-                      reducedMotion
-                        ? undefined
-                        : {
-                            scale:
-                              auraState ===
-                                "thinking" ||
-                              auraState ===
-                                "generating"
-                                ? [
-                                    1,
-                                    1.35,
-                                    1,
-                                  ]
-                                : 1,
-                            opacity:
-                              auraState ===
-                              "offline"
-                                ? 0.35
-                                : [
-                                    0.65,
-                                    1,
-                                    0.65,
-                                  ],
-                          }
-                    }
-                    transition={
-                      reducedMotion
-                        ? undefined
-                        : {
-                            duration: 1.5,
-                            repeat:
-                              auraState ===
-                              "offline"
-                                ? 0
-                                : Infinity,
-                            ease:
-                              "easeInOut",
-                          }
-                    }
+                    data-state={auraState}
+                    aria-hidden="true"
                   />
+                  <span>{AURA_STATE_LABELS[auraState]}</span>
+                </div>
+              )}
 
-                  <span>
-                    {
-                      AURA_STATE_LABELS[
-                        auraState
-                      ]
-                    }
-                  </span>
-                </motion.div>
-              </div>
-            </div>
-
-            <div>
-              <motion.button
+              <button
                 type="button"
-                className="aura-message-action"
-                aria-label="Nova conversa"
-                onClick={
-                  startNewConversation
-                }
-                whileHover={hoverProps({
-                  rotate: 90,
-                  scale: 1.08,
-                })}
-                whileTap={
-                  reducedMotion
-                    ? undefined
-                    : {
-                        scale: 0.9,
-                      }
-                }
+                className={`aura-topbar-icon-btn ${activeNav === "config" ? "is-active" : ""}`}
+                onClick={() => handleNavigation("config")}
+                aria-label="Configurações da AURA"
+                aria-current={activeNav === "config" ? "page" : undefined}
+                title="Configurações"
               >
-                <Plus size={16} />
-              </motion.button>
+                <Settings size={16} strokeWidth={1.75} aria-hidden="true" />
+              </button>
+
+              <button
+                type="button"
+                className="aura-topbar-new"
+                onClick={startNewConversation}
+                aria-label="Nova conversa"
+              >
+                <Plus size={15} strokeWidth={2} aria-hidden="true" />
+                <span>Nova</span>
+              </button>
             </div>
-          </motion.header>
+          </header>
 
           {          }
 
@@ -3356,7 +2819,12 @@ export default function AuraEducacube() {
           )}
 
           {activeNav === "config" && (
-            <PainelConfigAura />
+            <PainelConfigAura
+              onExecutarComando={(comando) => {
+                setActiveNav("chat");
+                void sendMessage(comando);
+              }}
+            />
           )}
 
           <section
@@ -3368,712 +2836,354 @@ export default function AuraEducacube() {
             }
           >
             {!hasConversation ? (
-              <div className="aura-chat-scroll">
-                <div className="aura-chat-content">
-                  <motion.div
-                    className="aura-welcome"
-                    initial={
-                      reducedMotion
-                        ? false
-                        : "hidden"
-                    }
-                    animate={
-                      reducedMotion
-                        ? undefined
-                        : "visible"
-                    }
-                    variants={fadeUp}
-                  >
-                    <motion.div
-                      className="aura-orb-slot"
-                      initial={
-                        reducedMotion
-                          ? false
-                          : {
-                              opacity: 0,
-                              scale: 0.72,
-                              y: 12,
-                              filter:
-                                "blur(10px)",
-                            }
-                      }
-                      animate={{
-                        opacity: 1,
-                        scale: 1,
-                        y: 0,
-                        filter:
-                          "blur(0px)",
-                      }}
-                      transition={{
-                        duration: 0.9,
-                        delay: 0.05,
-                        ease: easePremium,
-                      }}
-                    >
-                      <NeuralOrb
-                        state={
-                          auraState
-                        }
-                        size={68}
-                        audioLevel={
-                          audioLevel
-                        }
-                      />
-                    </motion.div>
+              <div className="aura-chat-scroll aura-chat-scroll--welcome">
+                <div className="aura-welcome-stage">
+                  <div className="aura-welcome">
+                    <h1 className="aura-welcome-title">
+                      Como a <span className="aura-welcome-accent">Aura</span> pode lhe ajudar hoje?
+                    </h1>
 
-                    <AnimatedWelcomeTitle
-                      reducedMotion={
-                        reducedMotion ??
-                        false
+                    <p className="aura-welcome-subtitle">
+                      {usuarioPapel === "professor"
+                        ? "Planos alinhados à BNCC, avaliações com gabarito e leitura de materiais em segundos."
+                        : "Transforme livros, PDFs e anotações em roteiros, resumos e questões comentadas."}
+                    </p>
+                  </div>
+
+                  <div className="aura-welcome-composer">
+                    <PromptInput
+                      defaultExpanded
+                      fullWidth
+                      value={input}
+                      onChange={setInput}
+                      externalAttachments={attachments}
+                      onFilesSelected={(files) => {
+                        if (files instanceof FileList) {
+                          addFiles(files);
+                        } else {
+                          const dt = new DataTransfer();
+                          files.forEach((f) => dt.items.add(f));
+                          addFiles(dt.files);
+                        }
+                      }}
+                      onRemoveExternalAttachment={removeAttachment}
+                      isBusy={isBusy}
+                      onStopGenerating={handleStopGenerating}
+                      disabled={!isOnline}
+                      isTouch={isTouch}
+                      placeholder={
+                        isOnline
+                          ? "Escreva sua pergunta, cole um texto ou arraste um PDF..."
+                          : "Sem conexão no momento..."
                       }
+                      notice={anexoAviso || avisoVoz}
+                      onDismissNotice={() => {
+                        setAnexoAviso("");
+                        setAvisoVoz("");
+                      }}
+                      onVoiceStateChange={(recording, level) => {
+                        setMicActive(recording);
+                        setAudioLevel(level);
+                        setAuraState(
+                          recording
+                            ? "listening"
+                            : isOnlineRef.current
+                              ? "idle"
+                              : "offline"
+                        );
+                      }}
+                      onVoiceError={(msg) => setAvisoVoz(msg)}
+                      onSubmit={(text, meta) => {
+                        const trimmed = text.trim();
+                        if (!trimmed && !attachments.some((a) => a.status === "pronto")) {
+                          return;
+                        }
+                        let finalPrompt = trimmed;
+                        if (trimmed && !trimmed.startsWith("/")) {
+                          const tags: string[] = [];
+                          if (meta.model && meta.model !== "AURA Pedagógica") {
+                            tags.push(`Modo: ${meta.model}`);
+                          }
+                          if (meta.effort === "Rápido") {
+                            tags.push("Resposta objetiva e direta");
+                          } else if (meta.effort === "Aprofundado") {
+                            tags.push("Resposta detalhada e aprofundada");
+                          }
+                          if (tags.length > 0) {
+                            finalPrompt = `[${tags.join(" · ")}]\n${trimmed}`;
+                          }
+                        }
+                        void sendMessage(finalPrompt);
+                      }}
                     />
 
-                    <motion.p
-                      className="aura-welcome-subtitle"
-                      initial={
-                        reducedMotion
-                          ? false
-                          : {
-                              opacity: 0,
-                              y: 12,
-                              filter:
-                                "blur(6px)",
-                            }
-                      }
-                      animate={{
-                        opacity: 1,
-                        y: 0,
-                        filter:
-                          "blur(0px)",
-                      }}
-                      transition={{
-                        delay: 0.75,
-                        duration: 0.65,
-                        ease: easePremium,
-                      }}
+                    <div
+                      className="aura-quick-actions"
+                      aria-label="Atalhos pedagógicos"
                     >
-                      Explique conceitos,
-                      construa
-                      exercícios,
-                      estruture aulas
-                      e organize
-                      pesquisas — com a
-                      profundidade que o
-                      estudo pedagógico
-                      exige.
-                    </motion.p>
+                      {[
+                        {
+                          id: "plano",
+                          label: "Plano BNCC",
+                          prompt:
+                            "Crie um plano de aula estruturado e alinhado à BNCC sobre o tema que vou informar.",
+                        },
+                        {
+                          id: "prova",
+                          label: "Criar prova",
+                          prompt:
+                            "Monte uma avaliação pedagógica com questões variadas e gabarito comentado separado.",
+                        },
+                        {
+                          id: "resumo",
+                          label: "Resumir conteúdo",
+                          prompt:
+                            "Explique de forma clara e estruturada os principais conceitos do tema ou PDF que vou enviar.",
+                        },
+                      ].map((action) => (
+                        <button
+                          key={action.id}
+                          type="button"
+                          className="aura-quick-pill"
+                          onClick={() => sendMessage(action.prompt)}
+                        >
+                          <span>{action.label}</span>
+                        </button>
+                      ))}
+                    </div>
 
-                    <motion.div
-                      className="aura-suggestions"
-                      variants={
-                        listContainer
-                      }
-                      initial="hidden"
-                      animate="visible"
-                    >
-                      {SUGGESTIONS.map(
-                        (
-                          suggestion
-                        ) => {
-                          const Icon =
-                            suggestion.icon;
-
-                          return (
-                            <motion.button
-                              key={
-                                suggestion.id
-                              }
-                              type="button"
-                              className="aura-suggestion"
-                              variants={
-                                listItem
-                              }
-                              onClick={() =>
-                                sendMessage(
-                                  suggestion.prompt
-                                )
-                              }
-                              whileHover={hoverProps(
-                                {
-                                  y: -3,
-                                  scale: 1.008,
-                                }
-                              )}
-                              whileTap={
-                                reducedMotion
-                                  ? undefined
-                                  : {
-                                      scale: 0.985,
-                                    }
-                              }
-                            >
-                              <div className="aura-suggestion-title">
-                                <Icon
-                                  size={14}
-                                  style={{
-                                    display:
-                                      "inline-block",
-                                    marginRight: 7,
-                                    verticalAlign:
-                                      "middle",
-                                  }}
-                                />
-
-                                {
-                                  suggestion.label
-                                }
-                              </div>
-
-                              <div className="aura-suggestion-description">
-                                {
-                                  suggestion.detail
-                                }
-                              </div>
-                            </motion.button>
-                          );
-                        }
-                      )}
-                    </motion.div>
-                  </motion.div>
+                    <p className="aura-disclaimer">
+                      A AURA pode cometer erros. Revise informações importantes.
+                    </p>
+                  </div>
                 </div>
               </div>
             ) : (
               <div
                 className="aura-chat-scroll"
                 ref={scrollRef}
-                onScroll={
-                  handleMessagesScroll
-                }
+                onScroll={handleMessagesScroll}
               >
                 <div className="aura-chat-content">
-                  <motion.div
-                    className="aura-messages"
-                    initial={
-                      reducedMotion
-                        ? false
-                        : {
-                            opacity: 0,
-                          }
-                    }
-                    animate={{
-                      opacity: 1,
-                    }}
-                    transition={{
-                      duration: 0.4,
-                    }}
-                  >
-                    <AnimatePresence
-                      initial={false}
-                    >
-                      {messages.map(
-                        (message) => {
-                          if (
-                            message.role ===
-                            "user"
-                          ) {
-                            return (
-                              <motion.div
-                                key={
-                                  message.id
-                                }
-                                className="aura-message user"
-                                initial={
-                                  reducedMotion
-                                    ? false
-                                    : {
-                                        opacity: 0,
-                                        y: 12,
-                                        scale: 0.985,
-                                      }
-                                }
-                                animate={{
-                                  opacity: 1,
-                                  y: 0,
-                                  scale: 1,
-                                }}
-                                transition={{
-                                  duration: 0.5,
-                                  ease: easePremium,
-                                }}
-                              >
-                                <div className="aura-user-message">
-                                  {
-                                    message.content
-                                  }
-                                </div>
-                              </motion.div>
-                            );
-                          }
+                  <div className="aura-messages">
+                    {messages.map((message) => {
+                      if (message.role === "user") {
+                        return (
+                          <div key={message.id} className="aura-message user">
+                            <div className="aura-user-message">
+                              {message.content}
+                            </div>
+                          </div>
+                        );
+                      }
 
-                          if (
-                            message.status ===
-                            "error"
-                          ) {
-                            return (
-                              <motion.div
-                                key={
-                                  message.id
-                                }
-                                className="aura-error"
-                                initial={
-                                  reducedMotion
-                                    ? false
-                                    : {
-                                        opacity: 0,
-                                        y: 8,
-                                      }
-                                }
-                                animate={{
-                                  opacity: 1,
-                                  y: 0,
-                                }}
-                              >
-                                <AlertTriangle
-                                  size={15}
-                                />
+                      if (message.status === "error") {
+                        return (
+                          <div
+                            key={message.id}
+                            className="aura-error"
+                            role="alert"
+                          >
+                            <AlertTriangle size={16} aria-hidden="true" />
 
-                                <span>
-                                  Não
-                                  consegui
-                                  concluir
-                                  essa
-                                  resposta.
-                                </span>
+                            <span>Não consegui concluir essa resposta.</span>
 
-                                <button
-                                  type="button"
-                                  className="aura-message-action"
-                                  onClick={
-                                    retryLastMessage
-                                  }
-                                >
-                                  Tentar
-                                  novamente
-                                </button>
-                              </motion.div>
-                            );
-                          }
-
-                          const isSpeaking =
-                            speakingMessageId ===
-                            message.id;
-
-                          const {
-                            texto:
-                              textoVisivel,
-                            perguntas:
-                              perguntasAura,
-                          } = extrairPerguntas(
-                            message.content
-                          );
-
-                          const ehUltima =
-                            messages[
-                              messages.length -
-                                1
-                            ]?.id ===
-                            message.id;
-
-                          return (
-                            <motion.div
-                              key={
-                                message.id
-                              }
-                              className="aura-message assistant"
-                              initial={
-                                reducedMotion
-                                  ? false
-                                  : {
-                                      opacity: 0,
-                                      y: 14,
-                                      filter:
-                                        "blur(5px)",
-                                    }
-                              }
-                              animate={{
-                                opacity: 1,
-                                y: 0,
-                                filter:
-                                  "blur(0px)",
-                              }}
-                              transition={{
-                                duration: 0.62,
-                                ease: easePremium,
-                              }}
+                            <button
+                              type="button"
+                              className="aura-retry-btn"
+                              onClick={retryLastMessage}
                             >
-                              <div className="aura-assistant-message">
-                                <motion.div
-                                  className="aura-assistant-avatar"
-                                  initial={
-                                    reducedMotion
-                                      ? false
-                                      : {
-                                          opacity: 0,
-                                          scale: 0.7,
-                                        }
-                                  }
-                                  animate={{
-                                    opacity: 1,
-                                    scale: 1,
-                                  }}
-                                  transition={{
-                                    duration: 0.5,
-                                    ease: easePremium,
-                                  }}
-                                >
-                                  <Box
-                                    size={16}
-                                    strokeWidth={
-                                      1.7
-                                    }
+                              Tentar novamente
+                            </button>
+                          </div>
+                        );
+                      }
+
+                      const isSpeaking = speakingMessageId === message.id;
+
+                      const {
+                        texto: textoVisivel,
+                        perguntas: perguntasAura,
+                      } = extrairPerguntas(message.content);
+
+                      const ehUltima =
+                        messages[messages.length - 1]?.id === message.id;
+
+                      return (
+                        <div
+                          key={message.id}
+                          className="aura-message assistant"
+                        >
+                          <div className="aura-assistant-message">
+                            <div className="aura-assistant-avatar" aria-hidden="true">
+                              <img
+                                src="/logo-cubeteca.webp"
+                                alt=""
+                                width={20}
+                                height={21}
+                                className="aura-assistant-logo"
+                                decoding="async"
+                              />
+                            </div>
+
+                            <div className="aura-assistant-content">
+                              <div className="aura-assistant-name">AURA</div>
+
+                              <div className="aura-markdown">
+                                {renderAuraMarkdown(textoVisivel)}
+                              </div>
+
+                              {(() => {
+                                const documento =
+                                  respostaVeioDePedidoDeDocumento(
+                                    messages,
+                                    messages.findIndex(
+                                      (m) => m.id === message.id
+                                    )
+                                  )
+                                    ? detectarDocumento(textoVisivel)
+                                    : null;
+
+                                return documento ? (
+                                  <CartaoDocumentoAura
+                                    documento={documento}
+                                    ativo={documentoAberto === message.id}
+                                    onAbrir={() => setDocumentoAberto(message.id)}
                                   />
-                                </motion.div>
+                                ) : null;
+                              })()}
 
-                                <div className="aura-assistant-content">
-                                  <div className="aura-assistant-name">
-                                    AURA
+                              {perguntasAura.length > 0 &&
+                                ehUltima &&
+                                !isBusy &&
+                                !assistente && (
+                                  <button
+                                    type="button"
+                                    className="aura-answer-questions"
+                                    onClick={() =>
+                                      abrirPerguntasDoModelo(perguntasAura)
+                                    }
+                                  >
+                                    Responder às perguntas da AURA
+                                  </button>
+                                )}
+
+                              <div className="aura-message-actions">
+                                {textoVisivel && (
+                                  <div className="aura-tooltip-trigger">
+                                    <MenuBaixarAura
+                                      titulo={tituloDaMensagem(message)}
+                                      conteudo={textoVisivel}
+                                    />
+
+                                    <span className="aura-tooltip">Baixar</span>
                                   </div>
+                                )}
 
-                                  <div className="aura-markdown">
-                                    {renderAuraMarkdown(
-                                      textoVisivel
+                                <div className="aura-tooltip-trigger">
+                                  <button
+                                    type="button"
+                                    className="aura-message-action"
+                                    onClick={() => abrirSalvar(message)}
+                                    aria-label="Salvar na biblioteca"
+                                  >
+                                    <Bookmark size={15} aria-hidden="true" />
+                                  </button>
+
+                                  <span className="aura-tooltip">Salvar</span>
+                                </div>
+
+                                <div className="aura-tooltip-trigger">
+                                  <button
+                                    type="button"
+                                    className="aura-message-action"
+                                    onClick={() => copyMessage(message)}
+                                    aria-label="Copiar resposta"
+                                  >
+                                    {copiedMessageId === message.id ? (
+                                      <Check size={15} aria-hidden="true" />
+                                    ) : (
+                                      <Copy size={15} aria-hidden="true" />
                                     )}
-                                  </div>
+                                  </button>
 
-                                  {(() => {
-                                    const documento =
-                                      respostaVeioDePedidoDeDocumento(
-                                        messages,
-                                        messages.findIndex(
-                                          (m) =>
-                                            m.id ===
-                                            message.id
-                                        )
-                                      )
-                                        ? detectarDocumento(
-                                            textoVisivel
-                                          )
-                                        : null;
+                                  <span className="aura-tooltip">
+                                    {copiedMessageId === message.id
+                                      ? "Copiado"
+                                      : "Copiar"}
+                                  </span>
+                                </div>
 
-                                    return documento ? (
-                                      <CartaoDocumentoAura
-                                        documento={
-                                          documento
-                                        }
-                                        ativo={
-                                          documentoAberto ===
-                                          message.id
-                                        }
-                                        onAbrir={() =>
-                                          setDocumentoAberto(
-                                            message.id
-                                          )
-                                        }
-                                      />
-                                    ) : null;
-                                  })()}
+                                <div className="aura-tooltip-trigger">
+                                  <button
+                                    type="button"
+                                    className="aura-message-action"
+                                    onClick={() => regenerate(message.id)}
+                                    aria-label="Regenerar resposta"
+                                  >
+                                    <RotateCcw size={15} aria-hidden="true" />
+                                  </button>
 
-                                  {perguntasAura.length >
-                                    0 &&
-                                    ehUltima &&
-                                    !isBusy &&
-                                    !assistente && (
-                                      <button
-                                        type="button"
-                                        className="aura-answer-questions"
-                                        onClick={() =>
-                                          abrirPerguntasDoModelo(
-                                            perguntasAura
-                                          )
-                                        }
-                                      >
-                                        Responder às
-                                        perguntas da AURA
-                                      </button>
+                                  <span className="aura-tooltip">Regenerar</span>
+                                </div>
+
+                                <div className="aura-tooltip-trigger">
+                                  <button
+                                    type="button"
+                                    className="aura-message-action"
+                                    onClick={() => toggleSpeak(message)}
+                                    aria-label={
+                                      isSpeaking
+                                        ? "Parar áudio"
+                                        : "Ouvir resposta"
+                                    }
+                                  >
+                                    {isSpeaking ? (
+                                      <VolumeX size={15} aria-hidden="true" />
+                                    ) : (
+                                      <Volume2 size={15} aria-hidden="true" />
                                     )}
+                                  </button>
 
-                                  <div className="aura-message-actions">
-                                    {textoVisivel && (
-                                      <div className="aura-tooltip-trigger">
-                                        <MenuBaixarAura
-                                          titulo={tituloDaMensagem(
-                                            message
-                                          )}
-                                          conteudo={
-                                            textoVisivel
-                                          }
-                                        />
-
-                                        <span className="aura-tooltip">
-                                          Baixar
-                                        </span>
-                                      </div>
-                                    )}
-
-                                    <div className="aura-tooltip-trigger">
-                                      <motion.button
-                                        type="button"
-                                        className="aura-message-action"
-                                        onClick={() =>
-                                          abrirSalvar(
-                                            message
-                                          )
-                                        }
-                                        aria-label="Salvar na biblioteca"
-                                        whileHover={hoverProps(
-                                          {
-                                            scale: 1.1,
-                                          }
-                                        )}
-                                        whileTap={
-                                          reducedMotion
-                                            ? undefined
-                                            : {
-                                                scale: 0.88,
-                                              }
-                                        }
-                                      >
-                                        <Bookmark
-                                          size={
-                                            14
-                                          }
-                                        />
-                                      </motion.button>
-
-                                      <span className="aura-tooltip">
-                                        Salvar
-                                      </span>
-                                    </div>
-
-                                    <div className="aura-tooltip-trigger">
-                                      <motion.button
-                                        type="button"
-                                        className="aura-message-action"
-                                        onClick={() =>
-                                          copyMessage(
-                                            message
-                                          )
-                                        }
-                                        aria-label="Copiar resposta"
-                                        whileHover={hoverProps(
-                                          {
-                                            scale: 1.1,
-                                          }
-                                        )}
-                                        whileTap={
-                                          reducedMotion
-                                            ? undefined
-                                            : {
-                                                scale: 0.88,
-                                              }
-                                        }
-                                      >
-                                        <Copy
-                                          size={
-                                            14
-                                          }
-                                        />
-                                      </motion.button>
-
-                                      {copiedMessageId ===
-                                        message.id && (
-                                        <motion.span
-                                          className="aura-tooltip"
-                                          initial={{
-                                            opacity: 0,
-                                            y: 4,
-                                          }}
-                                          animate={{
-                                            opacity: 1,
-                                            y: 0,
-                                          }}
-                                        >
-                                          Copiado
-                                        </motion.span>
-                                      )}
-                                    </div>
-
-                                    <div className="aura-tooltip-trigger">
-                                      <motion.button
-                                        type="button"
-                                        className="aura-message-action"
-                                        onClick={() =>
-                                          regenerate(
-                                            message.id
-                                          )
-                                        }
-                                        aria-label="Regenerar resposta"
-                                        whileHover={hoverProps(
-                                          {
-                                            scale: 1.1,
-                                            rotate:
-                                              -8,
-                                          }
-                                        )}
-                                        whileTap={
-                                          reducedMotion
-                                            ? undefined
-                                            : {
-                                                scale: 0.88,
-                                              }
-                                        }
-                                      >
-                                        <RotateCcw
-                                          size={
-                                            14
-                                          }
-                                        />
-                                      </motion.button>
-
-                                      <span className="aura-tooltip">
-                                        Regenerar
-                                      </span>
-                                    </div>
-
-                                    <div className="aura-tooltip-trigger">
-                                      <motion.button
-                                        type="button"
-                                        className="aura-message-action"
-                                        onClick={() =>
-                                          toggleSpeak(
-                                            message
-                                          )
-                                        }
-                                        aria-label={
-                                          isSpeaking
-                                            ? "Parar áudio"
-                                            : "Ouvir resposta"
-                                        }
-                                        whileHover={hoverProps(
-                                          {
-                                            scale: 1.1,
-                                          }
-                                        )}
-                                        whileTap={
-                                          reducedMotion
-                                            ? undefined
-                                            : {
-                                                scale: 0.88,
-                                              }
-                                        }
-                                      >
-                                        {isSpeaking ? (
-                                          <VolumeX
-                                            size={
-                                              14
-                                            }
-                                          />
-                                        ) : (
-                                          <Volume2
-                                            size={
-                                              14
-                                            }
-                                          />
-                                        )}
-                                      </motion.button>
-
-                                      <span className="aura-tooltip">
-                                        {isSpeaking
-                                          ? "Parar"
-                                          : "Ouvir"}
-                                      </span>
-                                    </div>
-                                  </div>
+                                  <span className="aura-tooltip">
+                                    {isSpeaking ? "Parar" : "Ouvir"}
+                                  </span>
                                 </div>
                               </div>
-                            </motion.div>
-                          );
-                        }
-                      )}
-                    </AnimatePresence>
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })}
 
                     <AnimatePresence>
                       {isBusy && (
                         <motion.div
                           className="aura-thinking"
                           initial={
-                            reducedMotion
-                              ? false
-                              : {
-                                  opacity: 0,
-                                  y: 10,
-                                }
+                            reducedMotion ? false : { opacity: 0, y: 8 }
                           }
-                          animate={{
-                            opacity: 1,
-                            y: 0,
-                          }}
-                          exit={
-                            reducedMotion
-                              ? undefined
-                              : {
-                                  opacity: 0,
-                                  y: -5,
-                                }
-                          }
-                          transition={{
-                            duration: 0.4,
-                            ease: easePremium,
-                          }}
+                          animate={{ opacity: 1, y: 0 }}
+                          exit={reducedMotion ? undefined : { opacity: 0, y: -4 }}
+                          transition={{ duration: 0.22, ease: easePremium }}
                         >
-                          <MorphingSquare
-                            size={16}
-                          />
+                          <MorphingSquare size={15} />
 
                           <span>
-                            {auraState ===
-                            "generating"
+                            {auraState === "generating"
                               ? "AURA está respondendo"
                               : "AURA está pensando"}
                           </span>
 
-                          <span className="aura-thinking-dots">
-                            {[0, 1, 2].map(
-                              (index) => (
-                                <motion.span
-                                  key={
-                                    index
-                                  }
-                                  className="aura-thinking-dot"
-                                  animate={
-                                    reducedMotion
-                                      ? undefined
-                                      : {
-                                          y: [
-                                            0,
-                                            -4,
-                                            0,
-                                          ],
-                                          opacity:
-                                            [
-                                              0.4,
-                                              1,
-                                              0.4,
-                                            ],
-                                        }
-                                  }
-                                  transition={
-                                    reducedMotion
-                                      ? undefined
-                                      : {
-                                          duration: 0.9,
-                                          repeat:
-                                            Infinity,
-                                          delay:
-                                            index *
-                                            0.14,
-                                          ease:
-                                            "easeInOut",
-                                        }
-                                  }
-                                />
-                              )
-                            )}
+                          <span className="aura-thinking-dots" aria-hidden="true">
+                            <span className="aura-thinking-dot" />
+                            <span className="aura-thinking-dot" />
+                            <span className="aura-thinking-dot" />
                           </span>
                         </motion.div>
                       )}
                     </AnimatePresence>
-                  </motion.div>
+                  </div>
                 </div>
 
                 <AnimatePresence>
@@ -4081,487 +3191,115 @@ export default function AuraEducacube() {
                     <motion.button
                       type="button"
                       className="aura-scroll-latest"
-                      onClick={
-                        scrollToLatest
-                      }
+                      onClick={scrollToLatest}
                       initial={
                         reducedMotion
                           ? false
-                          : {
-                              opacity: 0,
-                              y: 10,
-                              scale: 0.94,
-                            }
+                          : { opacity: 0, y: 8, scale: 0.96 }
                       }
-                      animate={{
-                        opacity: 1,
-                        y: 0,
-                        scale: 1,
-                      }}
+                      animate={{ opacity: 1, y: 0, scale: 1 }}
                       exit={
                         reducedMotion
                           ? undefined
-                          : {
-                              opacity: 0,
-                              y: 10,
-                              scale: 0.94,
-                            }
+                          : { opacity: 0, y: 8, scale: 0.96 }
                       }
-                      whileHover={hoverProps({
-                        y: -2,
-                      })}
-                      whileTap={
-                        reducedMotion
-                          ? undefined
-                          : {
-                              scale: 0.96,
-                            }
-                      }
+                      transition={{ duration: 0.2, ease: easePremium }}
                     >
-                      <ChevronDown
-                        size={16}
-                      />
-
-                      <span>
-                        Nova resposta
-                      </span>
+                      <ChevronDown size={16} aria-hidden="true" />
+                      <span>Nova resposta</span>
                     </motion.button>
                   )}
                 </AnimatePresence>
               </div>
             )}
 
-            {              }
-
-            <motion.div
-              className="aura-composer-area"
-              initial={
-                reducedMotion
-                  ? false
-                  : {
-                      opacity: 0,
-                      y: 16,
-                    }
-              }
-              animate={{
-                opacity: 1,
-                y: 0,
-              }}
-              transition={{
-                delay: 0.25,
-                duration: 0.6,
-                ease: easePremium,
-              }}
-            >
+            {hasConversation && (
+            <div className="aura-composer-area">
               <div className="aura-composer">
-                <div className="aura-composer-box">
-                  {attachments.length >
-                    0 && (
-                    <motion.div
-                      className="aura-attachments"
-                      initial={
-                        reducedMotion
-                          ? false
-                          : {
-                              opacity: 0,
-                              height: 0,
-                            }
-                      }
-                      animate={{
-                        opacity: 1,
-                        height: "auto",
-                      }}
-                    >
-                      <AnimatePresence>
-                        {attachments.map(
-                          (file) => (
-                            <motion.div
-                              key={
-                                file.id
-                              }
-                              className="aura-attachment-chip"
-                              initial={
-                                reducedMotion
-                                  ? false
-                                  : {
-                                      opacity: 0,
-                                      scale: 0.9,
-                                      y: 5,
-                                    }
-                              }
-                              animate={{
-                                opacity: 1,
-                                scale: 1,
-                                y: 0,
-                              }}
-                              exit={
-                                reducedMotion
-                                  ? undefined
-                                  : {
-                                      opacity: 0,
-                                      scale: 0.9,
-                                    }
-                              }
-                            >
-                              <Paperclip
-                                size={14}
-                              />
-
-                              <span>
-                                {
-                                  file.name
-                                }
-                              </span>
-
-              <span>
-                                {file.status ===
-                                "lendo"
-                                  ? "lendo..."
-                                  : `${formatBytes(
-                                      file.size
-                                    )} · lido${
-                                      file.parcial
-                                        ? " (só o começo)"
-                                        : ""
-                                    }`}
-                              </span>
-
-                              <button
-                                type="button"
-                                className="aura-attachment-remove"
-                                aria-label={`Remover ${file.name}`}
-                                onClick={() =>
-                                  removeAttachment(
-                                    file.id
-                                  )
-                                }
-                              >
-                                <X
-                                  size={12}
-                                />
-                              </button>
-                            </motion.div>
-                          )
-                        )}
-                      </AnimatePresence>
-                    </motion.div>
-                  )}
-
-                  {anexoAviso && (
-                    <div
-                      className="aura-attachment-notice"
-                      role="alert"
-                    >
-                      {anexoAviso}
-                    </div>
-                  )}
-
-                  <div
-                    className="aura-input-wrapper"
-                    data-dragover={
-                      isDragOver
+                <PromptInput
+                  fullWidth
+                  value={input}
+                  onChange={setInput}
+                  externalAttachments={attachments}
+                  onFilesSelected={(files) => {
+                    if (files instanceof FileList) {
+                      addFiles(files);
+                    } else {
+                      const dt = new DataTransfer();
+                      files.forEach((f) => dt.items.add(f));
+                      addFiles(dt.files);
                     }
-                    onDragOver={
-                      handleDragOver
+                  }}
+                  onRemoveExternalAttachment={removeAttachment}
+                  isBusy={isBusy}
+                  onStopGenerating={handleStopGenerating}
+                  disabled={!isOnline}
+                  isTouch={isTouch}
+                  placeholder={
+                    isOnline
+                      ? "Pergunte à AURA, peça um plano de aula ou anexe um PDF..."
+                      : "Sem conexão no momento..."
+                  }
+                  notice={anexoAviso || avisoVoz}
+                  onDismissNotice={() => {
+                    setAnexoAviso("");
+                    setAvisoVoz("");
+                  }}
+                  onVoiceStateChange={(recording, level) => {
+                    setMicActive(recording);
+                    setAudioLevel(level);
+                    setAuraState(
+                      recording
+                        ? "listening"
+                        : isOnlineRef.current
+                          ? "idle"
+                          : "offline"
+                    );
+                  }}
+                  onVoiceError={(msg) => setAvisoVoz(msg)}
+                  onSubmit={(text, meta) => {
+                    const trimmed = text.trim();
+                    if (!trimmed && !attachments.some((a) => a.status === "pronto")) {
+                      return;
                     }
-                    onDragLeave={
-                      handleDragLeave
+                    let finalPrompt = trimmed;
+                    if (trimmed && !trimmed.startsWith("/")) {
+                      const tags: string[] = [];
+                      if (meta.model && meta.model !== "AURA Pedagógica") {
+                        tags.push(`Modo: ${meta.model}`);
+                      }
+                      if (meta.effort === "Rápido") {
+                        tags.push("Resposta objetiva e direta");
+                      } else if (meta.effort === "Aprofundado") {
+                        tags.push("Resposta detalhada e aprofundada");
+                      }
+                      if (tags.length > 0) {
+                        finalPrompt = `[${tags.join(" · ")}]\n${trimmed}`;
+                      }
                     }
-                    onDrop={
-                      handleDrop
-                    }
-                  >
-                    <AnimatePresence>
-                      {isDragOver && (
-                        <motion.div
-                          className="aura-drop-overlay"
-                          initial={
-                            reducedMotion
-                              ? false
-                              : {
-                                  opacity: 0,
-                                  scale: 0.98,
-                                }
-                          }
-                          animate={{
-                            opacity: 1,
-                            scale: 1,
-                          }}
-                          exit={
-                            reducedMotion
-                              ? undefined
-                              : {
-                                  opacity: 0,
-                                }
-                          }
-                        >
-                          <Paperclip
-                            size={15}
-                          />
-
-                          <span>
-                            Solte para anexar
-                          </span>
-                        </motion.div>
-                      )}
-                    </AnimatePresence>
-
-                    <input
-                      ref={
-                        fileInputRef
-                      }
-                      type="file"
-                      accept=".pdf,.docx,.pptx,.xlsx,.txt,.md,.markdown,.csv,.tsv,.json,.log"
-                      multiple
-                      hidden
-                      onChange={
-                        handleFileInputChange
-                      }
-                    />
-
-                    <div className="aura-tooltip-trigger">
-                      <motion.button
-                        type="button"
-                        className="aura-composer-button"
-                        aria-label="Anexar arquivo"
-                        onClick={() =>
-                          fileInputRef.current?.click()
-                        }
-                        whileHover={hoverProps(
-                          {
-                            scale: 1.08,
-                            y: -1,
-                          }
-                        )}
-                        whileTap={
-                          reducedMotion
-                            ? undefined
-                            : {
-                                scale: 0.9,
-                              }
-                        }
-                      >
-                        <Paperclip
-                          size={17}
-                        />
-                      </motion.button>
-
-                      <span className="aura-tooltip">
-                        Anexar arquivo
-                      </span>
-                    </div>
-
-                    <textarea
-                      ref={
-                        textareaRef
-                      }
-                      value={input}
-                      onChange={(
-                        event
-                      ) =>
-                        setInput(
-                          event.target
-                            .value
-                        )
-                      }
-                      onKeyDown={
-                        handleKeyDown
-                      }
-                      placeholder={
-                        isOnline
-                          ? "Pergunte, peça um resumo ou uma sequência didática..."
-                          : "Sem conexão no momento..."
-                      }
-                      rows={1}
-                      maxLength={6000}
-                      className="aura-textarea"
-                      disabled={
-                        !isOnline
-                      }
-                    />
-
-                    <div className="aura-tooltip-trigger">
-                      <motion.button
-                        type="button"
-                        className={`aura-microphone-button ${
-                          micActive
-                            ? "active"
-                            : ""
-                        }`}
-                        aria-label={
-                          micActive
-                            ? "Parar escuta"
-                            : "Falar com a AURA"
-                        }
-                        onClick={
-                          toggleMic
-                        }
-                        whileHover={hoverProps(
-                          {
-                            scale: 1.08,
-                          }
-                        )}
-                        whileTap={
-                          reducedMotion
-                            ? undefined
-                            : {
-                                scale: 0.9,
-                              }
-                        }
-                      >
-                        <Mic size={17} />
-                      </motion.button>
-
-                      <span className="aura-tooltip">
-                        {micActive
-                          ? "Parar escuta"
-                          : "Falar com a AURA"}
-                      </span>
-                    </div>
-
-                    <AnimatePresence>
-                      {isBusy ? (
-                        <motion.button
-                          key="stop"
-                          type="button"
-                          className="aura-send-button"
-                          data-mode="stop"
-                          aria-label="Parar geração"
-                          onClick={
-                            handleStopGenerating
-                          }
-                          initial={
-                            reducedMotion
-                              ? false
-                              : {
-                                  opacity: 0,
-                                  scale: 0.75,
-                                  rotate: -20,
-                                }
-                          }
-                          animate={{
-                            opacity: 1,
-                            scale: 1,
-                            rotate: 0,
-                          }}
-                          exit={
-                            reducedMotion
-                              ? undefined
-                              : {
-                                  opacity: 0,
-                                  scale: 0.75,
-                                  rotate: 20,
-                                }
-                          }
-                          whileHover={hoverProps(
-                            {
-                              scale: 1.06,
-                            }
-                          )}
-                          whileTap={
-                            reducedMotion
-                              ? undefined
-                              : {
-                                  scale: 0.9,
-                                }
-                          }
-                        >
-                          <Square
-                            size={13}
-                            fill="currentColor"
-                          />
-                        </motion.button>
-                      ) : (
-                        <motion.button
-                          key="send"
-                          type="button"
-                          className="aura-send-button"
-                          aria-label="Enviar mensagem"
-                          disabled={
-                            (!input.trim() &&
-                              !attachments.some(
-                                (a) =>
-                                  a.status ===
-                                  "pronto"
-                              )) ||
-                            !isOnline
-                          }
-                          onClick={() =>
-                            sendMessage(
-                              input
-                            )
-                          }
-                          initial={
-                            reducedMotion
-                              ? false
-                              : {
-                                  opacity: 0,
-                                  scale: 0.75,
-                                }
-                          }
-                          animate={{
-                            opacity: 1,
-                            scale: 1,
-                          }}
-                          exit={
-                            reducedMotion
-                              ? undefined
-                              : {
-                                  opacity: 0,
-                                  scale: 0.75,
-                                }
-                          }
-                          whileHover={hoverProps(
-                            {
-                              scale: 1.07,
-                              y: -1,
-                            }
-                          )}
-                          whileTap={
-                            reducedMotion
-                              ? undefined
-                              : {
-                                  scale: 0.9,
-                                }
-                          }
-                        >
-                          <Send size={16} />
-                        </motion.button>
-                      )}
-                    </AnimatePresence>
-                  </div>
-                </div>
+                    void sendMessage(finalPrompt);
+                  }}
+                />
 
                 <div className="aura-composer-meta">
                   {isOnline ? (
-                    <>
-                      <span className="aura-composer-hint">
-                        {isTouch
-                          ? "Toque em enviar · Enter cria nova linha"
-                          : "Enter para enviar · Shift + Enter para nova linha"}
-                      </span>
-
-                      <span className="aura-composer-model">
-                        AURA IA · EDUCACUBE
-                      </span>
-                    </>
+                    <p className="aura-disclaimer aura-disclaimer--chat">
+                      A AURA pode cometer erros. Revise informações importantes.
+                    </p>
                   ) : (
                     <span className="aura-composer-hint">
                       <WifiOff
-                        size={11}
-                        style={{
-                          display:
-                            "inline",
-                          marginRight: 5,
-                        }}
+                        size={12}
+                        style={{ display: "inline", marginRight: 5 }}
+                        aria-hidden="true"
                       />
-
                       Sem conexão
                     </span>
                   )}
                 </div>
               </div>
-            </motion.div>
+            </div>
+            )}
           </section>
 
           <AnimatePresence>

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 
-import { ArrowLeft, ArrowRight, Check, Loader2, Pencil, Sparkles, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, Loader2, Pencil, X } from "lucide-react";
 
 import type { PassoAssistente } from "../lib/aura-assistente";
 
@@ -22,34 +22,7 @@ interface Props {
   onFechar: () => void;
 }
 
-const ease = [0.23, 1, 0.32, 1] as const;
-
-/** Efeito de digitação da pergunta (desligado com "reduzir movimento"). */
-function useDigitacao(texto: string, ativo: boolean): string {
-  const [mostrado, setMostrado] = useState(ativo ? "" : texto);
-
-  useEffect(() => {
-    if (!ativo) {
-      setMostrado(texto);
-      return;
-    }
-
-    setMostrado("");
-
-    let i = 0;
-
-    const timer = window.setInterval(() => {
-      i += 1;
-      setMostrado(texto.slice(0, i));
-
-      if (i >= texto.length) window.clearInterval(timer);
-    }, 16);
-
-    return () => window.clearInterval(timer);
-  }, [texto, ativo]);
-
-  return mostrado;
-}
+const ease = [0.16, 1, 0.3, 1] as const;
 
 export function AssistenteCriacaoAura({
   titulo,
@@ -84,8 +57,6 @@ export function AssistenteCriacaoAura({
 
   const passo = etapa === "resumo" ? null : passos[etapa];
   const valor = passo ? respostas[passo.id] || "" : "";
-
-  const digitada = useDigitacao(passo?.pergunta || "", !reduzir && !!passo);
 
   const limparTimer = () => {
     if (avancarTimer.current !== null) {
@@ -253,26 +224,26 @@ export function AssistenteCriacaoAura({
       exit={{ opacity: 0 }}
       transition={{ duration: reduzir ? 0 : 0.22 }}
     >
-      {!reduzir && (
-        <>
-          <span className="aw-orbe aw-orbe-1" aria-hidden="true" />
-          <span className="aw-orbe aw-orbe-2" aria-hidden="true" />
-        </>
-      )}
-
       <button type="button" className="aw-fechar" aria-label="Fechar" disabled={enviando} onClick={onFechar}>
         <X size={18} />
       </button>
 
       <motion.div
         className="aw-painel"
-        initial={{ opacity: 0, y: reduzir ? 0 : 18, scale: reduzir ? 1 : 0.97 }}
+        initial={{ opacity: 0, y: reduzir ? 0 : 12, scale: reduzir ? 1 : 0.98 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
         transition={{ duration: reduzir ? 0 : 0.26, ease }}
       >
         <header className="aw-topo">
           <span className="aw-selo" aria-hidden="true">
-            <Sparkles size={16} />
+            <img
+              src="/logo-cubeteca.webp"
+              alt=""
+              width={20}
+              height={20}
+              className="aw-selo-logo"
+              decoding="async"
+            />
           </span>
 
           <div>
@@ -357,12 +328,7 @@ export function AssistenteCriacaoAura({
                     Pergunta {posicao + 1} de {indices.length}
                   </p>
 
-                  <h3 className="aw-pergunta" aria-label={passo.pergunta}>
-                    {digitada}
-                    {!reduzir && digitada.length < passo.pergunta.length && (
-                      <span className="aw-cursor" aria-hidden="true" />
-                    )}
-                  </h3>
+                  <h3 className="aw-pergunta">{passo.pergunta}</h3>
 
                   {passo.dica && <p className="aw-dica">{passo.dica}</p>}
 
@@ -371,7 +337,7 @@ export function AssistenteCriacaoAura({
                       className="aw-opcoes"
                       initial="oculto"
                       animate="visivel"
-                      variants={{ visivel: { transition: { staggerChildren: reduzir ? 0 : 0.04, delayChildren: reduzir ? 0 : 0.03 } } }}
+                      variants={{ visivel: { transition: { staggerChildren: reduzir ? 0 : 0.03, delayChildren: reduzir ? 0 : 0.02 } } }}
                     >
                       {passo.opcoes.map((o, i) => {
                         const ativa = valor === o;
@@ -383,11 +349,10 @@ export function AssistenteCriacaoAura({
                             className={`aw-opcao ${ativa ? "ativa" : ""}`}
                             aria-pressed={ativa}
                             variants={{
-                              oculto: { opacity: 0, transform: reduzir ? "none" : "translateY(10px)" },
+                              oculto: { opacity: 0, transform: reduzir ? "none" : "translateY(8px)" },
                               visivel: { opacity: 1, transform: "translateY(0px)", transition: { duration: 0.2, ease } },
                             }}
-                            whileHover={reduzir ? undefined : { transform: "translateY(-2px) scale(1.01)" }}
-                            whileTap={reduzir ? undefined : { transform: "scale(0.97)" }}
+                            whileTap={reduzir ? undefined : { transform: "scale(0.975)" }}
                             onClick={() => escolher(o)}
                           >
                             <span className="aw-tecla">{i + 1}</span>
@@ -445,13 +410,11 @@ export function AssistenteCriacaoAura({
           <span className="aw-atalho">Enter continua · Esc fecha</span>
 
           {etapa === "resumo" ? (
-            <motion.button
+            <button
               type="button"
-              className="aw-botao primario brilho"
+              className="aw-botao primario"
               onClick={concluir}
               disabled={enviando}
-              whileHover={reduzir ? undefined : { scale: 1.04 }}
-              whileTap={reduzir ? undefined : { scale: 0.96 }}
             >
               {enviando ? (
                 <>
@@ -459,10 +422,10 @@ export function AssistenteCriacaoAura({
                 </>
               ) : (
                 <>
-                  <Sparkles size={15} /> {rotuloFinal}
+                  <Check size={15} /> {rotuloFinal}
                 </>
               )}
-            </motion.button>
+            </button>
           ) : (
             <button type="button" className="aw-botao primario" onClick={avancar} disabled={!podeAvancar}>
               {passo && !passo.obrigatoria && !valor.trim() ? "Pular" : "Continuar"} <ArrowRight size={15} />
