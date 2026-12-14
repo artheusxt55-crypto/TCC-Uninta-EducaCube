@@ -128,34 +128,87 @@
 
 .aura-sidebar {
   position: fixed;
-  top: 12px;
-  left: 12px;
-  bottom: 12px;
+  top: 14px;
+  left: 14px;
+  bottom: 14px;
   display: flex;
   flex-direction: column;
-  width: min(300px, calc(100vw - 24px));
-  height: calc(100% - 24px);
+  width: min(312px, calc(100vw - 28px));
+  height: calc(100% - 28px);
   min-height: 0;
   overflow: hidden;
-  border: 1px solid rgba(255, 255, 255, 0.11);
-  border-radius: 20px;
-  background: rgba(12, 12, 16, 0.88);
-  backdrop-filter: blur(28px) saturate(140%);
-  -webkit-backdrop-filter: blur(28px) saturate(140%);
-  box-shadow: 0 28px 80px rgba(0, 0, 0, 0.65);
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  border-radius: 24px;
+  background: linear-gradient(
+    165deg,
+    rgba(26, 24, 36, 0.56) 0%,
+    rgba(12, 12, 18, 0.46) 52%,
+    rgba(18, 16, 26, 0.54) 100%
+  );
+  backdrop-filter: blur(32px) saturate(160%);
+  -webkit-backdrop-filter: blur(32px) saturate(160%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.17),
+    inset 1px 0 0 rgba(255, 255, 255, 0.06),
+    0 32px 90px rgba(0, 0, 0, 0.62);
   z-index: 100;
-  transform: translateX(calc(-100% - 24px));
+  transform: translateX(calc(-100% - 32px)) scale(0.975);
+  transform-origin: left center;
   opacity: 0;
   pointer-events: none;
   transition:
-    transform 320ms var(--ease-drawer),
-    opacity 220ms ease;
+    transform 380ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 240ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.aura-sidebar::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    circle at 18% 0%,
+    rgba(196, 181, 253, 0.14) 0%,
+    rgba(196, 181, 253, 0.03) 36%,
+    transparent 68%
+  );
+  pointer-events: none;
+  z-index: 0;
+}
+
+.aura-sidebar > * {
+  position: relative;
+  z-index: 1;
 }
 
 .aura-sidebar.open {
-  transform: translateX(0);
+  transform: translateX(0) scale(1);
   opacity: 1;
   pointer-events: auto;
+}
+
+.aura-sidebar.open .aura-sidebar-top,
+.aura-sidebar.open .aura-history,
+.aura-sidebar.open .aura-sidebar-bottom {
+  animation: auraDrawerItemIn 360ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.aura-sidebar.open .aura-history {
+  animation-delay: 55ms;
+}
+
+.aura-sidebar.open .aura-sidebar-bottom {
+  animation-delay: 100ms;
+}
+
+@keyframes auraDrawerItemIn {
+  from {
+    opacity: 0;
+    transform: translateY(7px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 .aura-mobile-overlay {
@@ -163,13 +216,13 @@
   inset: 0;
   border: 0;
   padding: 0;
-  background: rgba(4, 4, 8, 0.56);
-  backdrop-filter: blur(4px);
-  -webkit-backdrop-filter: blur(4px);
-  z-index: 70;
+  background: rgba(6, 6, 10, 0.42);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  z-index: 90;
   opacity: 0;
   pointer-events: none;
-  transition: opacity 240ms ease;
+  transition: opacity 280ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .aura-mobile-overlay.is-visible {
@@ -199,12 +252,13 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 36px;
-  height: 36px;
+  width: 34px;
+  height: 34px;
   flex-shrink: 0;
-  border: 1px solid rgba(204, 185, 248, 0.2);
-  border-radius: 10px;
-  background: rgba(204, 185, 248, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 11px;
+  background: rgba(255, 255, 255, 0.06);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
 }
 
 .aura-brand-logo {
@@ -266,19 +320,38 @@
   justify-content: center;
   gap: 8px;
   width: 100%;
-  min-height: 44px;
+  min-height: 42px;
   padding: 0 14px;
-  border: 1px solid #F4F2F8;
-  border-radius: 999px;
-  background: #F4F2F8;
-  color: #0B0A10;
-  font-size: 0.875rem;
-  font-weight: 600;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 14px;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.11) 0%,
+    rgba(255, 255, 255, 0.05) 100%
+  );
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    0 6px 20px rgba(0, 0, 0, 0.22);
+  color: #F4F2F8;
+  font-size: 0.85rem;
+  font-weight: 500;
+  letter-spacing: -0.005em;
   cursor: pointer;
   transition:
-    background-color 150ms var(--aura-ease),
-    border-color 150ms var(--aura-ease),
-    transform 130ms var(--aura-ease);
+    background-color 180ms var(--aura-ease),
+    border-color 180ms var(--aura-ease),
+    color 180ms var(--aura-ease),
+    transform 140ms var(--aura-ease);
+}
+
+.aura-page .aura-new-chat:hover {
+  border-color: rgba(196, 181, 253, 0.45);
+  background: linear-gradient(
+    180deg,
+    rgba(196, 181, 253, 0.2) 0%,
+    rgba(196, 181, 253, 0.09) 100%
+  );
+  color: #FFFFFF;
 }
 
 .aura-new-chat:active {
@@ -381,13 +454,17 @@
   align-items: center;
   gap: 8px;
   min-height: 40px;
-  padding: 0 11px;
+  padding: 0 12px;
   margin-bottom: 14px;
-  border: 1px solid var(--aura-border);
-  border-radius: 10px;
-  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.045);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07);
   color: var(--aura-text-faint);
-  transition: border-color 150ms var(--aura-ease);
+  transition:
+    border-color 160ms var(--aura-ease),
+    background-color 160ms var(--aura-ease),
+    box-shadow 160ms var(--aura-ease);
 }
 
 .aura-history-search:focus-within {
@@ -531,8 +608,9 @@
   flex-direction: column;
   gap: 4px;
   flex-shrink: 0;
-  padding: 10px 12px;
-  border-top: 1px solid var(--aura-border);
+  padding: 12px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.02);
 }
 
 .aura-sidebar-user {
@@ -1837,7 +1915,6 @@
     border-color: rgba(204, 185, 248, 0.3);
   }
 
-  .aura-new-chat:hover,
   .aura-answer-questions:hover,
   .aura-send-button:hover:not(:disabled) {
     background: #FFFFFF;
