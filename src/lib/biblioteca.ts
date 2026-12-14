@@ -81,6 +81,18 @@ export function criarUrlPreviewPdf(url: string | null | undefined): string | nul
   return segura;
 }
 
+export function criarUrlDownloadPdf(url: string | null | undefined): string | null {
+  const segura = urlExternaSegura(url);
+  if (!segura) return null;
+
+  const driveId = extrairDriveId(segura);
+  if (driveId) {
+    return `https://drive.google.com/uc?export=download&id=${driveId}`;
+  }
+
+  return segura;
+}
+
 export function obterCandidatosCapa(material: MaterialBiblioteca): string[] {
   const candidatos: string[] = [];
   const adicionados = new Set<string>();

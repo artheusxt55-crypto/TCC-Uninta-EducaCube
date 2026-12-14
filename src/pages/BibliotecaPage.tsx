@@ -15,12 +15,15 @@ import {
   Bookmark,
   BookOpen,
   Check,
-  ChevronRight,
+  Clock,
   Copy,
+  Download,
   ExternalLink,
+  Layers,
   LayoutGrid,
   List,
   LogOut,
+  Menu,
   PanelRightClose,
   PanelRightOpen,
   Search,
@@ -28,7 +31,7 @@ import {
   X,
 } from "lucide-react";
 
-import HomeBackground from "../components/home/HomeBackground";
+import { VioletAuroraBackground } from "../components/biblioteca/VioletAuroraBackground";
 import { IconCube } from "../components/home/icons";
 import { usePerformanceMode } from "../hooks/usePerformanceMode";
 import { limparConversasLocaisAura } from "../lib/aura-storage";
@@ -37,6 +40,7 @@ import {
   type OrdenacaoBiblioteca,
   carregarFavoritos,
   carregarRecentes,
+  criarUrlDownloadPdf,
   criarUrlPreviewPdf,
   extrairCategorias,
   filtrarMateriais,
@@ -52,6 +56,7 @@ import { auth } from "../lib/firebase";
 import "../styles/biblioteca.css";
 
 type ModoVisualizacao = "estante" | "fichario";
+type VisaoSidebar = "todos" | "pilha" | "recentes";
 
 const VIEW_STORAGE_KEY = "educacube_cubeteca_view";
 
@@ -165,7 +170,9 @@ function RealceTexto({ texto, busca }: { texto: string; busca: string }) {
 }
 
 function criarUrlCompartilhamento(id: string): string {
-  if (typeof window === "undefined") return `/biblioteca?livro=${encodeURIComponent(id)}`;
+  if (typeof window === "undefined") {
+    return `/biblioteca?livro=${encodeURIComponent(id)}`;
+  }
   const url = new URL(window.location.href);
   url.searchParams.set("livro", id);
   return url.toString();
@@ -299,15 +306,16 @@ export default function BibliotecaPage() {
   const [tentativaCarga, setTentativaCarga] = useState(0);
 
   const [busca, setBusca] = useState("");
+  const [visaoSidebar, setVisaoSidebar] = useState<VisaoSidebar>("todos");
   const [categoriaAtiva, setCategoriaAtiva] = useState<string | null>(null);
   const [ordenacao, setOrdenacao] = useState<OrdenacaoBiblioteca>("relevancia");
-  const [apenasPilha, setApenasPilha] = useState(false);
   const [modoVisualizacao, setModoVisualizacao] =
     useState<ModoVisualizacao>(lerModoInicial);
 
   const [pilhaIds, setPilhaIds] = useState<string[]>([]);
   const [recentesIds, setRecentesIds] = useState<string[]>([]);
 
+  const [sidebarAberta, setSidebarAberta] = useState(false);
   const [pilhaAberta, setPilhaAberta] = useState(false);
   const [materialAberto, setMaterialAberto] =
     useState<MaterialBiblioteca | null>(null);
@@ -322,6 +330,8 @@ export default function BibliotecaPage() {
   const modalTitleId = useId();
 
   const searchInputRef = useRef<HTMLInputElement>(null);
+  const menuBtnRef = useRef<HTMLButtonElement>(null);
+  const sidebarCloseRef = useRef<HTMLButtonElement>(null);
   const pilhaTriggerRef = useRef<HTMLButtonElement>(null);
   const pilhaCloseRef = useRef<HTMLButtonElement>(null);
   const modalCloseRef = useRef<HTMLButtonElement>(null);
@@ -345,7 +355,6 @@ export default function BibliotecaPage() {
     return () => mq.removeEventListener("change", atualizar);
   }, []);
 
-  // Autenticação é apenas enriquecimento opcional (acesso aberto ao público)
   useEffect(() => {
     const unsub = onAuthStateChanged(auth, (u) => {
       setUsuario(u);
@@ -365,7 +374,7 @@ export default function BibliotecaPage() {
     setRecentesIds(carregarRecentes(chaveUsuario));
   }, [chaveUsuario]);
 
-  // Carga pública imediata no mount (nunca bloqueia visitante)
+  // Carga pública imediata no mount
   useEffect(() => {
     let ativo = true;
 
@@ -423,19 +432,6 @@ export default function BibliotecaPage() {
   const pilhaSet = useMemo(() => new Set(pilhaIds), [pilhaIds]);
   const categorias = useMemo(() => extrairCategorias(materiais), [materiais]);
 
-  const materiaisFiltrados = useMemo(
-    () =>
-      filtrarMateriais(materiais, {
-        busca,
-        categoria: categoriaAtiva,
-        apenasFavoritos: apenasPilha,
-        favoritos: pilhaSet,
-        recentes: recentesIds,
-        ordenacao,
-      }),
-    [materiais, busca, categoriaAtiva, apenasPilha, pilhaSet, recentesIds, ordenacao],
-  );
-
   const pilhaMateriais = useMemo(() => {
     if (pilhaIds.length === 0 || materiais.length === 0) return [];
     const mapa = new Map(materiais.map((m) => [m.id, m]));
@@ -452,26 +448,34 @@ export default function BibliotecaPage() {
       .filter((item): item is MaterialBiblioteca => Boolean(item));
   }, [materiais, recentesIds]);
 
-  const obraEmFoco = useMemo(() => {
-    if (busca.trim() || apenasPilha || materiaisFiltrados.length === 0) {
-      return null;
+  const materiaisFiltrados = useMemo(() => {
+    let base = materiais;
+
+    if (visaoSidebar === "recentes") {
+      const mapa = new Map(materiais.map((m) => [m.id, m]));
+      base = recentesIds
+        .map((id) => mapa.get(id))
+        .filter((item): item is MaterialBiblioteca => Boolean(item));
     }
 
-    const recenteNaLista = recentesMateriais.find((item) =>
-      materiaisFiltrados.some((m) => m.id === item.id),
-    );
-    if (recenteNaLista) {
-      return { material: recenteNaLista, retomada: true };
-    }
-
-    const comDescricao = materiaisFiltrados.find(
-      (m) => m.descricao.trim().length > 20,
-    );
-    return {
-      material: comDescricao ?? materiaisFiltrados[0],
-      retomada: false,
-    };
-  }, [busca, apenasPilha, materiaisFiltrados, recentesMateriais]);
+    return filtrarMateriais(base, {
+      busca,
+      categoria: categoriaAtiva,
+      apenasFavoritos: visaoSidebar === "pilha",
+      favoritos: pilhaSet,
+      recentes: recentesIds,
+      ordenacao:
+        visaoSidebar === "recentes" && !busca.trim() ? "recentes" : ordenacao,
+    });
+  }, [
+    materiais,
+    visaoSidebar,
+    busca,
+    categoriaAtiva,
+    pilhaSet,
+    recentesIds,
+    ordenacao,
+  ]);
 
   const alternarPilha = useCallback(
     (id: string) => {
@@ -492,6 +496,18 @@ export default function BibliotecaPage() {
     salvarModoVisualizacao(modo);
   }, []);
 
+  const selecionarVisao = useCallback((visao: VisaoSidebar) => {
+    setVisaoSidebar(visao);
+    setCategoriaAtiva(null);
+    setSidebarAberta(false);
+  }, []);
+
+  const selecionarCategoria = useCallback((categoria: string) => {
+    setVisaoSidebar("todos");
+    setCategoriaAtiva((atual) => (atual === categoria ? null : categoria));
+    setSidebarAberta(false);
+  }, []);
+
   const abrirLeitor = useCallback(
     (material: MaterialBiblioteca, trigger?: HTMLElement | null) => {
       if (!materialAberto) {
@@ -502,6 +518,7 @@ export default function BibliotecaPage() {
             : null);
       }
       setPilhaAberta(false);
+      setSidebarAberta(false);
       setAvisoDeepLink(null);
       setMaterialAberto(material);
       setRecentesIds(registrarRecente(chaveUsuario, material.id));
@@ -525,6 +542,11 @@ export default function BibliotecaPage() {
     requestAnimationFrame(() => pilhaTriggerRef.current?.focus());
   }, []);
 
+  const fecharSidebar = useCallback(() => {
+    setSidebarAberta(false);
+    requestAnimationFrame(() => menuBtnRef.current?.focus());
+  }, []);
+
   const copiarTexto = useCallback(async (texto: string) => {
     try {
       if (navigator.clipboard?.writeText) {
@@ -532,7 +554,7 @@ export default function BibliotecaPage() {
         return true;
       }
     } catch {
-      // Fallback abaixo se clipboard API for negada.
+      // Ignora bloqueio de clipboard.
     }
     return false;
   }, []);
@@ -565,8 +587,8 @@ export default function BibliotecaPage() {
 
   const limparFiltros = useCallback(() => {
     setBusca("");
+    setVisaoSidebar("todos");
     setCategoriaAtiva(null);
-    setApenasPilha(false);
     setOrdenacao("relevancia");
   }, []);
 
@@ -589,7 +611,6 @@ export default function BibliotecaPage() {
     [indiceLeituraAtual, materiaisFiltrados, abrirLeitor],
   );
 
-  // Atalhos globais: /, Ctrl/Cmd+K para busca; Escape / Setas no leitor / drawer
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (materialAberto) {
@@ -617,6 +638,12 @@ export default function BibliotecaPage() {
       if (pilhaAberta && event.key === "Escape") {
         event.preventDefault();
         fecharDrawerPilha();
+        return;
+      }
+
+      if (sidebarAberta && event.key === "Escape") {
+        event.preventDefault();
+        fecharSidebar();
         return;
       }
 
@@ -651,12 +678,13 @@ export default function BibliotecaPage() {
   }, [
     materialAberto,
     pilhaAberta,
+    sidebarAberta,
     fecharLeitor,
     fecharDrawerPilha,
+    fecharSidebar,
     irParaAdjacente,
   ]);
 
-  // Foco e bloqueio de scroll no modal de leitura
   useEffect(() => {
     if (!materialAberto) return;
     const prevOverflow = document.body.style.overflow;
@@ -668,7 +696,6 @@ export default function BibliotecaPage() {
     };
   }, [materialAberto]);
 
-  // Foco e bloqueio de scroll no drawer Pilha de Estudos
   useEffect(() => {
     if (!pilhaAberta) return;
     const prevOverflow = document.body.style.overflow;
@@ -680,14 +707,46 @@ export default function BibliotecaPage() {
     };
   }, [pilhaAberta]);
 
+  useEffect(() => {
+    if (!sidebarAberta) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const frame = requestAnimationFrame(() => sidebarCloseRef.current?.focus());
+    return () => {
+      cancelAnimationFrame(frame);
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [sidebarAberta]);
+
   const temFiltroAtivo =
-    Boolean(busca.trim()) || Boolean(categoriaAtiva) || apenasPilha;
+    Boolean(busca.trim()) ||
+    Boolean(categoriaAtiva) ||
+    visaoSidebar !== "todos";
+
+  const tituloPrateleira =
+    visaoSidebar === "pilha"
+      ? "Pilha de Estudos"
+      : visaoSidebar === "recentes"
+        ? "Lidos recentemente"
+        : categoriaAtiva || "Acervo completo";
+
+  const subtituloPrateleira =
+    visaoSidebar === "pilha"
+      ? "Obras guardadas para preparar suas aulas e consultas rápidas."
+      : visaoSidebar === "recentes"
+        ? "Retome as últimas obras abertas na Sala de Leitura."
+        : categoriaAtiva
+          ? "Obras catalogadas nesta área do acervo pedagógico."
+          : "Livros de pedagogia, didática e neuroeducação prontos para ler ou baixar.";
 
   const previewUrlModal = materialAberto
     ? criarUrlPreviewPdf(materialAberto.url_pdf)
     : null;
   const urlExternaModal = materialAberto
     ? urlExternaSegura(materialAberto.url_pdf)
+    : null;
+  const downloadUrlModal = materialAberto
+    ? criarUrlDownloadPdf(materialAberto.url_pdf)
     : null;
 
   return (
@@ -696,54 +755,158 @@ export default function BibliotecaPage() {
         Pular para o acervo
       </a>
 
-      <HomeBackground />
-      <div className="ct-backdrop-veil" aria-hidden="true" />
+      <VioletAuroraBackground />
 
-      <header className="ct-header">
-        <div className="ct-header__inner">
-          <a href="/" className="ct-brand" aria-label="EducaCube · CubeTeca">
-            <IconCube className="ct-brand__cube" />
-            <span className="ct-brand__name">
-              Educa<span className="ct-brand__accent">Cube</span>
-            </span>
-            <span className="ct-brand__slash" aria-hidden="true">
-              /
-            </span>
-            <span className="ct-brand__area">CubeTeca</span>
-          </a>
+      <div className="ct-shell">
+        <div
+          className={`ct-sidebar-backdrop ${sidebarAberta ? "is-open" : ""}`}
+          aria-hidden={!sidebarAberta}
+          onClick={fecharSidebar}
+        />
 
-          <div className="ct-header__right">
-            <nav className="ct-header__nav" aria-label="Navegação">
+        {/* Sidebar Esquerda Clássica da CubeTeca */}
+        <aside
+          id="ct-sidebar-nav"
+          className={`ct-sidebar ${sidebarAberta ? "is-open" : ""}`}
+          aria-label="Navegação da CubeTeca"
+        >
+          <div className="ct-sidebar__head">
+            <a href="/" className="ct-brand" aria-label="EducaCube · CubeTeca">
+              <IconCube className="ct-brand__cube" />
+              <span className="ct-brand__stack">
+                <span className="ct-brand__title">CubeTeca</span>
+                <span className="ct-brand__sub">EducaCube</span>
+              </span>
+            </a>
+
+            <button
+              ref={sidebarCloseRef}
+              type="button"
+              className="ct-icon-btn ct-sidebar__close"
+              aria-label="Fechar menu"
+              onClick={fecharSidebar}
+            >
+              <X size={18} strokeWidth={1.75} aria-hidden="true" />
+            </button>
+          </div>
+
+          <div className="ct-sidebar__scroll">
+            <nav className="ct-sidebar__group" aria-label="Navegação">
+              <span className="ct-sidebar__label">Navegação</span>
+
+              <button
+                type="button"
+                className={`ct-side-item ${visaoSidebar === "todos" && categoriaAtiva === null ? "is-active" : ""}`}
+                onClick={() => selecionarVisao("todos")}
+              >
+                <span className="ct-side-item__lead">
+                  <Layers size={15} strokeWidth={1.75} aria-hidden="true" />
+                  <span className="ct-side-item__text">Todos os livros</span>
+                </span>
+                <span className="ct-side-item__count">
+                  {carregando ? "—" : materiais.length}
+                </span>
+              </button>
+
+              <button
+                type="button"
+                className={`ct-side-item ${visaoSidebar === "pilha" ? "is-active" : ""}`}
+                onClick={() => selecionarVisao("pilha")}
+              >
+                <span className="ct-side-item__lead">
+                  <Bookmark size={15} strokeWidth={1.75} aria-hidden="true" />
+                  <span className="ct-side-item__text">Pilha de Estudos</span>
+                </span>
+                <span className="ct-side-item__count">
+                  {pilhaMateriais.length}
+                </span>
+              </button>
+
+              <button
+                type="button"
+                className={`ct-side-item ${visaoSidebar === "recentes" ? "is-active" : ""}`}
+                onClick={() => selecionarVisao("recentes")}
+              >
+                <span className="ct-side-item__lead">
+                  <Clock size={15} strokeWidth={1.75} aria-hidden="true" />
+                  <span className="ct-side-item__text">Recentes</span>
+                </span>
+                <span className="ct-side-item__count">
+                  {recentesMateriais.length}
+                </span>
+              </button>
+            </nav>
+
+            {!carregando && !erro && categorias.length > 0 && (
+              <div className="ct-sidebar__group">
+                <span className="ct-sidebar__label">Áreas do Acervo</span>
+
+                {categorias.map((cat) => {
+                  const ativa =
+                    visaoSidebar === "todos" && categoriaAtiva === cat.nome;
+
+                  return (
+                    <button
+                      key={cat.nome}
+                      type="button"
+                      className={`ct-side-item ${ativa ? "is-active" : ""}`}
+                      aria-pressed={ativa}
+                      onClick={() => selecionarCategoria(cat.nome)}
+                    >
+                      <span className="ct-side-item__lead">
+                        <span className="ct-side-item__text">{cat.nome}</span>
+                      </span>
+                      <span className="ct-side-item__count">{cat.total}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+
+            {!carregando && !erro && recentesMateriais.length > 0 && (
+              <div className="ct-sidebar__group">
+                <span className="ct-sidebar__label">Lidos recentemente</span>
+
+                {recentesMateriais.slice(0, 4).map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    className="ct-side-recent"
+                    onClick={(e) => abrirLeitor(item, e.currentTarget)}
+                  >
+                    <BookOpen
+                      size={14}
+                      strokeWidth={1.75}
+                      aria-hidden="true"
+                      className="ct-side-recent__icon"
+                    />
+                    <span className="ct-side-recent__title">
+                      {item.titulo}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+
+          <div className="ct-sidebar__foot">
+            <div className="ct-sidebar__links">
               <a href="/" className="ct-nav-link">
                 Início
               </a>
               <a href="/aura" className="ct-nav-link">
                 AURA
               </a>
-            </nav>
-
-            <button
-              ref={pilhaTriggerRef}
-              type="button"
-              className="ct-btn ct-btn--glass ct-btn--sm"
-              aria-expanded={pilhaAberta}
-              aria-controls="ct-drawer-pilha"
-              onClick={() => setPilhaAberta(true)}
-            >
-              <Bookmark size={15} strokeWidth={1.75} aria-hidden="true" />
-              <span>
-                Pilha<span className="ct-hide-mobile"> de Estudos</span>
-              </span>
-              <span className="ct-badge-count">{pilhaMateriais.length}</span>
-            </button>
+            </div>
 
             {usuario ? (
-              <>
+              <div className="ct-account-row">
                 {identificacaoUsuario && (
                   <div className="ct-user-chip" title={identificacaoUsuario}>
                     <span>{identificacaoUsuario}</span>
                   </div>
                 )}
+
                 <button
                   type="button"
                   className="ct-btn ct-btn--ghost ct-btn--sm"
@@ -755,186 +918,73 @@ export default function BibliotecaPage() {
                   <LogOut size={15} strokeWidth={1.75} aria-hidden="true" />
                   <span>Sair</span>
                 </button>
-              </>
+              </div>
             ) : (
-              <a href="/login" className="ct-btn ct-btn--pill ct-btn--sm">
+              <a href="/login" className="ct-btn ct-btn--pill ct-btn--sm ct-btn--full">
                 Entrar
               </a>
             )}
           </div>
-        </div>
-      </header>
+        </aside>
 
-      <main className="ct-main">
-        {/* Cabeçalho Editorial Compacto da CubeTeca */}
-        <section className="ct-masthead-top" aria-labelledby="ct-title">
-          <div className="ct-masthead-top__lead">
-            <div className="ct-masthead-top__title-row">
-              <h1 id="ct-title" className="ct-title">
-                CubeTeca
-              </h1>
-
-              <p className="ct-inline-stats" aria-live="polite">
-                {carregando
-                  ? "Carregando acervo..."
-                  : `${materiais.length} ${materiais.length === 1 ? "obra" : "obras"} · ${categorias.length} ${categorias.length === 1 ? "área" : "áreas"}${temFiltroAtivo ? ` · exibindo ${materiaisFiltrados.length}` : ""}`}
-              </p>
-            </div>
-
-            <p className="ct-subtitle">
-              Acervo aberto de pedagogia, didática e neuroeducação para preparar
-              aulas e consultas em sala.
-            </p>
-          </div>
-
-          <div className="ct-search">
-            <Search
-              size={17}
-              strokeWidth={1.75}
-              aria-hidden="true"
-              className="ct-search__icon"
-            />
-            <label htmlFor={searchId} className="ct-sr-only">
-              Pesquisar por título, autor ou área
-            </label>
-            <input
-              ref={searchInputRef}
-              id={searchId}
-              type="search"
-              value={busca}
-              onChange={(e) => setBusca(e.target.value)}
-              placeholder="Buscar obra, autor ou área..."
-              className={`ct-search__input ${busca ? "has-value" : ""}`}
-            />
-            {busca ? (
+        {/* Área Principal à Direita */}
+        <div className="ct-workspace">
+          <header className="ct-topbar">
+            <div className="ct-topbar__mobile-brand">
               <button
+                ref={menuBtnRef}
                 type="button"
-                className="ct-search__clear"
-                aria-label="Limpar busca"
-                onClick={() => {
-                  setBusca("");
-                  searchInputRef.current?.focus();
-                }}
+                className="ct-menu-btn"
+                aria-label="Abrir navegação da CubeTeca"
+                aria-expanded={sidebarAberta}
+                aria-controls="ct-sidebar-nav"
+                onClick={() => setSidebarAberta(true)}
               >
-                <X size={16} strokeWidth={1.75} aria-hidden="true" />
+                <Menu size={18} strokeWidth={1.75} aria-hidden="true" />
               </button>
-            ) : (
-              <kbd className="ct-search__kbd" aria-hidden="true">
-                / ou Ctrl K
-              </kbd>
-            )}
-          </div>
-        </section>
 
-        {avisoDeepLink && (
-          <div className="ct-notice" role="status">
-            <span>{avisoDeepLink}</span>
-            <button
-              type="button"
-              className="ct-btn ct-btn--glass ct-btn--sm"
-              onClick={() => setAvisoDeepLink(null)}
-            >
-              Dispensar
-            </button>
-          </div>
-        )}
-
-        {/* Obra em Foco (Destaque Pedagógico) */}
-        {!carregando && !erro && obraEmFoco && (
-          <section
-            className="ct-featured"
-            aria-label={
-              obraEmFoco.retomada ? "Retomar leitura" : "Obra em foco"
-            }
-          >
-            <CapaLivro
-              material={obraEmFoco.material}
-              reduzirMovimento={reduzirMovimento}
-            />
-
-            <div className="ct-featured__info">
-              <div className="ct-featured__meta">
-                <span className="ct-featured__tag">
-                  {obraEmFoco.retomada ? "Retomar leitura" : "Obra em foco"}
-                </span>
-                <span className="ct-featured__cat">
-                  · {obraEmFoco.material.categoria || "Geral"}
-                </span>
-              </div>
-
-              <h2 className="ct-featured__title">
-                {obraEmFoco.material.titulo}
-              </h2>
-
-              <p className="ct-featured__author">
-                {obraEmFoco.material.autor || "Acervo EducaCube"}
-              </p>
-
-              <p className="ct-featured__desc">
-                {obraEmFoco.material.descricao ||
-                  "Obra integrante da curadoria pedagógica da CubeTeca para estudo e fundamentação de aulas."}
-              </p>
-
-              <div className="ct-featured__actions">
-                <button
-                  type="button"
-                  className="ct-btn ct-btn--pill"
-                  onClick={(e) =>
-                    abrirLeitor(obraEmFoco.material, e.currentTarget)
-                  }
-                >
-                  <BookOpen size={16} strokeWidth={1.75} aria-hidden="true" />
-                  <span>Abrir na Sala de Leitura</span>
-                </button>
-
-                <button
-                  type="button"
-                  className="ct-btn ct-btn--glass"
-                  aria-pressed={pilhaSet.has(obraEmFoco.material.id)}
-                  onClick={() => alternarPilha(obraEmFoco.material.id)}
-                >
-                  <Bookmark
-                    size={16}
-                    strokeWidth={1.75}
-                    fill={
-                      pilhaSet.has(obraEmFoco.material.id)
-                        ? "currentColor"
-                        : "none"
-                    }
-                    aria-hidden="true"
-                  />
-                  <span>
-                    {pilhaSet.has(obraEmFoco.material.id)
-                      ? "Na Pilha"
-                      : "Guardar na Pilha"}
-                  </span>
-                </button>
-
-                <button
-                  type="button"
-                  className="ct-btn ct-btn--ghost ct-btn--sm"
-                  onClick={() => void copiarLinkObra(obraEmFoco.material.id)}
-                >
-                  {idCopiado === obraEmFoco.material.id ? (
-                    <Check size={15} strokeWidth={1.75} aria-hidden="true" />
-                  ) : (
-                    <Copy size={15} strokeWidth={1.75} aria-hidden="true" />
-                  )}
-                  <span>
-                    {idCopiado === obraEmFoco.material.id
-                      ? "Link copiado"
-                      : "Copiar link"}
-                  </span>
-                </button>
-              </div>
+              <span className="ct-brand__title">CubeTeca</span>
             </div>
-          </section>
-        )}
 
-        {/* Barra de Consulta & Alternador Estante / Fichário */}
-        <section className="ct-toolbar" aria-label="Controles do acervo">
-          <div className="ct-toolbar__top">
-            <div className="ct-toolbar__left">
+            <div className="ct-search">
+              <Search
+                size={16}
+                strokeWidth={1.75}
+                aria-hidden="true"
+                className="ct-search__icon"
+              />
+              <label htmlFor={searchId} className="ct-sr-only">
+                Pesquisar por título, autor ou área
+              </label>
+              <input
+                ref={searchInputRef}
+                id={searchId}
+                type="search"
+                value={busca}
+                onChange={(e) => setBusca(e.target.value)}
+                placeholder="Buscar obra, autor ou área..."
+                className={`ct-search__input ${busca ? "has-value" : ""}`}
+              />
+              {busca ? (
+                <button
+                  type="button"
+                  className="ct-search__clear"
+                  aria-label="Limpar busca"
+                  onClick={() => {
+                    setBusca("");
+                    searchInputRef.current?.focus();
+                  }}
+                >
+                  <X size={16} strokeWidth={1.75} aria-hidden="true" />
+                </button>
+              ) : (
+                <kbd className="ct-search__kbd" aria-hidden="true">
+                  / ou Ctrl K
+                </kbd>
+              )}
+            </div>
+
+            <div className="ct-topbar__controls">
               <div
                 className="ct-view-switch"
                 role="group"
@@ -961,24 +1011,6 @@ export default function BibliotecaPage() {
                 </button>
               </div>
 
-              <button
-                type="button"
-                className="ct-btn ct-btn--glass ct-btn--sm ct-pilha-filter"
-                aria-pressed={apenasPilha}
-                onClick={() => setApenasPilha((v) => !v)}
-              >
-                <Bookmark
-                  size={15}
-                  strokeWidth={1.75}
-                  fill={apenasPilha ? "currentColor" : "none"}
-                  aria-hidden="true"
-                />
-                <span>Na minha pilha</span>
-                <span className="ct-mono">{pilhaMateriais.length}</span>
-              </button>
-            </div>
-
-            <div className="ct-toolbar__right">
               <label htmlFor={sortId} className="ct-sr-only">
                 Ordenar acervo
               </label>
@@ -995,325 +1027,337 @@ export default function BibliotecaPage() {
                 <option value="recentes">Recentes</option>
               </select>
 
-              {temFiltroAtivo && (
-                <button
-                  type="button"
-                  className="ct-btn ct-btn--ghost ct-btn--sm"
-                  onClick={limparFiltros}
-                >
-                  Limpar filtros
-                </button>
-              )}
-            </div>
-          </div>
-
-          {!carregando && !erro && categorias.length > 0 && (
-            <div
-              className="ct-categories"
-              role="group"
-              aria-label="Filtrar por área temática"
-            >
               <button
+                ref={pilhaTriggerRef}
                 type="button"
-                className="ct-cat-pill"
-                aria-pressed={categoriaAtiva === null}
-                onClick={() => setCategoriaAtiva(null)}
+                className="ct-btn ct-btn--glass ct-btn--sm"
+                aria-expanded={pilhaAberta}
+                aria-controls="ct-drawer-pilha"
+                onClick={() => setPilhaAberta(true)}
               >
-                <span>Todas as áreas</span>
-                <span className="ct-mono">{materiais.length}</span>
+                <Bookmark size={15} strokeWidth={1.75} aria-hidden="true" />
+                <span>Pilha</span>
+                <span className="ct-badge-count">{pilhaMateriais.length}</span>
               </button>
-
-              {categorias.map((cat) => (
-                <button
-                  key={cat.nome}
-                  type="button"
-                  className="ct-cat-pill"
-                  aria-pressed={categoriaAtiva === cat.nome}
-                  onClick={() =>
-                    setCategoriaAtiva((atual) =>
-                      atual === cat.nome ? null : cat.nome,
-                    )
-                  }
-                >
-                  <span>{cat.nome}</span>
-                  <span className="ct-mono">{cat.total}</span>
-                </button>
-              ))}
             </div>
-          )}
-        </section>
+          </header>
 
-        {/* Acervo (Estante Editorial ou Fichário Catalográfico) */}
-        <section
-          id="acervo-biblioteca"
-          tabIndex={-1}
-          aria-label="Acervo da CubeTeca"
-          aria-busy={carregando}
-        >
-          {carregando ? (
-            <>
-              <span className="ct-sr-only">Carregando acervo da CubeTeca...</span>
-              <div className="ct-shelf" aria-hidden="true">
-                {Array.from({ length: 8 }).map((_, idx) => (
-                  <div key={idx} className="ct-book">
-                    <div className="ct-skeleton-cover" />
-                    <div
-                      className="ct-skeleton-block"
-                      style={{ width: "44%", height: "12px" }}
-                    />
-                    <div
-                      className="ct-skeleton-block"
-                      style={{ width: "88%", height: "18px" }}
-                    />
-                    <div
-                      className="ct-skeleton-block"
-                      style={{ width: "60%", height: "14px" }}
-                    />
-                  </div>
-                ))}
+          <main className="ct-main">
+            <div className="ct-shelf-head">
+              <div>
+                <h1 className="ct-shelf-head__title">{tituloPrateleira}</h1>
+                <p className="ct-shelf-head__sub">{subtituloPrateleira}</p>
               </div>
-            </>
-          ) : erro ? (
-            <div className="ct-state ct-state--erro" role="alert">
-              <AlertCircle
-                size={26}
-                strokeWidth={1.6}
-                aria-hidden="true"
-                style={{ color: "#FCA5A5" }}
-              />
-              <h2 className="ct-state__title">
-                Não foi possível carregar a CubeTeca
-              </h2>
-              <p className="ct-state__desc">{erro}</p>
-              <button
-                type="button"
-                className="ct-btn ct-btn--pill"
-                onClick={() => setTentativaCarga((n) => n + 1)}
-              >
-                Tentar novamente
-              </button>
+
+              <div className="ct-shelf-head__meta">
+                <span className="ct-count-pill" aria-live="polite">
+                  {carregando
+                    ? "Carregando acervo..."
+                    : temFiltroAtivo
+                      ? `${materiaisFiltrados.length} de ${materiais.length} obras`
+                      : `${materiais.length} ${materiais.length === 1 ? "obra" : "obras"}`}
+                </span>
+
+                {temFiltroAtivo && (
+                  <button
+                    type="button"
+                    className="ct-btn ct-btn--ghost ct-btn--sm"
+                    onClick={limparFiltros}
+                  >
+                    Limpar filtros
+                  </button>
+                )}
+              </div>
             </div>
-          ) : materiaisFiltrados.length === 0 ? (
-            <div className="ct-state">
-              <BookOpen
-                size={26}
-                strokeWidth={1.6}
-                aria-hidden="true"
-                style={{ color: "var(--color-lavender, #CCB9F8)" }}
-              />
-              <h2 className="ct-state__title">
-                {materiais.length === 0
-                  ? "Acervo em atualização"
-                  : "Nenhuma obra corresponde a esta consulta"}
-              </h2>
-              <p className="ct-state__desc">
-                {materiais.length === 0
-                  ? "Ainda não há obras publicadas na CubeTeca."
-                  : "Ajuste os termos de pesquisa, a área selecionada ou saia do filtro de pilha."}
-              </p>
-              {temFiltroAtivo && (
+
+            {avisoDeepLink && (
+              <div className="ct-notice" role="status">
+                <span>{avisoDeepLink}</span>
                 <button
                   type="button"
-                  className="ct-btn ct-btn--pill"
-                  onClick={limparFiltros}
+                  className="ct-btn ct-btn--glass ct-btn--sm"
+                  onClick={() => setAvisoDeepLink(null)}
                 >
-                  Limpar filtros
+                  Dispensar
                 </button>
-              )}
-            </div>
-          ) : modoVisualizacao === "estante" ? (
-            <div className="ct-shelf">
-              {materiaisFiltrados.map((material, idx) => {
-                const codigo = `CT-${String(idx + 1).padStart(2, "0")}`;
-                const naPilha = pilhaSet.has(material.id);
-                const copiado = idCopiado === material.id;
+              </div>
+            )}
 
-                return (
-                  <article key={material.id} className="ct-book">
+            <section
+              id="acervo-biblioteca"
+              tabIndex={-1}
+              aria-label="Acervo da CubeTeca"
+              aria-busy={carregando}
+            >
+              {carregando ? (
+                <>
+                  <span className="ct-sr-only">
+                    Carregando acervo da CubeTeca...
+                  </span>
+                  <div className="ct-shelf" aria-hidden="true">
+                    {Array.from({ length: 8 }).map((_, idx) => (
+                      <div key={idx} className="ct-book">
+                        <div className="ct-skeleton-cover" />
+                        <div
+                          className="ct-skeleton-block"
+                          style={{ width: "44%", height: "12px" }}
+                        />
+                        <div
+                          className="ct-skeleton-block"
+                          style={{ width: "88%", height: "18px" }}
+                        />
+                        <div
+                          className="ct-skeleton-block"
+                          style={{ width: "60%", height: "14px" }}
+                        />
+                      </div>
+                    ))}
+                  </div>
+                </>
+              ) : erro ? (
+                <div className="ct-state ct-state--erro" role="alert">
+                  <AlertCircle
+                    size={26}
+                    strokeWidth={1.6}
+                    aria-hidden="true"
+                    style={{ color: "#FCA5A5" }}
+                  />
+                  <h2 className="ct-state__title">
+                    Não foi possível carregar a CubeTeca
+                  </h2>
+                  <p className="ct-state__desc">{erro}</p>
+                  <button
+                    type="button"
+                    className="ct-btn ct-btn--pill"
+                    onClick={() => setTentativaCarga((n) => n + 1)}
+                  >
+                    Tentar novamente
+                  </button>
+                </div>
+              ) : materiaisFiltrados.length === 0 ? (
+                <div className="ct-state">
+                  <BookOpen
+                    size={26}
+                    strokeWidth={1.6}
+                    aria-hidden="true"
+                    style={{ color: "var(--color-lavender, #CCB9F8)" }}
+                  />
+                  <h2 className="ct-state__title">
+                    {materiais.length === 0
+                      ? "Acervo em atualização"
+                      : visaoSidebar === "pilha" && !busca.trim()
+                        ? "Sua Pilha de Estudos está vazia"
+                        : visaoSidebar === "recentes" && !busca.trim()
+                          ? "Nenhuma leitura registrada ainda"
+                          : "Nenhuma obra corresponde a esta consulta"}
+                  </h2>
+                  <p className="ct-state__desc">
+                    {materiais.length === 0
+                      ? "Ainda não há obras publicadas na CubeTeca."
+                      : visaoSidebar === "pilha" && !busca.trim()
+                        ? "Clique no marcador de qualquer obra para reuni-la aqui e copiar sua bibliografia."
+                        : "Ajuste os termos de pesquisa ou volte para o acervo completo."}
+                  </p>
+                  {temFiltroAtivo && (
                     <button
                       type="button"
-                      className="ct-book__cover-btn"
-                      aria-label={`Abrir ${material.titulo} na Sala de Leitura`}
-                      onClick={(e) => abrirLeitor(material, e.currentTarget)}
+                      className="ct-btn ct-btn--pill"
+                      onClick={limparFiltros}
                     >
-                      <CapaLivro
-                        material={material}
-                        codigo={codigo}
-                        reduzirMovimento={reduzirMovimento}
-                      />
+                      Ver todo o acervo
                     </button>
+                  )}
+                </div>
+              ) : modoVisualizacao === "estante" ? (
+                <div className="ct-shelf">
+                  {materiaisFiltrados.map((material, idx) => {
+                    const codigo = `CT-${String(idx + 1).padStart(2, "0")}`;
+                    const naPilha = pilhaSet.has(material.id);
+                    const downloadUrl = criarUrlDownloadPdf(material.url_pdf);
 
-                    <div className="ct-book__meta">
-                      <span className="ct-book__cat">
-                        {material.categoria || "Geral"}
-                      </span>
-
-                      <h2 className="ct-book__title">
-                        <RealceTexto texto={material.titulo} busca={busca} />
-                      </h2>
-
-                      <p className="ct-book__author">
-                        <RealceTexto
-                          texto={material.autor || "Acervo EducaCube"}
-                          busca={busca}
-                        />
-                      </p>
-                    </div>
-
-                    <div className="ct-book__actions">
-                      <button
-                        type="button"
-                        className="ct-book__open"
-                        onClick={(e) => abrirLeitor(material, e.currentTarget)}
-                      >
-                        <span>Ler obra</span>
-                        <ChevronRight
-                          size={15}
-                          strokeWidth={1.75}
-                          aria-hidden="true"
-                        />
-                      </button>
-
-                      <div className="ct-book__icon-group">
+                    return (
+                      <article key={material.id} className="ct-book">
                         <button
                           type="button"
-                          className="ct-icon-btn"
-                          aria-pressed={naPilha}
-                          aria-label={
-                            naPilha
-                              ? `Remover ${material.titulo} da Pilha de Estudos`
-                              : `Guardar ${material.titulo} na Pilha de Estudos`
-                          }
-                          onClick={() => alternarPilha(material.id)}
+                          className="ct-book__cover-btn"
+                          aria-label={`Ler ${material.titulo}`}
+                          onClick={(e) => abrirLeitor(material, e.currentTarget)}
                         >
-                          <Bookmark
-                            size={16}
-                            strokeWidth={1.75}
-                            fill={naPilha ? "currentColor" : "none"}
-                            aria-hidden="true"
+                          <CapaLivro
+                            material={material}
+                            codigo={codigo}
+                            reduzirMovimento={reduzirMovimento}
                           />
                         </button>
 
-                        <button
-                          type="button"
-                          className={`ct-icon-btn ${copiado ? "is-active" : ""}`}
-                          aria-label={
-                            copiado
-                              ? `Link de ${material.titulo} copiado`
-                              : `Copiar link de ${material.titulo}`
-                          }
-                          onClick={() => void copiarLinkObra(material.id)}
-                        >
-                          {copiado ? (
-                            <Check size={16} strokeWidth={1.75} aria-hidden="true" />
-                          ) : (
-                            <Copy size={16} strokeWidth={1.75} aria-hidden="true" />
+                        <div className="ct-book__meta">
+                          <span className="ct-book__cat">
+                            {material.categoria || "Geral"}
+                          </span>
+
+                          <h2 className="ct-book__title">
+                            <RealceTexto texto={material.titulo} busca={busca} />
+                          </h2>
+
+                          <p className="ct-book__author">
+                            <RealceTexto
+                              texto={material.autor || "Acervo EducaCube"}
+                              busca={busca}
+                            />
+                          </p>
+                        </div>
+
+                        <div className="ct-book__actions">
+                          <button
+                            type="button"
+                            className="ct-btn ct-btn--pill ct-btn--sm ct-book__ler"
+                            onClick={(e) => abrirLeitor(material, e.currentTarget)}
+                          >
+                            Ler
+                          </button>
+
+                          {downloadUrl && (
+                            <a
+                              href={downloadUrl}
+                              target="_blank"
+                              rel="noreferrer noopener"
+                              download
+                              className="ct-btn ct-btn--glass ct-btn--sm ct-book__baixar"
+                              aria-label={`Baixar PDF de ${material.titulo}`}
+                            >
+                              <Download
+                                size={15}
+                                strokeWidth={1.75}
+                                aria-hidden="true"
+                              />
+                              <span>Baixar</span>
+                            </a>
                           )}
-                        </button>
-                      </div>
-                    </div>
-                  </article>
-                );
-              })}
-            </div>
-          ) : (
-            <ol className="ct-ledger" aria-label="Fichário catalográfico">
-              {materiaisFiltrados.map((material, idx) => {
-                const codigo = String(idx + 1).padStart(2, "0");
-                const naPilha = pilhaSet.has(material.id);
-                const copiado = idCopiado === material.id;
 
-                return (
-                  <li key={material.id} className="ct-ledger-row">
-                    <span className="ct-ledger-row__num">{codigo}</span>
+                          <button
+                            type="button"
+                            className="ct-icon-btn"
+                            aria-pressed={naPilha}
+                            aria-label={
+                              naPilha
+                                ? `Remover ${material.titulo} da Pilha de Estudos`
+                                : `Salvar ${material.titulo} na Pilha de Estudos`
+                            }
+                            onClick={() => alternarPilha(material.id)}
+                          >
+                            <Bookmark
+                              size={16}
+                              strokeWidth={1.75}
+                              fill={naPilha ? "currentColor" : "none"}
+                              aria-hidden="true"
+                            />
+                          </button>
+                        </div>
+                      </article>
+                    );
+                  })}
+                </div>
+              ) : (
+                <ol className="ct-ledger" aria-label="Fichário catalográfico">
+                  {materiaisFiltrados.map((material, idx) => {
+                    const codigo = String(idx + 1).padStart(2, "0");
+                    const naPilha = pilhaSet.has(material.id);
+                    const downloadUrl = criarUrlDownloadPdf(material.url_pdf);
 
-                    <div className="ct-ledger-row__thumb" aria-hidden="true">
-                      <CapaLivro
-                        material={material}
-                        interativo={false}
-                        reduzirMovimento
-                      />
-                    </div>
+                    return (
+                      <li key={material.id} className="ct-ledger-row">
+                        <span className="ct-ledger-row__num">{codigo}</span>
 
-                    <div className="ct-ledger-row__body">
-                      <div className="ct-ledger-row__top">
-                        <span className="ct-ledger-row__cat">
-                          {material.categoria || "Geral"}
-                        </span>
-                        <span className="ct-ledger-row__author">
-                          <RealceTexto
-                            texto={material.autor || "Acervo EducaCube"}
-                            busca={busca}
+                        <div className="ct-ledger-row__thumb" aria-hidden="true">
+                          <CapaLivro
+                            material={material}
+                            interativo={false}
+                            reduzirMovimento
                           />
-                        </span>
-                      </div>
+                        </div>
 
-                      <h2 className="ct-ledger-row__title">
-                        <RealceTexto texto={material.titulo} busca={busca} />
-                      </h2>
+                        <div className="ct-ledger-row__body">
+                          <div className="ct-ledger-row__top">
+                            <span className="ct-ledger-row__cat">
+                              {material.categoria || "Geral"}
+                            </span>
+                            <span className="ct-ledger-row__author">
+                              <RealceTexto
+                                texto={material.autor || "Acervo EducaCube"}
+                                busca={busca}
+                              />
+                            </span>
+                          </div>
 
-                      {material.descricao && (
-                        <p className="ct-ledger-row__desc">
-                          <RealceTexto
-                            texto={material.descricao}
-                            busca={busca}
-                          />
-                        </p>
-                      )}
-                    </div>
+                          <h2 className="ct-ledger-row__title">
+                            <RealceTexto texto={material.titulo} busca={busca} />
+                          </h2>
 
-                    <div className="ct-ledger-row__actions">
-                      <button
-                        type="button"
-                        className="ct-btn ct-btn--pill ct-btn--sm"
-                        onClick={(e) => abrirLeitor(material, e.currentTarget)}
-                      >
-                        Abrir
-                      </button>
+                          {material.descricao && (
+                            <p className="ct-ledger-row__desc">
+                              <RealceTexto
+                                texto={material.descricao}
+                                busca={busca}
+                              />
+                            </p>
+                          )}
+                        </div>
 
-                      <button
-                        type="button"
-                        className="ct-icon-btn"
-                        aria-pressed={naPilha}
-                        aria-label={
-                          naPilha
-                            ? `Remover ${material.titulo} da Pilha de Estudos`
-                            : `Guardar ${material.titulo} na Pilha de Estudos`
-                        }
-                        onClick={() => alternarPilha(material.id)}
-                      >
-                        <Bookmark
-                          size={16}
-                          strokeWidth={1.75}
-                          fill={naPilha ? "currentColor" : "none"}
-                          aria-hidden="true"
-                        />
-                      </button>
+                        <div className="ct-ledger-row__actions">
+                          <button
+                            type="button"
+                            className="ct-btn ct-btn--pill ct-btn--sm"
+                            onClick={(e) => abrirLeitor(material, e.currentTarget)}
+                          >
+                            Ler
+                          </button>
 
-                      <button
-                        type="button"
-                        className={`ct-icon-btn ${copiado ? "is-active" : ""}`}
-                        aria-label={
-                          copiado
-                            ? `Link de ${material.titulo} copiado`
-                            : `Copiar link de ${material.titulo}`
-                        }
-                        onClick={() => void copiarLinkObra(material.id)}
-                      >
-                        {copiado ? (
-                          <Check size={16} strokeWidth={1.75} aria-hidden="true" />
-                        ) : (
-                          <Copy size={16} strokeWidth={1.75} aria-hidden="true" />
-                        )}
-                      </button>
-                    </div>
-                  </li>
-                );
-              })}
-            </ol>
-          )}
-        </section>
-      </main>
+                          {downloadUrl && (
+                            <a
+                              href={downloadUrl}
+                              target="_blank"
+                              rel="noreferrer noopener"
+                              download
+                              className="ct-btn ct-btn--glass ct-btn--sm"
+                              aria-label={`Baixar PDF de ${material.titulo}`}
+                            >
+                              <Download
+                                size={15}
+                                strokeWidth={1.75}
+                                aria-hidden="true"
+                              />
+                              <span>Baixar</span>
+                            </a>
+                          )}
+
+                          <button
+                            type="button"
+                            className="ct-icon-btn"
+                            aria-pressed={naPilha}
+                            aria-label={
+                              naPilha
+                                ? `Remover ${material.titulo} da Pilha de Estudos`
+                                : `Salvar ${material.titulo} na Pilha de Estudos`
+                            }
+                            onClick={() => alternarPilha(material.id)}
+                          >
+                            <Bookmark
+                              size={16}
+                              strokeWidth={1.75}
+                              fill={naPilha ? "currentColor" : "none"}
+                              aria-hidden="true"
+                            />
+                          </button>
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ol>
+              )}
+            </section>
+          </main>
+        </div>
+      </div>
 
       {/* Drawer Lateral: Pilha de Estudos */}
       <div
@@ -1451,7 +1495,7 @@ export default function BibliotecaPage() {
         </div>
       </aside>
 
-      {/* Sala de Leitura Imersiva (Modal PDF Acessível) */}
+      {/* Visualizador Nativo na Página (Sala de Leitura Modal) */}
       {materialAberto && (
         <div
           className="ct-modal-backdrop"
@@ -1534,12 +1578,29 @@ export default function BibliotecaPage() {
                   <span>Ficha</span>
                 </button>
 
+                {downloadUrlModal && (
+                  <a
+                    href={downloadUrlModal}
+                    target="_blank"
+                    rel="noreferrer noopener"
+                    download
+                    className="ct-btn ct-btn--pill ct-btn--sm"
+                  >
+                    <Download
+                      size={14}
+                      strokeWidth={1.75}
+                      aria-hidden="true"
+                    />
+                    <span>Baixar PDF</span>
+                  </a>
+                )}
+
                 {urlExternaModal && (
                   <a
                     href={urlExternaModal}
                     target="_blank"
                     rel="noreferrer noopener"
-                    className="ct-btn ct-btn--pill ct-btn--sm"
+                    className="ct-btn ct-btn--glass ct-btn--sm"
                   >
                     <span>Nova aba</span>
                     <ExternalLink
@@ -1549,6 +1610,21 @@ export default function BibliotecaPage() {
                     />
                   </a>
                 )}
+
+                <button
+                  type="button"
+                  className="ct-btn ct-btn--glass ct-btn--sm"
+                  onClick={() => void copiarLinkObra(materialAberto.id)}
+                >
+                  {idCopiado === materialAberto.id ? (
+                    <Check size={14} strokeWidth={1.75} aria-hidden="true" />
+                  ) : (
+                    <Copy size={14} strokeWidth={1.75} aria-hidden="true" />
+                  )}
+                  <span>
+                    {idCopiado === materialAberto.id ? "Copiado" : "Copiar link"}
+                  </span>
+                </button>
 
                 <button
                   ref={modalCloseRef}
@@ -1649,6 +1725,23 @@ export default function BibliotecaPage() {
                           : "Copiar link da obra"}
                       </span>
                     </button>
+
+                    {downloadUrlModal && (
+                      <a
+                        href={downloadUrlModal}
+                        target="_blank"
+                        rel="noreferrer noopener"
+                        download
+                        className="ct-btn ct-btn--pill"
+                      >
+                        <Download
+                          size={15}
+                          strokeWidth={1.75}
+                          aria-hidden="true"
+                        />
+                        <span>Baixar PDF</span>
+                      </a>
+                    )}
                   </div>
                 </aside>
               )}

@@ -1,9 +1,20 @@
 /* ==========================================================================
    CubeTeca (/biblioteca)
-   Acervo Vivo de Ensino e Pedagogia em harmonia estrita com a Home v4:
-   RibbonGlow, tipografia Fraunces + IBM Plex Sans + IBM Plex Mono, fios
-   finos 1px, pills #F4F2F8, capas 2:3 com lombada e física tátil contida.
+   Layout clássico de Biblioteca em 2 colunas (Sidebar fixa + Área principal)
+   sobre o fundo exclusivo VioletAuroraBackground (#140B2E), com tipografia
+   Fraunces + IBM Plex Sans + IBM Plex Mono, capas 2:3, visualizador nativo
+   e download direto.
    ========================================================================== */
+
+.ct-aurora-bg {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background-color: #140B2E;
+  background-size: 120px 120px, auto, auto, auto, auto, auto, auto;
+  background-blend-mode: overlay, normal, normal, normal, normal, normal, normal;
+}
 
 .ct-pagina {
   position: relative;
@@ -20,7 +31,6 @@
   min-width: 0;
 }
 
-/* Skip-link acessível (GPU-only) */
 .ct-sr-only {
   position: absolute;
   width: 1px;
@@ -34,16 +44,7 @@
   border: 0;
 }
 
-.ct-backdrop-veil {
-  position: fixed;
-  inset: 0;
-  z-index: 1;
-  pointer-events: none;
-  background:
-    radial-gradient(900px 520px at 85% 0%, rgba(124, 92, 255, 0.12), transparent 65%),
-    linear-gradient(180deg, rgba(11, 10, 16, 0.58) 0%, rgba(11, 10, 16, 0.86) 55%, #0B0A10 100%);
-}
-
+/* Skip-link acessível (GPU-only) */
 .ct-skip-link {
   position: fixed;
   inset-block-start: 12px;
@@ -76,85 +77,216 @@
 }
 
 .ct-mark {
-  background: rgba(204, 185, 248, 0.22);
+  background: rgba(204, 185, 248, 0.24);
   color: #FFFFFF;
   padding: 0 2px;
   border-radius: 3px;
 }
 
 /* ==========================================================================
-   Header Flutuante (padrão Home v4)
+   Shell 2 Colunas sobre VioletAuroraBackground
    ========================================================================== */
 
-.ct-header {
-  position: sticky;
-  inset-block-start: 0;
-  z-index: 45;
-  background: rgba(11, 10, 16, 0.72);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border-block-end: 1px solid rgba(255, 255, 255, 0.08);
+.ct-shell {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: 264px minmax(0, 1fr);
+  min-height: 100dvh;
 }
 
-.ct-header__inner {
-  width: 100%;
-  max-width: var(--wrap, 1180px);
-  margin-inline: auto;
-  padding: 0.5rem clamp(1rem, 4vw, 2.5rem);
-  min-height: 64px;
+/* ==========================================================================
+   Sidebar Esquerda (264px desktop sticky; mobile slide-over drawer)
+   ========================================================================== */
+
+.ct-sidebar-backdrop {
+  display: none;
+}
+
+.ct-sidebar {
+  position: sticky;
+  inset-block-start: 0;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background: rgba(14, 9, 30, 0.74);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border-inline-end: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.ct-sidebar__head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 0.75rem 1.25rem;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem 0.75rem 1.25rem;
+  min-height: 64px;
+  border-block-end: 1px solid rgba(255, 255, 255, 0.08);
 }
 
 .ct-brand {
   display: inline-flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: 0.625rem;
   min-height: 44px;
   text-decoration: none;
   color: #FFFFFF;
-  flex-shrink: 0;
 }
 
 .ct-brand__cube {
-  width: 20px;
-  height: 20px;
+  width: 22px;
+  height: 22px;
   color: var(--color-lavender, #CCB9F8);
   flex-shrink: 0;
 }
 
-.ct-brand__name {
+.ct-brand__stack {
+  display: grid;
+  line-height: 1.1;
+}
+
+.ct-brand__title {
   font-family: var(--font-display, "Fraunces", Georgia, serif);
   font-size: 1.125rem;
   font-weight: 400;
   letter-spacing: -0.015em;
+  color: #FFFFFF;
 }
 
-.ct-brand__accent {
+.ct-brand__sub {
+  font-family: var(--font-mono, "IBM Plex Mono", monospace);
+  font-size: 0.6875rem;
   color: var(--color-lavender, #CCB9F8);
+  letter-spacing: 0.04em;
 }
 
-.ct-brand__slash {
-  color: rgba(255, 255, 255, 0.24);
-  font-weight: 300;
+.ct-icon-btn.ct-sidebar__close,
+.ct-sidebar__close {
+  display: none;
 }
 
-.ct-brand__area {
-  font-family: var(--font-display, "Fraunces", Georgia, serif);
-  font-size: 1.0625rem;
-  font-weight: 400;
-  color: var(--color-lavender, #CCB9F8);
+.ct-sidebar__scroll {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 1rem 0.75rem 1.25rem;
+  display: grid;
+  gap: 1.375rem;
+  align-content: start;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.16) transparent;
 }
 
-.ct-header__right {
+.ct-sidebar__group {
+  display: grid;
+  gap: 0.2rem;
+}
+
+.ct-sidebar__label {
+  padding: 0 0.625rem 0.375rem;
+  font-family: var(--font-mono, "IBM Plex Mono", monospace);
+  font-size: 0.6875rem;
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
+  color: var(--edu-text-faint, #8E8B9E);
+}
+
+.ct-side-item {
+  position: relative;
+  width: 100%;
+  min-height: 44px;
+  padding: 0.5rem 0.75rem;
+  border-radius: 10px;
   display: flex;
   align-items: center;
-  gap: 0.375rem 0.75rem;
+  justify-content: space-between;
+  gap: 0.625rem;
+  text-align: start;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--edu-text-muted, #B8B5C4);
+  transition:
+    background-color 150ms var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1)),
+    color 150ms var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1));
 }
 
-.ct-header__nav {
+.ct-side-item__lead {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.625rem;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.ct-side-item__text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ct-side-item__count {
+  font-family: var(--font-mono, "IBM Plex Mono", monospace);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--edu-text-faint, #8E8B9E);
+  flex-shrink: 0;
+}
+
+.ct-side-item.is-active {
+  background: rgba(204, 185, 248, 0.11);
+  color: #FFFFFF;
+}
+
+.ct-side-item.is-active::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: 0;
+  inset-block: 8px;
+  width: 2.5px;
+  border-radius: 2px;
+  background: var(--color-lavender, #CCB9F8);
+}
+
+.ct-side-item.is-active .ct-side-item__count {
+  color: var(--color-lavender, #CCB9F8);
+}
+
+.ct-side-recent {
+  width: 100%;
+  min-height: 44px;
+  padding: 0.4rem 0.625rem;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  text-align: start;
+  font-size: 0.8125rem;
+  color: var(--edu-text-muted, #B8B5C4);
+  transition:
+    background-color 150ms var(--ease-out),
+    color 150ms var(--ease-out);
+}
+
+.ct-side-recent__icon {
+  color: var(--color-lavender, #CCB9F8);
+  flex-shrink: 0;
+}
+
+.ct-side-recent__title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ct-sidebar__foot {
+  padding: 0.75rem 0.875rem;
+  border-block-start: 1px solid rgba(255, 255, 255, 0.08);
+  display: grid;
+  gap: 0.5rem;
+}
+
+.ct-sidebar__links {
   display: flex;
   align-items: center;
   gap: 0.25rem;
@@ -166,26 +298,33 @@
   min-height: 44px;
   padding: 0 0.75rem;
   border-radius: 8px;
-  font-size: 0.875rem;
+  font-size: 0.8125rem;
   font-weight: 500;
   color: var(--edu-text-muted, #B8B5C4);
   text-decoration: none;
   white-space: nowrap;
   transition:
-    color 160ms var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1)),
-    background-color 160ms var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1));
+    color 150ms var(--ease-out),
+    background-color 150ms var(--ease-out);
+}
+
+.ct-account-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
 }
 
 .ct-user-chip {
+  flex: 1 1 auto;
   display: inline-flex;
   align-items: center;
-  max-width: 190px;
-  min-height: 36px;
+  min-height: 38px;
   padding: 0 0.75rem;
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.04);
   border: 1px solid rgba(255, 255, 255, 0.08);
-  font-size: 0.8125rem;
+  font-size: 0.78rem;
   color: var(--edu-text-muted, #B8B5C4);
 }
 
@@ -195,14 +334,17 @@
   white-space: nowrap;
 }
 
-/* Botões CubeTeca (Pill #F4F2F8 + Glass limpo) */
+/* ==========================================================================
+   Botões (Pill #F4F2F8 + Glass limpo, zero neon)
+   ========================================================================== */
+
 .ct-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 0.45rem;
+  gap: 0.4rem;
   min-height: 44px;
-  padding: 0 1.125rem;
+  padding: 0 1.05rem;
   border-radius: 999px;
   font-family: var(--font-body, "IBM Plex Sans", system-ui, sans-serif);
   font-size: 0.875rem;
@@ -211,10 +353,10 @@
   white-space: nowrap;
   cursor: pointer;
   transition:
-    background-color 160ms var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1)),
-    border-color 160ms var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1)),
-    color 160ms var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1)),
-    transform 120ms var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1));
+    background-color 150ms var(--ease-out),
+    border-color 150ms var(--ease-out),
+    color 150ms var(--ease-out),
+    transform 120ms var(--ease-out);
 }
 
 .ct-btn:active {
@@ -235,7 +377,7 @@
 }
 
 .ct-btn--glass {
-  background: rgba(255, 255, 255, 0.04);
+  background: rgba(255, 255, 255, 0.05);
   color: #F5F4F8;
   border: 1px solid rgba(255, 255, 255, 0.14);
 }
@@ -243,12 +385,39 @@
 .ct-btn--ghost {
   background: transparent;
   color: var(--edu-text-muted, #B8B5C4);
-  border: 1px solid transparent;
+  border: 1px solid rgba(255, 255, 255, 0.08);
 }
 
 .ct-btn--sm {
-  padding: 0 0.875rem;
+  padding: 0 0.85rem;
   font-size: 0.8125rem;
+}
+
+.ct-btn--full {
+  width: 100%;
+}
+
+.ct-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: 999px;
+  color: var(--edu-text-muted, #B8B5C4);
+  transition:
+    color 150ms var(--ease-out),
+    background-color 150ms var(--ease-out),
+    transform 120ms var(--ease-out);
+}
+
+.ct-icon-btn:active {
+  transform: scale(0.95);
+}
+
+.ct-icon-btn[aria-pressed="true"],
+.ct-icon-btn.is-active {
+  color: var(--color-lavender, #CCB9F8);
 }
 
 .ct-badge-count {
@@ -262,108 +431,87 @@
   background: rgba(204, 185, 248, 0.16);
   color: var(--color-lavender, #CCB9F8);
   font-family: var(--font-mono, "IBM Plex Mono", monospace);
-  font-size: 0.75rem;
+  font-size: 0.72rem;
   font-variant-numeric: tabular-nums;
 }
 
 /* ==========================================================================
-   Main Container
+   Área Principal (Topbar sticky + Conteúdo)
    ========================================================================== */
 
-.ct-main {
-  position: relative;
-  z-index: 2;
-  width: 100%;
-  max-width: var(--wrap, 1180px);
-  margin-inline: auto;
-  padding: clamp(1.25rem, 2.8vw, 2rem) clamp(1rem, 4vw, 2.5rem) 4.5rem;
-  display: grid;
-  gap: clamp(1.125rem, 2.2vw, 1.625rem);
+.ct-workspace {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
 }
 
-/* ==========================================================================
-   Cabeçalho Editorial Compacto da CubeTeca (acervo logo na 1ª dobra)
-   ========================================================================== */
-
-.ct-masthead-top {
+.ct-topbar {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 30;
+  background: rgba(20, 11, 46, 0.42);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border-block-end: 1px solid rgba(255, 255, 255, 0.07);
+  padding: 0.5rem clamp(1rem, 3vw, 2rem);
+  min-height: 64px;
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-end;
+  align-items: center;
   justify-content: space-between;
-  gap: 1rem 2rem;
-  padding-block-end: 1.125rem;
-  border-block-end: 1px solid rgba(255, 255, 255, 0.08);
+  gap: 0.625rem 1rem;
 }
 
-.ct-masthead-top__lead {
-  display: grid;
-  gap: 0.3rem;
-  flex: 1 1 320px;
+.ct-topbar__mobile-brand {
+  display: none;
+  align-items: center;
+  gap: 0.5rem;
 }
 
-.ct-masthead-top__title-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0.375rem 1rem;
-}
-
-.ct-title {
-  font-family: var(--font-display, "Fraunces", Georgia, serif);
-  font-optical-sizing: auto;
-  font-size: clamp(1.75rem, 3.2vw, 2.45rem);
-  font-weight: 400;
-  line-height: 1.05;
-  letter-spacing: -0.025em;
+.ct-menu-btn {
+  width: 44px;
+  height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.04);
   color: #FFFFFF;
-}
-
-.ct-inline-stats {
-  font-family: var(--font-mono, "IBM Plex Mono", monospace);
-  font-size: 0.75rem;
-  font-variant-numeric: tabular-nums;
-  color: var(--color-lavender, #CCB9F8);
-}
-
-.ct-subtitle {
-  max-width: 54ch;
-  font-size: 0.9375rem;
-  line-height: 1.45;
-  color: var(--edu-text-muted, #B8B5C4);
 }
 
 .ct-search {
   position: relative;
-  flex: 1 1 320px;
-  max-width: 440px;
+  flex: 1 1 280px;
+  max-width: 520px;
   display: flex;
   align-items: center;
 }
 
 .ct-search__icon {
   position: absolute;
-  inset-inline-start: 16px;
+  inset-inline-start: 15px;
   color: var(--edu-text-faint, #8E8B9E);
   pointer-events: none;
 }
 
 .ct-search__input {
   width: 100%;
-  min-height: 46px;
-  padding: 0.5rem 7.25rem 0.5rem 2.75rem;
+  min-height: 44px;
+  padding: 0.5rem 6.75rem 0.5rem 2.65rem;
   border-radius: 999px;
-  background: rgba(14, 12, 22, 0.78);
-  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.12);
   font-family: var(--font-body, "IBM Plex Sans", system-ui, sans-serif);
   font-size: 0.9375rem;
   color: #F5F4F8;
   transition:
-    border-color 160ms var(--ease-out),
-    background-color 160ms var(--ease-out);
+    border-color 150ms var(--ease-out),
+    background-color 150ms var(--ease-out);
 }
 
 .ct-search__input.has-value {
-  padding-inline-end: 3.25rem;
+  padding-inline-end: 3.125rem;
 }
 
 .ct-search__input::placeholder {
@@ -373,7 +521,7 @@
 .ct-search__input:focus {
   outline: none;
   border-color: var(--color-lavender, #CCB9F8);
-  background: rgba(18, 15, 28, 0.92);
+  background: rgba(20, 14, 40, 0.9);
 }
 
 .ct-search__input::-webkit-search-cancel-button {
@@ -385,13 +533,12 @@
   inset-inline-end: 12px;
   display: inline-flex;
   align-items: center;
-  gap: 3px;
   padding: 2px 8px;
   border-radius: 6px;
   border: 1px solid rgba(255, 255, 255, 0.12);
   background: rgba(255, 255, 255, 0.04);
   font-family: var(--font-mono, "IBM Plex Mono", monospace);
-  font-size: 0.72rem;
+  font-size: 0.7rem;
   color: var(--edu-text-faint, #8E8B9E);
   pointer-events: none;
   white-space: nowrap;
@@ -409,9 +556,122 @@
   color: var(--edu-text-muted, #B8B5C4);
 }
 
+.ct-topbar__controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.ct-view-switch {
+  display: inline-flex;
+  padding: 2px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.ct-view-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-height: 44px;
+  padding: 0 0.85rem;
+  border-radius: 999px;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--edu-text-muted, #B8B5C4);
+  transition:
+    background-color 150ms var(--ease-out),
+    color 150ms var(--ease-out);
+}
+
+.ct-view-btn[aria-pressed="true"] {
+  background: #F4F2F8;
+  color: #0B0A10;
+  font-weight: 600;
+}
+
+.ct-select {
+  min-height: 44px;
+  width: auto;
+  min-width: 142px;
+  padding: 0.5rem 1.85rem 0.5rem 0.95rem;
+  border-radius: 999px;
+  background-color: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  font-family: var(--font-body, "IBM Plex Sans", system-ui, sans-serif);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: #F5F4F8;
+  background-image: none !important;
+  cursor: pointer;
+}
+
+.ct-select::-ms-expand {
+  display: none;
+}
+
+.ct-select option {
+  background: #140B2E;
+  color: #F5F4F8;
+}
+
 /* ==========================================================================
-   Aviso não-bloqueante de deep-link inválido
+   Conteúdo Principal & Cabeçalho da Prateleira Ativa
    ========================================================================== */
+
+.ct-main {
+  flex: 1 1 auto;
+  padding: clamp(1.25rem, 3vw, 2.25rem) clamp(1rem, 3vw, 2rem) 4rem;
+  display: grid;
+  gap: 1.5rem;
+  align-content: start;
+}
+
+.ct-shelf-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 0.75rem 1.5rem;
+  padding-block-end: 1rem;
+  border-block-end: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.ct-shelf-head__title {
+  font-family: var(--font-display, "Fraunces", Georgia, serif);
+  font-optical-sizing: auto;
+  font-size: clamp(1.625rem, 2.8vw, 2.25rem);
+  font-weight: 400;
+  line-height: 1.08;
+  letter-spacing: -0.025em;
+  color: #FFFFFF;
+}
+
+.ct-shelf-head__sub {
+  margin-top: 0.25rem;
+  font-size: 0.9375rem;
+  color: var(--edu-text-muted, #B8B5C4);
+}
+
+.ct-shelf-head__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+}
+
+.ct-count-pill {
+  font-family: var(--font-mono, "IBM Plex Mono", monospace);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-lavender, #CCB9F8);
+  padding: 0.35rem 0.75rem;
+  border-radius: 999px;
+  background: rgba(14, 9, 30, 0.58);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
 
 .ct-notice {
   display: flex;
@@ -421,228 +681,10 @@
   gap: 0.75rem 1rem;
   padding: 0.75rem 1rem;
   border-radius: 12px;
-  background: rgba(14, 12, 22, 0.72);
-  border: 1px solid rgba(204, 185, 248, 0.25);
+  background: rgba(14, 9, 30, 0.72);
+  border: 1px solid rgba(204, 185, 248, 0.26);
   font-size: 0.875rem;
-  color: var(--edu-text, #F5F4F8);
-}
-
-/* ==========================================================================
-   Obra em Foco (Destaque Pedagógico — quebra de grade)
-   ========================================================================== */
-
-.ct-featured {
-  display: grid;
-  grid-template-columns: clamp(160px, 21vw, 216px) minmax(0, 1fr);
-  gap: clamp(1.5rem, 3.5vw, 2.75rem);
-  align-items: center;
-  padding: clamp(1.25rem, 3vw, 2rem);
-  border-radius: 16px;
-  background: rgba(14, 12, 22, 0.68);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
-}
-
-.ct-featured__info {
-  display: grid;
-  gap: 0.75rem;
-  justify-items: start;
-}
-
-.ct-featured__meta {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem 0.875rem;
-}
-
-.ct-featured__tag {
-  font-family: var(--font-mono, "IBM Plex Mono", monospace);
-  font-size: 0.75rem;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: var(--color-lavender, #CCB9F8);
-}
-
-.ct-featured__cat {
-  font-family: var(--font-mono, "IBM Plex Mono", monospace);
-  font-size: 0.75rem;
-  color: var(--edu-text-faint, #8E8B9E);
-}
-
-.ct-featured__title {
-  font-family: var(--font-display, "Fraunces", Georgia, serif);
-  font-optical-sizing: auto;
-  font-size: clamp(1.5rem, 3vw, 2.15rem);
-  font-weight: 400;
-  line-height: 1.12;
-  letter-spacing: -0.02em;
-  color: #FFFFFF;
-}
-
-.ct-featured__author {
-  font-size: 0.9375rem;
-  color: var(--edu-text-muted, #B8B5C4);
-}
-
-.ct-featured__desc {
-  max-width: 60ch;
-  font-size: 0.9375rem;
-  line-height: 1.6;
-  color: var(--edu-text-muted, #B8B5C4);
-  display: -webkit-box;
-  -webkit-line-clamp: 3;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-
-.ct-featured__actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.625rem;
-  margin-top: 0.375rem;
-}
-
-/* ==========================================================================
-   Barra de Consulta & Alternador Estante / Fichário (fios finos 1px)
-   ========================================================================== */
-
-.ct-toolbar {
-  display: grid;
-  gap: 0.875rem;
-  padding-block: 1rem;
-  border-block: 1px solid rgba(255, 255, 255, 0.08);
-}
-
-.ct-toolbar__top {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem 1rem;
-}
-
-.ct-toolbar__left,
-.ct-toolbar__right {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem;
-}
-
-.ct-view-switch {
-  display: inline-flex;
-  padding: 3px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.03);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-}
-
-.ct-view-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  min-height: 44px;
-  padding: 0 0.875rem;
-  border-radius: 999px;
-  font-size: 0.8125rem;
-  font-weight: 500;
-  color: var(--edu-text-muted, #B8B5C4);
-  transition:
-    background-color 160ms var(--ease-out),
-    color 160ms var(--ease-out);
-}
-
-.ct-view-btn[aria-pressed="true"] {
-  background: #F4F2F8;
-  color: #0B0A10;
-  font-weight: 600;
-}
-
-.ct-pagina .ct-select {
-  min-height: 44px;
-  width: auto;
-  min-width: 148px;
-  padding: 0.5rem 2.25rem 0.5rem 1rem;
-  border-radius: 999px;
-  background-color: rgba(255, 255, 255, 0.04);
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  font-family: var(--font-body, "IBM Plex Sans", system-ui, sans-serif);
-  font-size: 0.8125rem;
-  font-weight: 500;
   color: #F5F4F8;
-  -webkit-appearance: none !important;
-  -moz-appearance: none !important;
-  appearance: none !important;
-  background-image:
-    linear-gradient(45deg, transparent 50%, var(--color-lavender, #CCB9F8) 50%),
-    linear-gradient(135deg, var(--color-lavender, #CCB9F8) 50%, transparent 50%);
-  background-position:
-    calc(100% - 17px) 50%,
-    calc(100% - 11px) 50%;
-  background-size: 5px 5px, 5px 5px;
-  background-repeat: no-repeat;
-  cursor: pointer;
-}
-
-.ct-select::-ms-expand {
-  display: none;
-}
-
-.ct-select option {
-  background: #141220;
-  color: #F5F4F8;
-}
-
-.ct-pilha-filter[aria-pressed="true"] {
-  background: #F4F2F8;
-  color: #0B0A10;
-  border-color: #F4F2F8;
-  font-weight: 600;
-}
-
-.ct-categories {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  overflow-x: auto;
-  padding-block: 2px;
-  scrollbar-width: thin;
-  scrollbar-color: rgba(255, 255, 255, 0.16) transparent;
-}
-
-.ct-cat-pill {
-  flex: 0 0 auto;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.45rem;
-  min-height: 44px;
-  padding: 0 0.9rem;
-  border-radius: 999px;
-  background: transparent;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  font-size: 0.8125rem;
-  font-weight: 500;
-  color: var(--edu-text-muted, #B8B5C4);
-  white-space: nowrap;
-  transition:
-    background-color 160ms var(--ease-out),
-    border-color 160ms var(--ease-out),
-    color 160ms var(--ease-out),
-    transform 120ms var(--ease-out);
-}
-
-.ct-cat-pill:active {
-  transform: scale(0.97);
-}
-
-.ct-cat-pill[aria-pressed="true"] {
-  background: #F4F2F8;
-  border-color: #F4F2F8;
-  color: #0B0A10;
-  font-weight: 600;
 }
 
 /* ==========================================================================
@@ -666,7 +708,7 @@
   height: 100%;
   border-radius: 3px 10px 10px 3px;
   overflow: hidden;
-  background: #120F1C;
+  background: #130B29;
   border: 1px solid rgba(255, 255, 255, 0.12);
   box-shadow:
     inset -3px 0 0 rgba(244, 242, 248, 0.09),
@@ -675,10 +717,9 @@
   transform-style: preserve-3d;
   transition:
     transform 520ms cubic-bezier(0.16, 1, 0.3, 1),
-    border-color 220ms var(--ease-out);
+    border-color 200ms var(--ease-out);
 }
 
-/* Vinco tátil de lombada à esquerda */
 .ct-book-cover::before {
   content: "";
   position: absolute;
@@ -689,7 +730,7 @@
   pointer-events: none;
   background: linear-gradient(
     90deg,
-    rgba(0, 0, 0, 0.42) 0%,
+    rgba(0, 0, 0, 0.44) 0%,
     rgba(255, 255, 255, 0.08) 45%,
     rgba(0, 0, 0, 0.25) 70%,
     transparent 100%
@@ -697,7 +738,6 @@
   border-inline-end: 1px solid rgba(255, 255, 255, 0.07);
 }
 
-/* Reflexo especular suave acompanhando o ponteiro */
 .ct-book-glare {
   position: absolute;
   inset: 0;
@@ -720,7 +760,6 @@
   object-position: center;
 }
 
-/* Capa Tipográfica Editorial (fallback sem imagem quebrada) */
 .ct-capa-typo {
   position: relative;
   width: 100%;
@@ -732,11 +771,11 @@
   gap: 0.75rem;
 }
 
-.ct-capa-typo--0 { background: #141020; }
-.ct-capa-typo--1 { background: #111422; }
-.ct-capa-typo--2 { background: #12181A; }
-.ct-capa-typo--3 { background: #1A1318; }
-.ct-capa-typo--4 { background: #161424; }
+.ct-capa-typo--0 { background: #160E2E; }
+.ct-capa-typo--1 { background: #121528; }
+.ct-capa-typo--2 { background: #131B20; }
+.ct-capa-typo--3 { background: #1E1324; }
+.ct-capa-typo--4 { background: #18142C; }
 
 .ct-capa-typo__top {
   display: flex;
@@ -745,12 +784,6 @@
   gap: 0.5rem;
   padding-block-end: 0.5rem;
   border-block-end: 1px solid rgba(204, 185, 248, 0.22);
-}
-
-.ct-capa-typo__code {
-  font-family: var(--font-mono, "IBM Plex Mono", monospace);
-  font-size: 0.7rem;
-  color: rgba(244, 242, 248, 0.65);
 }
 
 .ct-capa-typo__cat {
@@ -764,10 +797,16 @@
   white-space: nowrap;
 }
 
+.ct-capa-typo__code {
+  font-family: var(--font-mono, "IBM Plex Mono", monospace);
+  font-size: 0.7rem;
+  color: rgba(244, 242, 248, 0.65);
+}
+
 .ct-capa-typo__title {
   font-family: var(--font-display, "Fraunces", Georgia, serif);
   font-optical-sizing: auto;
-  font-size: clamp(1rem, 1.5vw, 1.25rem);
+  font-size: clamp(1rem, 1.45vw, 1.25rem);
   font-weight: 400;
   line-height: 1.22;
   color: #F5F4F8;
@@ -788,19 +827,26 @@
 }
 
 /* ==========================================================================
-   Modo 1: Estante Editorial (respiro sobre RibbonGlow, sem caixas repetitivas)
+   Modo 1: Estante Organizada (1 / 2 / 3 / 4 colunas)
    ========================================================================== */
 
 .ct-shelf {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 205px), 1fr));
-  gap: 2.25rem 1.5rem;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1.75rem 1.25rem;
 }
 
 .ct-book {
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
+  padding: 0.875rem;
+  border-radius: 14px;
+  background: rgba(14, 9, 30, 0.56);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  transition:
+    border-color 180ms var(--ease-out),
+    background-color 180ms var(--ease-out);
 }
 
 .ct-book__cover-btn {
@@ -830,7 +876,7 @@
   font-optical-sizing: auto;
   font-size: 1.0625rem;
   font-weight: 400;
-  line-height: 1.28;
+  line-height: 1.26;
   color: #FFFFFF;
   display: -webkit-box;
   -webkit-line-clamp: 2;
@@ -839,7 +885,7 @@
 }
 
 .ct-book__author {
-  font-size: 0.875rem;
+  font-size: 0.85rem;
   color: var(--edu-text-muted, #B8B5C4);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -848,56 +894,23 @@
 
 .ct-book__actions {
   margin-top: auto;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.25rem;
-  padding-top: 0.375rem;
+  padding-top: 0.625rem;
   border-block-start: 1px solid rgba(255, 255, 255, 0.08);
-}
-
-.ct-book__open {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  min-height: 44px;
-  padding: 0 0.25rem;
-  font-size: 0.875rem;
-  font-weight: 500;
-  color: #F4F2F8;
-  transition: color 160ms var(--ease-out);
-}
-
-.ct-book__icon-group {
   display: flex;
   align-items: center;
+  gap: 0.375rem;
 }
 
-.ct-icon-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 44px;
-  min-height: 44px;
-  border-radius: 999px;
-  color: var(--edu-text-muted, #B8B5C4);
-  transition:
-    color 160ms var(--ease-out),
-    background-color 160ms var(--ease-out),
-    transform 120ms var(--ease-out);
+.ct-book__ler {
+  flex: 1 1 auto;
 }
 
-.ct-icon-btn:active {
-  transform: scale(0.94);
-}
-
-.ct-icon-btn[aria-pressed="true"],
-.ct-icon-btn.is-active {
-  color: var(--color-lavender, #CCB9F8);
+.ct-book__baixar {
+  flex: 0 0 auto;
 }
 
 /* ==========================================================================
-   Modo 2: Fichário Catalográfico (linhas densas com fios 1px)
+   Modo 2: Fichário Catalográfico
    ========================================================================== */
 
 .ct-ledger {
@@ -906,12 +919,12 @@
 
 .ct-ledger-row {
   display: grid;
-  grid-template-columns: 3.25rem 52px minmax(0, 1fr) auto;
-  gap: 1rem 1.25rem;
+  grid-template-columns: 3rem 50px minmax(0, 1fr) auto;
+  gap: 1rem 1.125rem;
   align-items: center;
-  padding-block: 1rem;
+  padding-block: 0.95rem;
   border-block-end: 1px solid rgba(255, 255, 255, 0.08);
-  transition: background-color 180ms var(--ease-out);
+  transition: background-color 160ms var(--ease-out);
 }
 
 .ct-ledger-row__num {
@@ -922,12 +935,12 @@
 }
 
 .ct-ledger-row__thumb {
-  width: 52px;
+  width: 50px;
   aspect-ratio: 2 / 3;
   border-radius: 2px 5px 5px 2px;
   overflow: hidden;
   border: 1px solid rgba(255, 255, 255, 0.12);
-  background: #120F1C;
+  background: #130B29;
 }
 
 .ct-ledger-row__thumb .ct-capa-typo {
@@ -1015,7 +1028,7 @@
 .ct-state {
   padding: clamp(2rem, 5vw, 3.5rem) 1.5rem;
   border-radius: 16px;
-  background: rgba(14, 12, 22, 0.68);
+  background: rgba(14, 9, 30, 0.68);
   border: 1px solid rgba(255, 255, 255, 0.08);
   display: grid;
   justify-items: center;
@@ -1024,7 +1037,7 @@
 }
 
 .ct-state--erro {
-  border-color: rgba(248, 113, 113, 0.28);
+  border-color: rgba(248, 113, 113, 0.3);
 }
 
 .ct-state__title {
@@ -1041,19 +1054,19 @@
 }
 
 /* ==========================================================================
-   Drawer Lateral: Pilha de Estudos (mesmo comportamento .tool-panel)
+   Drawer Lateral: Pilha de Estudos
    ========================================================================== */
 
 .ct-drawer-backdrop {
   position: fixed;
   inset: 0;
   z-index: 70;
-  background: rgba(7, 6, 11, 0.72);
+  background: rgba(8, 5, 18, 0.72);
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
   transition:
-    opacity 220ms var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1)),
+    opacity 220ms var(--ease-out),
     visibility 0s linear 220ms;
 }
 
@@ -1070,7 +1083,7 @@
   inset-inline-end: 0;
   z-index: 71;
   width: min(460px, 100vw);
-  background: rgba(14, 12, 22, 0.96);
+  background: rgba(14, 9, 30, 0.96);
   backdrop-filter: blur(18px);
   -webkit-backdrop-filter: blur(18px);
   border-inline-start: 1px solid rgba(255, 255, 255, 0.1);
@@ -1132,6 +1145,14 @@
   margin-block-end: 0.75rem;
 }
 
+.ct-kicker {
+  font-family: var(--font-mono, "IBM Plex Mono", monospace);
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-lavender, #CCB9F8);
+}
+
 .ct-drawer__list {
   border-block-start: 1px solid rgba(255, 255, 255, 0.08);
 }
@@ -1182,14 +1203,14 @@
 }
 
 /* ==========================================================================
-   Sala de Leitura Imersiva (Modal PDF Acessível)
+   Visualizador Nativo na Página (Sala de Leitura Modal)
    ========================================================================== */
 
 .ct-modal-backdrop {
   position: fixed;
   inset: 0;
   z-index: 80;
-  background: rgba(7, 6, 11, 0.84);
+  background: rgba(8, 5, 18, 0.84);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
   display: flex;
@@ -1199,17 +1220,15 @@
 }
 
 .ct-modal {
-  width: min(1220px, 100%);
+  width: min(1240px, 100%);
   height: min(92dvh, 880px);
   display: flex;
   flex-direction: column;
   border-radius: 16px;
   overflow: hidden;
-  background: rgba(14, 12, 22, 0.97);
+  background: rgba(14, 9, 30, 0.97);
   border: 1px solid rgba(255, 255, 255, 0.12);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.08),
-    0 24px 70px -16px rgba(0, 0, 0, 0.85);
+  box-shadow: 0 24px 70px -16px rgba(0, 0, 0, 0.85);
 }
 
 .ct-modal__head {
@@ -1220,7 +1239,7 @@
   gap: 0.625rem 1rem;
   padding: 0.75rem 1.125rem;
   border-block-end: 1px solid rgba(255, 255, 255, 0.08);
-  background: rgba(18, 15, 28, 0.92);
+  background: rgba(20, 11, 46, 0.9);
 }
 
 .ct-modal__meta {
@@ -1281,7 +1300,7 @@
 .ct-modal__viewer {
   position: relative;
   min-height: 0;
-  background: #0B0A10;
+  background: #0D081D;
   display: flex;
   flex-direction: column;
 }
@@ -1291,12 +1310,12 @@
   height: 100%;
   flex: 1 1 auto;
   border: 0;
-  background: #0B0A10;
+  background: #0D081D;
 }
 
 .ct-modal__ficha {
   border-inline-start: 1px solid rgba(255, 255, 255, 0.08);
-  background: rgba(14, 12, 22, 0.9);
+  background: rgba(14, 9, 30, 0.9);
   padding: 1.25rem;
   overflow-y: auto;
   display: grid;
@@ -1351,54 +1370,53 @@
   }
 
   .ct-btn--glass:hover,
-  .ct-cat-pill:hover,
   .ct-view-btn:not([aria-pressed="true"]):hover {
-    background: rgba(255, 255, 255, 0.08);
-    border-color: rgba(204, 185, 248, 0.3);
+    background: rgba(255, 255, 255, 0.09);
+    border-color: rgba(204, 185, 248, 0.32);
     color: #FFFFFF;
   }
 
-  .ct-cat-pill[aria-pressed="true"]:hover,
-  .ct-pilha-filter[aria-pressed="true"]:hover,
   .ct-view-btn[aria-pressed="true"]:hover {
     background: #FFFFFF;
-    border-color: #FFFFFF;
     color: #0B0A10;
   }
 
+  .ct-side-item:not(.is-active):hover,
+  .ct-side-recent:hover,
   .ct-nav-link:hover,
   .ct-btn--ghost:hover,
-  .ct-icon-btn:hover,
-  .ct-book__open:hover {
+  .ct-icon-btn:hover {
+    background: rgba(255, 255, 255, 0.06);
     color: #FFFFFF;
   }
 
-  .ct-icon-btn:hover {
-    background: rgba(255, 255, 255, 0.06);
+  .ct-book:hover {
+    background: rgba(18, 11, 40, 0.72);
+    border-color: rgba(204, 185, 248, 0.26);
   }
 
   .ct-book:hover .ct-book-cover {
-    border-color: rgba(204, 185, 248, 0.38);
+    border-color: rgba(204, 185, 248, 0.4);
   }
 
-  .ct-book:hover .ct-book-glare,
-  .ct-featured:hover .ct-book-glare {
+  .ct-book:hover .ct-book-glare {
     opacity: 1;
   }
 
   .ct-ledger-row:hover {
-    background: rgba(255, 255, 255, 0.025);
+    background: rgba(255, 255, 255, 0.03);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .ct-skip-link,
   .ct-btn,
-  .ct-cat-pill,
   .ct-icon-btn,
   .ct-book-cover,
   .ct-drawer,
-  .ct-drawer-backdrop {
+  .ct-drawer-backdrop,
+  .ct-sidebar,
+  .ct-sidebar-backdrop {
     transition:
       background-color 150ms ease,
       border-color 150ms ease,
@@ -1414,34 +1432,87 @@
     display: none;
   }
 
-  .ct-drawer {
+  .ct-drawer,
+  .ct-sidebar {
     transform: none !important;
     opacity: 0;
   }
 
-  .ct-drawer.is-open {
+  .ct-drawer.is-open,
+  .ct-sidebar.is-open {
     opacity: 1;
   }
 }
 
 /* ==========================================================================
-   Responsividade (360, 390, 768, 1024, 1440+)
+   Responsividade (1 / 2 / 3 / 4 colunas e Sidebar slide-over < 1024px)
    ========================================================================== */
 
-@media (max-width: 900px) {
-  .ct-masthead-top {
-    flex-direction: column;
-    align-items: stretch;
+@media (max-width: 1320px) {
+  .ct-shelf {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 1023px) {
+  .ct-shell {
+    grid-template-columns: minmax(0, 1fr);
   }
 
-  .ct-masthead-top__lead {
-    flex: 0 0 auto;
+  .ct-sidebar-backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    background: rgba(8, 5, 18, 0.74);
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition:
+      opacity 220ms var(--ease-out),
+      visibility 0s linear 220ms;
   }
 
-  .ct-search {
-    flex: 0 0 auto;
-    max-width: none;
-    width: 100%;
+  .ct-sidebar-backdrop.is-open {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    transition-delay: 0s;
+  }
+
+  .ct-sidebar {
+    position: fixed;
+    inset-block: 0;
+    inset-inline-start: 0;
+    z-index: 61;
+    width: min(296px, 86vw);
+    background: rgba(14, 9, 30, 0.97);
+    transform: translateX(-100%);
+    visibility: hidden;
+    pointer-events: none;
+    transition:
+      transform 260ms var(--ease-drawer, cubic-bezier(0.32, 0.72, 0, 1)),
+      visibility 0s linear 260ms;
+  }
+
+  .ct-sidebar.is-open {
+    transform: translateX(0);
+    visibility: visible;
+    pointer-events: auto;
+    transition-delay: 0s;
+  }
+
+  .ct-icon-btn.ct-sidebar__close,
+  .ct-sidebar__close {
+    display: inline-flex;
+  }
+
+  .ct-topbar__mobile-brand {
+    display: inline-flex;
+  }
+
+  .ct-shelf {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
   .ct-modal__workspace {
@@ -1457,27 +1528,8 @@
 }
 
 @media (max-width: 820px) {
-  .ct-user-chip {
-    display: none;
-  }
-}
-
-@media (max-width: 640px) {
-  .ct-search__kbd {
-    display: none;
-  }
-
-  .ct-search__input {
-    padding-inline-end: 3.25rem;
-  }
-
-  .ct-featured {
-    grid-template-columns: 1fr;
-    justify-items: start;
-  }
-
-  .ct-featured .ct-book-stage {
-    width: min(100%, 190px);
+  .ct-shelf {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .ct-ledger-row {
@@ -1490,49 +1542,40 @@
   }
 }
 
-@media (max-width: 520px) {
-  .ct-header__inner {
-    gap: 0.4rem;
-  }
-
-  .ct-brand__name,
-  .ct-brand__slash,
-  .ct-hide-mobile {
+@media (max-width: 640px) {
+  .ct-search__kbd {
     display: none;
   }
 
-  .ct-nav-link {
-    padding: 0 0.5rem;
-    font-size: 0.8125rem;
+  .ct-search__input {
+    padding-inline-end: 3.125rem;
   }
 
-  .ct-btn--sm {
-    padding: 0 0.7rem;
+  .ct-topbar {
+    gap: 0.5rem;
   }
 
-  .ct-toolbar__left,
-  .ct-toolbar__right {
+  .ct-topbar__controls {
     width: 100%;
     justify-content: space-between;
   }
 
   .ct-select {
-    flex: 1 1 130px;
+    flex: 1 1 120px;
     min-width: 0;
   }
+}
 
+@media (max-width: 519px) {
   .ct-shelf {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 1.5rem 0.875rem;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .ct-modal {
     height: 94dvh;
   }
-}
 
-@media (max-width: 420px) {
-  .ct-header__nav {
-    display: none;
+  .ct-modal__head {
+    padding: 0.625rem 0.875rem;
   }
 }

@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   carregarFavoritos,
   carregarRecentes,
+  criarUrlDownloadPdf,
   criarUrlPreviewPdf,
   extrairCategorias,
   extrairDriveId,
@@ -89,6 +90,19 @@ test("criarUrlPreviewPdf converte Drive em /preview e bloqueia URLs perigosas", 
   );
   assert.equal(criarUrlPreviewPdf("javascript:alert(1)"), null);
   assert.equal(criarUrlPreviewPdf("data:application/pdf;base64,AAA"), null);
+});
+
+test("criarUrlDownloadPdf converte Drive em download direto e bloqueia URLs perigosas", () => {
+  assert.equal(
+    criarUrlDownloadPdf("https://drive.google.com/file/d/1AbC_23-xyz/view"),
+    "https://drive.google.com/uc?export=download&id=1AbC_23-xyz",
+  );
+  assert.equal(
+    criarUrlDownloadPdf("https://educacube.online/pdfs/didatica.pdf"),
+    "https://educacube.online/pdfs/didatica.pdf",
+  );
+  assert.equal(criarUrlDownloadPdf("javascript:alert(1)"), null);
+  assert.equal(criarUrlDownloadPdf(null), null);
 });
 
 test("obterCandidatosCapa retorna URLs seguras e fallbacks do Google Drive", () => {
