@@ -5,6 +5,7 @@ import LabPage from "./pages/LabPage";
 
 const ProtectedRoute = lazy(() => import("./components/ProtectedRoute"));
 const AuraAI = lazy(() => import("./pages/AuraAI"));
+const BibliotecaPage = lazy(() => import("./pages/BibliotecaPage"));
 const LoginPage = lazy(() => import("./pages/LoginPage"));
 const DashboardAluno = lazy(() => import("./pages/DashboardAluno"));
 const DashboardProfessor = lazy(() => import("./pages/DashboardProfessor"));
@@ -71,6 +72,10 @@ function App() {
               </ProtectedRoute>
             }
           />
+
+          {/* CubeTeca (Biblioteca Digital) acessível publicamente */}
+          <Route path="/biblioteca" element={<BibliotecaPage />} />
+          <Route path="/biblioteca/" element={<BibliotecaPage />} />
 
           {/* Demais páginas do EducaCube */}
           <Route path="/*" element={<LabPage />} />

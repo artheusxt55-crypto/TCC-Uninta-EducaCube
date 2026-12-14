@@ -1,4 +1,3 @@
-import { IconCookie } from "./icons";
 import { ROUTES } from "./content";
 import type { CookieChoice } from "../../hooks/useCookieConsent";
 
@@ -18,18 +17,14 @@ export default function CookieBanner({
             aria-label="Aviso de cookies"
         >
             <div className="cookie-content">
-                <div className="cookie-icon">
-                    <IconCookie />
-                </div>
-
                 <div className="cookie-text">
-                    <h3>Cookies e privacidade</h3>
+                    <div className="cookie-head">
+                        <h3>Cookies e privacidade</h3>
+                    </div>
 
                     <p>
-                        O EducaCube utiliza cookies e tecnologias
-                        semelhantes para manter funcionalidades da
-                        plataforma, autenticação, preferências e,
-                        caso autorizado, estatísticas de uso.
+                        Usamos cookies essenciais para sessão e preferências.
+                        Métricas de uso só rodam se você autorizar.
                     </p>
 
                     <div className="cookie-links">
@@ -37,14 +32,14 @@ export default function CookieBanner({
                             href={ROUTES.privacidade}
                             className="cookie-link"
                         >
-                            Política de Privacidade
+                            Privacidade
                         </a>
 
                         <a
                             href={ROUTES.cookies}
                             className="cookie-link"
                         >
-                            Política de Cookies
+                            Cookies
                         </a>
                     </div>
                 </div>

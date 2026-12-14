@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { IconClose, IconMenu } from "./icons";
+
+import { IconClose, IconCube, IconMenu } from "./icons";
 import { ROUTES } from "./content";
 import AnimatedMenuBar, {
     type MenuItemKey,
@@ -13,21 +14,24 @@ type SiteHeaderProps = {
 
 const MOBILE_NAV_LINKS = [
     { href: "#inicio", label: "Início" },
-    { href: "#como-funciona", label: "Como funciona" },
-    { href: "#ferramentas", label: "Módulos" },
+    { href: "#modulos", label: "Módulos" },
+    { href: "#aura", label: "AURA" },
     { href: ROUTES.biblioteca, label: "Biblioteca" },
-    { href: "#ecossistema", label: "Ecossistema" },
 ] as const;
 
 function getCurrentMenuItem(): MenuItemKey {
     const hash = window.location.hash;
 
     switch (hash) {
-        case "#como-funciona":
-            return "como-funciona";
-
+        case "#modulos":
         case "#ferramentas":
+        case "#plataforma":
+        case "#como-funciona":
+        case "#ecossistema":
             return "modulos";
+
+        case "#aura":
+            return "aura";
 
         default:
             return "inicio";
@@ -48,37 +52,31 @@ export default function SiteHeader({
         };
 
         handleHashChange();
-
-        window.addEventListener(
-            "hashchange",
-            handleHashChange
-        );
+        window.addEventListener("hashchange", handleHashChange);
 
         return () => {
-            window.removeEventListener(
-                "hashchange",
-                handleHashChange
-            );
+            window.removeEventListener("hashchange", handleHashChange);
         };
     }, []);
+
+    useEffect(() => {
+        document.body.style.overflow = menuOpen ? "hidden" : "";
+        return () => {
+            document.body.style.overflow = "";
+        };
+    }, [menuOpen]);
 
     const handleMenuSelect = (key: MenuItemKey) => {
         setActiveMenu(key);
     };
 
-    const handleMobileLinkClick = (
-        href: string
-    ) => {
+    const handleMobileLinkClick = (href: string) => {
         if (href === "#inicio") {
             setActiveMenu("inicio");
-        }
-
-        if (href === "#como-funciona") {
-            setActiveMenu("como-funciona");
-        }
-
-        if (href === "#ferramentas") {
+        } else if (href === "#modulos") {
             setActiveMenu("modulos");
+        } else if (href === "#aura") {
+            setActiveMenu("aura");
         }
 
         onCloseMenu();
@@ -86,95 +84,90 @@ export default function SiteHeader({
 
     return (
         <>
-            <header className="site-header">
-                <a
-                    href="#inicio"
-                    className="brand-mark"
-                    aria-label="EducaCube — início"
-                >
-                    <img
-                        src="/eduacubehomelogo.png"
-                        alt=""
-                        className="brand-glyph"
-                        aria-hidden="true"
-                        width={32}
-                        height={32}
+            <header className="ec-header">
+                <div className="ec-header__inner">
+                    <a
+                        href="#inicio"
+                        className="ec-brand"
+                        aria-label="EducaCube — início"
+                    >
+                        <IconCube className="ec-brand__cube" />
+
+                        <span className="ec-brand__name">
+                            Educa
+                            <span className="ec-brand__accent">Cube</span>
+                        </span>
+                    </a>
+
+                    <AnimatedMenuBar
+                        active={activeMenu}
+                        onSelect={handleMenuSelect}
                     />
 
-                    <span className="brand-name">
-                        Educa
-                        <span className="brand-name__cube">
-                            Cube
-                        </span>
-                    </span>
+                    <div className="ec-header__actions">
+                        <a
+                            href={ROUTES.login}
+                            className="ec-header__login"
+                        >
+                            Entrar
+                        </a>
 
-                    <span className="brand-affiliation">
-                        UNINTA — Laboratório de Pesquisa
-                    </span>
-                </a>
+                        <a
+                            href={ROUTES.aura}
+                            className="ec-header__cta"
+                        >
+                            Abrir AURA
+                        </a>
+                    </div>
 
-                <AnimatedMenuBar
-                    active={activeMenu}
-                    onSelect={handleMenuSelect}
-                />
-
-                <div className="site-actions">
-                    <a
-                        href={ROUTES.login}
-                        className="btn-ghost"
+                    <button
+                        type="button"
+                        className="ec-menu-toggle"
+                        aria-label={menuOpen ? "Fechar menu" : "Abrir menu"}
+                        aria-expanded={menuOpen}
+                        onClick={onToggleMenu}
                     >
-                        Entrar no Painel
-                    </a>
-
-                    <a
-                        href={ROUTES.aura}
-                        className="btn-primary"
-                    >
-                        AURA AI
-                    </a>
+                        {menuOpen ? <IconClose /> : <IconMenu />}
+                    </button>
                 </div>
-
-                <button
-                    type="button"
-                    className="nav-toggle"
-                    aria-label={
-                        menuOpen
-                            ? "Fechar menu"
-                            : "Abrir menu"
-                    }
-                    aria-expanded={menuOpen}
-                    onClick={onToggleMenu}
-                >
-                    {menuOpen ? (
-                        <IconClose />
-                    ) : (
-                        <IconMenu />
-                    )}
-                </button>
             </header>
 
             {menuOpen && (
-                <div className="mobile-menu">
-                    {MOBILE_NAV_LINKS.map((link) => (
-                        <a
-                            key={link.href}
-                            href={link.href}
-                            onClick={() =>
-                                handleMobileLinkClick(
-                                    link.href
-                                )
-                            }
-                        >
-                            {link.label}
-                        </a>
-                    ))}
+                <div
+                    className="ec-mobile-drawer"
+                    role="dialog"
+                    aria-label="Menu de navegação"
+                >
+                    <nav className="ec-mobile-drawer__nav" aria-label="Navegação mobile">
+                        {MOBILE_NAV_LINKS.map((link) => (
+                            <a
+                                key={link.href}
+                                href={link.href}
+                                className="ec-mobile-drawer__link"
+                                onClick={() => handleMobileLinkClick(link.href)}
+                            >
+                                {link.label}
+                            </a>
+                        ))}
+                    </nav>
 
-                    <a
-                        href={ROUTES.login}
-                        onClick={onCloseMenu}
-                    >
-                        Entrar no Painel
-                    </a>
+                    <div className="ec-mobile-drawer__actions">
+                        <a
+                            href={ROUTES.login}
+                            className="ec-btn ec-btn--secondary"
+                            onClick={onCloseMenu}
+                        >
+                            Entrar
+                        </a>
+
+                        <a
+                            href={ROUTES.aura}
+                            className="ec-btn ec-btn--primary"
+                            onClick={onCloseMenu}
+                        >
+                            Abrir AURA
+                        </a>
+                    </div>
                 </div>
             )}
         </>

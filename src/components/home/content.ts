@@ -1,11 +1,3 @@
-
-
-
-
-
-
-
-
 import type { ComponentType } from "react";
 
 import {
@@ -19,10 +11,6 @@ import {
     IconPlanejamento,
 } from "./icons";
 
-
-
-
-
 export type ModuleId =
     | "diagnostico"
     | "bncc"
@@ -31,33 +19,22 @@ export type ModuleId =
 
 export type IconComponent = ComponentType<{ className?: string }>;
 
-
 export type Action =
     | { kind: "module"; id: ModuleId; label: string }
     | { kind: "link"; href: string; label: string };
 
-
-
-
-
 export const ROUTES = {
     login: "/login",
     aura: "/aura",
-    biblioteca: "/biblioteca.html",
+    biblioteca: "/biblioteca",
     atlas: "/atlas.html",
     privacidade: "/privacidade.html",
     cookies: "/cookies.html",
 } as const;
 
-
-
-
-
 export type Stage = {
     id: string;
-    
     noun: string;
-    
     verb: string;
     summary: string;
     detail: string;
@@ -70,9 +47,9 @@ export const STAGES: Stage[] = [
         noun: "Diagnóstico",
         verb: "Diagnosticar",
         summary:
-            "Compreender necessidades, contexto e aprendizagem.",
+            "Registrar necessidades da turma, leitura prévia e lacunas de aprendizagem.",
         detail:
-            "Tudo começa pela observação: o que a turma ou o estudante já domina e onde encontra dificuldade.",
+            "O trabalho começa pela observação real: o que a turma já domina e em qual habilidade encontra entrave.",
         actions: [
             {
                 kind: "module",
@@ -86,9 +63,9 @@ export const STAGES: Stage[] = [
         noun: "Planejamento",
         verb: "Planejar",
         summary:
-            "Estruturar objetivos, estratégias e ações pedagógicas.",
+            "Definir tema, ano escolar, objetivo e sequência da aula.",
         detail:
-            "A necessidade observada vira um plano, com tema, série e um objetivo claro para o que o aluno deve desenvolver.",
+            "A necessidade observada vira um plano com tempo de abertura, atividade guiada e checagem de compreensão.",
         actions: [
             {
                 kind: "module",
@@ -102,9 +79,9 @@ export const STAGES: Stage[] = [
         noun: "Conhecimento",
         verb: "Fundamentar",
         summary:
-            "Consultar conhecimentos, referências e documentos relevantes.",
+            "Vincular habilidades da BNCC e consultar referências da biblioteca.",
         detail:
-            "O plano se apoia na base curricular e na biblioteca, para que cada escolha tenha fundamento.",
+            "O plano parte dos códigos curriculares e do acervo de estudo da UNINTA, sem precisar alternar entre abas.",
         actions: [
             {
                 kind: "module",
@@ -123,9 +100,9 @@ export const STAGES: Stage[] = [
         noun: "Intervenção",
         verb: "Intervir",
         summary:
-            "Transformar o planejamento em prática pedagógica.",
+            "Converter o planejamento em ações práticas para a sala de aula.",
         detail:
-            "Da necessidade identificada e do contexto da turma surgem estratégias dirigidas para a sala de aula.",
+            "Com base na dificuldade identificada e no perfil da turma, o professor define estratégias de retomada e apoio.",
         actions: [
             {
                 kind: "module",
@@ -139,9 +116,9 @@ export const STAGES: Stage[] = [
         noun: "Aprendizagem",
         verb: "Acompanhar",
         summary:
-            "Organizar e revisar o processo de aprendizagem.",
+            "Revisar o resultado da aula e registrar o próximo ponto de partida.",
         detail:
-            "O ciclo recomeça: o que aconteceu na prática alimenta um novo diagnóstico.",
+            "O que funcionou ou exigiu reforço em sala alimenta o ciclo seguinte de avaliação e acompanhamento.",
         actions: [
             {
                 kind: "link",
@@ -152,55 +129,43 @@ export const STAGES: Stage[] = [
     },
 ];
 
-
-
-
-
 export const AUDIENCE = [
     {
         title: "Professores da educação básica",
-        text: "Quem diagnostica, planeja e intervém na aprendizagem todos os dias, dentro da sala de aula.",
+        text: "Para quem prepara aulas, consulta habilidades da BNCC, elabora avaliações e acompanha turmas todos os dias.",
     },
     {
-        title: "Estudantes da formação docente",
-        text: "Quem está aprendendo a exercer a docência e precisa de um espaço de estudo, consulta e prática.",
+        title: "Estudantes de licenciatura da UNINTA",
+        text: "Para quem está no estágio supervisionado e precisa de estrutura para planejar, fundamentar e revisar a prática docente.",
     },
 ] as const;
-
-
-
-
 
 export const PROBLEMS = [
     {
-        problem: "Informações pedagógicas dispersas",
-        answer: "Diagnóstico, planejamento e referências ficam no mesmo ambiente, com a mesma linguagem.",
+        problem: "Anotações de aula e diagnóstico em arquivos separados",
+        answer: "Diagnóstico, planejamento e referências permanecem no mesmo ambiente e com a mesma estrutura.",
     },
     {
-        problem: "Planejar sem uma estrutura clara",
-        answer: "O planejamento parte de tema, série e objetivo e organiza estratégias e ações em um roteiro.",
+        problem: "Planos de aula montados do zero a cada semana",
+        answer: "Tema, ano escolar, objetivo e sequência didática seguem um roteiro direto com tempo definido.",
     },
     {
-        problem: "Referências difíceis de localizar na hora de decidir",
-        answer: "A BNCC e a biblioteca digital ficam a um clique do plano, sem trocar de ferramenta.",
+        problem: "Busca lenta por códigos e habilidades da BNCC",
+        answer: "A consulta curricular e a biblioteca digital ficam abertas ao lado do planejamento.",
     },
     {
-        problem: "Intervenções improvisadas",
-        answer: "A intervenção é desenhada a partir da necessidade identificada e do contexto da turma.",
+        problem: "Intervenções sem ligação clara com a dificuldade observada",
+        answer: "Cada proposta de apoio parte da necessidade registrada e do contexto específico da turma.",
     },
     {
-        problem: "Diagnóstico desligado do planejamento",
-        answer: "O que foi observado segue para a etapa seguinte, em vez de ficar em anotações soltas.",
+        problem: "Estágio e docência sem registro contínuo",
+        answer: "O que foi observado em sala segue para o próximo plano, em vez de se perder em anotações soltas.",
     },
     {
-        problem: "Recursos espalhados em vários lugares",
-        answer: "Um único ponto de entrada reúne módulos, biblioteca, mapa da aprendizagem e AURA.",
+        problem: "Recursos espalhados em ferramentas sem conexão",
+        answer: "Módulos, biblioteca digital, mapa da aprendizagem e AURA compartilham a mesma entrada.",
     },
 ] as const;
-
-
-
-
 
 export type ModuleEntry = {
     id: ModuleId;
@@ -212,7 +177,6 @@ export type ModuleEntry = {
     Icone: IconComponent;
 };
 
-
 export const MODULES: ModuleEntry[] = [
     {
         id: "diagnostico",
@@ -220,7 +184,7 @@ export const MODULES: ModuleEntry[] = [
         nome: "Diagnóstico",
         etapa: "Diagnosticar",
         descricao: "Leitura do processo de aprendizagem.",
-        funcao: "Ponto de partida do ciclo: descreve a necessidade observada em uma turma ou estudante.",
+        funcao: "Descreve a habilidade observada na turma ou no estudante antes de montar a aula.",
         Icone: IconDiagnostico,
     },
     {
@@ -229,7 +193,7 @@ export const MODULES: ModuleEntry[] = [
         nome: "Planejamento",
         etapa: "Planejar",
         descricao: "Construção de planos de aula.",
-        funcao: "Organiza tema, série e objetivo em um plano que a prática possa seguir.",
+        funcao: "Organiza tema, ano escolar, objetivo e etapas de tempo em um roteiro executável.",
         Icone: IconPlanejamento,
     },
     {
@@ -238,7 +202,7 @@ export const MODULES: ModuleEntry[] = [
         nome: "BNCC",
         etapa: "Fundamentar",
         descricao: "Consulta à base curricular.",
-        funcao: "Fundamento do plano: liga o trabalho pedagógico às habilidades da base curricular.",
+        funcao: "Localiza habilidades e objetos de conhecimento para alinhar objetivos e avaliação.",
         Icone: IconBncc,
     },
     {
@@ -247,12 +211,13 @@ export const MODULES: ModuleEntry[] = [
         nome: "Intervenção",
         etapa: "Intervir",
         descricao: "Estratégias pedagógicas dirigidas.",
-        funcao: "Parte da necessidade e do contexto para propor ações dirigidas à turma.",
+        funcao: "Define ações de retomada e apoio a partir da dificuldade registrada em sala.",
         Icone: IconIntervencao,
     },
 ];
 
 export type SupportEntry = {
+    numero: string;
     nome: string;
     etapa: string;
     descricao: string;
@@ -262,79 +227,69 @@ export type SupportEntry = {
     Icone: IconComponent;
 };
 
-
 export const SUPPORT_RESOURCES: SupportEntry[] = [
     {
+        numero: "05",
         nome: "Biblioteca digital",
         etapa: "Fundamentar",
         descricao: "Referências e documentos para consulta.",
-        funcao: "Reúne o material de estudo que sustenta o planejamento.",
+        funcao: "Reúne textos, autores e materiais de estudo que sustentam o planejamento.",
         href: ROUTES.biblioteca,
         cta: "Abrir a biblioteca",
         Icone: IconBiblioteca,
     },
     {
+        numero: "06",
         nome: "Mapa da aprendizagem",
         etapa: "Acompanhar",
-        descricao: "O percurso de aprendizagem em forma de mapa.",
-        funcao: "Ajuda a acompanhar e revisar o processo depois da intervenção.",
+        descricao: "Visão contínua do percurso da turma.",
+        funcao: "Ajuda a revisar o processo de aprendizagem após a aplicação em sala.",
         href: ROUTES.atlas,
         cta: "Explorar o mapa",
         Icone: IconMapa,
     },
     {
+        numero: "07",
         nome: "AURA AI",
         etapa: "Todo o percurso",
-        descricao: "Ferramenta pedagógica de inteligência artificial.",
-        funcao: "Apoia o professor em cada etapa, sem substituir sua decisão.",
+        descricao: "Assistente pedagógica integrada.",
+        funcao: "Estrutura rascunhos de planos, atividades e avaliações mantendo a decisão com o professor.",
         href: ROUTES.aura,
-        cta: "Conhecer a AURA",
+        cta: "Abrir a AURA",
         Icone: IconAura,
     },
 ];
 
-
-
-
-
 export const AURA_HELPS = [
-    "Organizar o que foi observado na turma.",
-    "Levantar caminhos para o planejamento.",
-    "Estruturar propostas de intervenção.",
+    "Organizar registros de diagnóstico por turma e série.",
+    "Estruturar planos de aula vinculados a habilidades da BNCC.",
+    "Gerar roteiros de avaliação com gabarito e sugestão de intervenção.",
 ] as const;
 
 export const TEACHER_DECIDES = [
-    "Decide o que fazer com cada turma e cada estudante.",
-    "Avalia o que é adequado ao contexto.",
-    "Conduz a prática dentro da sala de aula.",
+    "Define o ritmo, os exemplos e a abordagem adequada à turma.",
+    "Revisa, adapta ou descarta qualquer trecho antes de usar em sala.",
+    "Conduz a aula e avalia o retorno real dos estudantes.",
 ] as const;
-
-
-
-
 
 export const EQUATION_TERMS = [
     {
         term: "BNCC",
-        text: "A base curricular que orienta habilidades e competências.",
+        text: "Códigos, habilidades e competências do ano escolar.",
     },
     {
         term: "Referências",
-        text: "Documentos e autores que sustentam as escolhas.",
+        text: "Autores e materiais da biblioteca digital da UNINTA.",
     },
     {
         term: "Conhecimento",
-        text: "O saber pedagógico organizado para consulta.",
+        text: "Leitura pedagógica organizada para consulta rápida.",
     },
     {
         term: "Planejamento",
-        text: "Objetivos, estratégias e ações em um roteiro.",
+        text: "Objetivos, sequência didática e critérios de avaliação.",
     },
 ] as const;
-
-
-
-
 
 export type EcoNode = {
     nome: string;
@@ -342,7 +297,6 @@ export type EcoNode = {
     action: Action;
     Icone: IconComponent;
 };
-
 
 export const ECO_NODES: EcoNode[] = [
     {
@@ -372,7 +326,7 @@ export const ECO_NODES: EcoNode[] = [
     {
         nome: "AURA",
         papel: "Apoiar",
-        action: { kind: "link", href: ROUTES.aura, label: "Conhecer a AURA" },
+        action: { kind: "link", href: ROUTES.aura, label: "Abrir a AURA" },
         Icone: IconAura,
     },
     {

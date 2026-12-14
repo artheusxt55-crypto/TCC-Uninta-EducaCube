@@ -1,39 +1,31 @@
-import { ROUTES } from "./content";
+import { ArrowRight } from "lucide-react";
 
+import { ROUTES } from "./content";
 
 export default function Closing() {
     return (
         <section
-            className="section closing"
+            className="ec-section ec-closing"
             id="encerramento"
             aria-labelledby="closing-title"
         >
-            <div className="wrap closing__inner">
-                <h2
-                    id="closing-title"
-                    className="closing__statement"
-                >
-                    Uma plataforma para transformar conhecimento em prática pedagógica.
+            <div className="wrap ec-closing__inner">
+                <h2 id="closing-title" className="ec-closing__title">
+                    Pronto para levar para a sala de aula?
                 </h2>
 
-                <div
-                    className="closing__actions"
-                    data-reveal
+                <a
+                    href={ROUTES.login}
+                    className="ec-btn ec-btn--primary"
                 >
-                    <a
-                        href={ROUTES.login}
-                        className="btn-solid"
-                    >
-                        Entrar na plataforma
-                    </a>
-
-                    <a
-                        href="#ferramentas"
-                        className="btn-ghost btn-ghost--lg"
-                    >
-                        Ver os módulos
-                    </a>
-                </div>
+                    <span>Entrar na plataforma</span>
+                    <ArrowRight
+                        size={16}
+                        strokeWidth={1.75}
+                        aria-hidden="true"
+                        className="ec-arrow"
+                    />
+                </a>
             </div>
         </section>
     );
