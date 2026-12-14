@@ -732,56 +732,6 @@ export default function AuraEducacube() {
     return id;
   }
 
-  const [typedLength, setTypedLength] = useState(0);
-  const [typingDone, setTypingDone] = useState(false);
-
-  const headlineFull =
-    usuarioPapel === "professor"
-      ? "Sua mesa de aula, em foco."
-      : "Estudo com clareza e método.";
-
-  const headlineAccentRange: [number, number] =
-    usuarioPapel === "professor" ? [4, 16] : [0, 6];
-
-  useEffect(() => {
-    if (reducedMotion) {
-      setTypedLength(headlineFull.length);
-      setTypingDone(true);
-      return;
-    }
-
-    setTypedLength(0);
-    setTypingDone(false);
-
-    let index = 0;
-    let timerId = 0;
-    let cancelled = false;
-
-    const step = () => {
-      if (cancelled) return;
-      index += 1;
-      setTypedLength(index);
-
-      if (index >= headlineFull.length) {
-        timerId = window.setTimeout(() => {
-          if (!cancelled) setTypingDone(true);
-        }, 850);
-        return;
-      }
-
-      const ch = headlineFull[index - 1];
-      const delay = ch === "," ? 130 : ch === " " ? 52 : 34;
-      timerId = window.setTimeout(step, delay);
-    };
-
-    timerId = window.setTimeout(step, 200);
-
-    return () => {
-      cancelled = true;
-      window.clearTimeout(timerId);
-    };
-  }, [headlineFull, reducedMotion]);
-
   const hasConversation =
     messages.length > 0;
 
@@ -2865,39 +2815,8 @@ export default function AuraEducacube() {
                       <span className="aura-welcome-kicker-cube">EducaCube</span>
                     </span>
 
-                    <h1
-                      className="aura-welcome-title"
-                      aria-label={headlineFull}
-                    >
-                      <span className="aura-type-ghost" aria-hidden="true">
-                        {headlineFull}
-                      </span>
-                      <span className="aura-type-live" aria-hidden="true">
-                        {(() => {
-                          const [accStart, accEnd] = headlineAccentRange;
-                          const shown = headlineFull.slice(0, typedLength);
-                          const before = shown.slice(0, Math.min(shown.length, accStart));
-                          const accent =
-                            shown.length > accStart
-                              ? shown.slice(accStart, Math.min(shown.length, accEnd))
-                              : "";
-                          const after =
-                            shown.length > accEnd ? shown.slice(accEnd) : "";
-
-                          return (
-                            <>
-                              {before}
-                              {accent && (
-                                <span className="aura-welcome-accent">{accent}</span>
-                              )}
-                              {after}
-                            </>
-                          );
-                        })()}
-                        <span
-                          className={`aura-type-caret ${typingDone ? "is-done" : ""}`}
-                        />
-                      </span>
+                    <h1 className="aura-welcome-title">
+                      Como a <span className="aura-welcome-accent">Aura</span> pode lhe ajudar hoje?
                     </h1>
 
                     <p className="aura-welcome-subtitle">
