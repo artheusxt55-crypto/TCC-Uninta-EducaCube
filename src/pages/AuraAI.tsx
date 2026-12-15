@@ -706,6 +706,9 @@ export default function AuraEducacube() {
   const [documentoAberto, setDocumentoAberto] =
     useState<string | null>(null);
 
+  const [criandoDocumento, setCriandoDocumento] =
+    useState<{ titulo: string } | null>(null);
+
   const [docsEditados, setDocsEditados] =
     useState<Record<string, string>>({});
 
@@ -1225,6 +1228,14 @@ export default function AuraEducacube() {
         nextMessages
       );
 
+      // Se a resposta gerou um documento (prova, plano, material), abre automaticamente
+      // no visualizador lateral estilo Claude Artifacts.
+      const textoLimpo = extrairPerguntas(assistantMessage.content).texto;
+      if (detectarDocumento(textoLimpo)) {
+        setDocumentoAberto(assistantMessage.id);
+      }
+      setCriandoDocumento(null);
+
       // Aprende com a troca em segundo plano (ignora comandos e respostas de erro).
       if (resposta.provider !== "memoria" && resposta.resposta?.trim()) {
         // Criações (prova, plano, material) não entram na memória: cada uma começa do zero.
@@ -1293,6 +1304,7 @@ export default function AuraEducacube() {
       );
 
       setAuraState("error");
+      setCriandoDocumento(null);
 
       completeTimeoutRef.current =
         window.setTimeout(() => {
@@ -1330,6 +1342,18 @@ export default function AuraEducacube() {
     setThinkingMode(complexo ? "complexo" : "simples");
     setThinkingPhase(complexo ? 1 : 2);
     setAuraState("thinking");
+
+    const vaiCriarDoc =
+      ehPedidoDeCriacao(promptText) ||
+      /^(?:ajuste o documento|revise e corrija o documento)/i.test(promptText.trim());
+
+    if (vaiCriarDoc) {
+      setCriandoDocumento({
+        titulo: promptText.trim().slice(0, 64),
+      });
+    } else {
+      setCriandoDocumento(null);
+    }
 
     if (complexo) {
       thinkingTimeoutRef.current = window.setTimeout(() => {
@@ -2275,6 +2299,25 @@ export default function AuraEducacube() {
       .trim()
       .slice(0, 80);
   }
+
+  const versoesDocumento = useMemo(() => {
+    const lista: { id: string; versao: number; titulo: string }[] = [];
+    messages.forEach((m, idx) => {
+      if (m.role !== "assistant" || m.status === "error") return;
+      const texto = extrairPerguntas(m.content).texto;
+      const doc = respostaVeioDePedidoDeDocumento(messages, idx)
+        ? detectarDocumento(texto)
+        : null;
+      if (doc) {
+        lista.push({
+          id: m.id,
+          versao: lista.length + 1,
+          titulo: doc.titulo,
+        });
+      }
+    });
+    return lista;
+  }, [messages]);
 
   const documentoPainel = (() => {
     if (!documentoAberto) return null;
@@ -3478,33 +3521,39 @@ export default function AuraEducacube() {
           )}
         </main>
 
-        {documentoPainel && (
+        {(documentoPainel || criandoDocumento) && (
           <PainelDocumentoAura
-            key={documentoPainel.id}
-            titulo={documentoPainel.titulo}
-            conteudo={documentoPainel.conteudo}
+            key={documentoPainel ? documentoPainel.id : "criando-documento"}
+            titulo={documentoPainel ? documentoPainel.titulo : criandoDocumento!.titulo}
+            conteudo={documentoPainel ? documentoPainel.conteudo : ""}
             editado={
-              docsEditados[documentoPainel.id] !==
-              undefined
+              documentoPainel
+                ? docsEditados[documentoPainel.id] !== undefined
+                : false
             }
-            onEditar={(novo) =>
+            criando={Boolean(criandoDocumento)}
+            versoes={versoesDocumento}
+            versaoAtualId={documentoPainel?.id}
+            onSelecionarVersao={(id) => setDocumentoAberto(id)}
+            onEditar={(novo) => {
+              if (!documentoPainel) return;
               setDocsEditados((atual) => ({
                 ...atual,
                 [documentoPainel.id]: novo,
-              }))
-            }
-            onRestaurar={() =>
+              }));
+            }}
+            onRestaurar={() => {
+              if (!documentoPainel) return;
               setDocsEditados((atual) => {
                 const copia = { ...atual };
                 delete copia[documentoPainel.id];
                 return copia;
-              })
-            }
+              });
+            }}
             onPedirAjuste={(pedido) => {
+              if (!documentoPainel) return;
               const editado =
                 docsEditados[documentoPainel.id];
-
-              setDocumentoAberto(null);
 
               sendMessage(
                 editado !== undefined
@@ -3512,15 +3561,17 @@ export default function AuraEducacube() {
                   : `Ajuste o documento "${documentoPainel.titulo}": ${pedido}`
               );
             }}
-            onSalvar={() =>
+            onSalvar={() => {
+              if (!documentoPainel) return;
               setSalvarMensagem({
                 titulo: documentoPainel.titulo,
                 conteudo: documentoPainel.conteudo,
-              })
-            }
-            onFechar={() =>
-              setDocumentoAberto(null)
-            }
+              });
+            }}
+            onFechar={() => {
+              setDocumentoAberto(null);
+              setCriandoDocumento(null);
+            }}
           />
         )}
       </div>

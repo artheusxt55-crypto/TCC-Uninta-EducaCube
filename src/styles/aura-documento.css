@@ -496,6 +496,204 @@
   justify-content: center;
 }
 
+/* ---------- Cabeçalho, Versões e Criação ao Vivo (estilo Claude Artifacts) ---------- */
+
+.ad-topo-acoes {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.ad-topo-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 11px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.04);
+  color: #E4E1EE;
+  font-size: 0.78rem;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+}
+
+.ad-topo-btn:hover {
+  background: rgba(255, 255, 255, 0.1);
+  border-color: rgba(255, 255, 255, 0.2);
+  color: #FFFFFF;
+}
+
+.aura-page .ad-topo-btn.primario,
+.ad-topo-btn.primario {
+  border-color: #F4F2F8;
+  background: #F4F2F8;
+  color: #0B0A10;
+  font-weight: 600;
+}
+
+.aura-page .ad-topo-btn.primario:hover,
+.ad-topo-btn.primario:hover {
+  background: #FFFFFF;
+  color: #0B0A10;
+}
+
+.ad-barra-direita {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.ad-versoes {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.ad-versoes button {
+  height: 26px;
+  padding: 0 9px;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: #A5A2B6;
+  font-family: var(--font-mono, "IBM Plex Mono", monospace);
+  font-size: 0.72rem;
+  cursor: pointer;
+  transition: background-color 140ms ease, color 140ms ease;
+}
+
+.ad-versoes button.on {
+  background: rgba(167, 139, 250, 0.22);
+  color: #FFFFFF;
+  font-weight: 600;
+}
+
+.ad-pagina-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+}
+
+.ad-pagina-num {
+  font-family: var(--font-mono, "IBM Plex Mono", monospace);
+  font-size: 0.72rem;
+  color: #847F96;
+}
+
+.ad-criando-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+  padding: 18px 8px;
+}
+
+.ad-criando-header {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+  max-width: 520px;
+  padding: 16px 18px;
+  border: 1px solid rgba(167, 139, 250, 0.2);
+  border-radius: 16px;
+  background: rgba(16, 12, 28, 0.72);
+}
+
+.ad-criando-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.ad-criando-copy strong {
+  color: #F4F2F8;
+  font-size: 0.92rem;
+  font-weight: 600;
+}
+
+.ad-criando-copy span {
+  color: #A5A2B6;
+  font-size: 0.8rem;
+  line-height: 1.45;
+}
+
+.ad-criando-folha {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+  max-width: 520px;
+  min-height: 460px;
+  padding: 32px 28px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: linear-gradient(180deg, rgba(22, 18, 34, 0.65) 0%, rgba(12, 10, 20, 0.72) 100%);
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.45);
+}
+
+.ad-skel {
+  height: 11px;
+  border-radius: 6px;
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0.05) 25%,
+    rgba(167, 139, 250, 0.14) 50%,
+    rgba(255, 255, 255, 0.05) 75%
+  );
+  background-size: 220% 100%;
+  animation: adSkelPulse 1.6s ease-in-out infinite;
+}
+
+.ad-skel-title {
+  height: 20px;
+  width: 68%;
+}
+
+.ad-skel-sub {
+  height: 12px;
+  width: 44%;
+}
+
+.ad-skel-divider {
+  height: 1px;
+  margin: 6px 0;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.ad-skel-line {
+  width: 100%;
+}
+
+.ad-skel-line.med {
+  width: 82%;
+}
+
+.ad-skel-line.short {
+  width: 58%;
+}
+
+@keyframes adSkelPulse {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
 .ad-cartao :is(button):focus-visible,
 .ad-painel :is(button, input, textarea):focus-visible {
   outline: 2px solid #C4B5FD;

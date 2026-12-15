@@ -2,7 +2,9 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import {
   AlertTriangle,
   Bookmark,
+  Check,
   CheckCircle2,
+  Copy,
   Download,
   FileText,
   Pencil,
@@ -20,6 +22,7 @@ import {
 } from "../lib/aura-export";
 import { rotuloDoTipo, type DocumentoDetectado } from "../lib/aura-documento";
 import { auditarDocumentoAura } from "../lib/aura-auditoria";
+import { AbstractCubeIsometricLoader } from "./ui/abstract-cube-isometric-loader";
 import "../styles/aura-documento.css";
 
 /* ---------- cartão que aparece abaixo da resposta ---------- */
@@ -113,12 +116,22 @@ function PaginaCanvas({ pagina, largura }: { pagina: PaginaPrevia; largura: numb
 
 type Parte = "tudo" | "questoes" | "gabarito";
 
-/* ---------- painel lateral ---------- */
+export interface VersaoDocumento {
+  id: string;
+  versao: number;
+  titulo: string;
+}
+
+/* ---------- painel lateral estilo Claude Artifacts ---------- */
 
 export function PainelDocumentoAura({
   titulo,
   conteudo,
   editado,
+  criando = false,
+  versoes = [],
+  versaoAtualId,
+  onSelecionarVersao,
   onEditar,
   onRestaurar,
   onPedirAjuste,
@@ -128,6 +141,10 @@ export function PainelDocumentoAura({
   titulo: string;
   conteudo: string;
   editado: boolean;
+  criando?: boolean;
+  versoes?: VersaoDocumento[];
+  versaoAtualId?: string;
+  onSelecionarVersao?: (id: string) => void;
   onEditar: (novo: string) => void;
   onRestaurar: () => void;
   onPedirAjuste: (pedido: string) => void;
@@ -139,10 +156,14 @@ export function PainelDocumentoAura({
   const [editando, setEditando] = useState(false);
   const [rascunho, setRascunho] = useState(conteudo);
   const [ajuste, setAjuste] = useState("");
+  const [copiado, setCopiado] = useState(false);
   const [largura, setLargura] = useState(520);
   const areaRef = useRef<HTMLDivElement | null>(null);
 
-  const auditoria = useMemo(() => auditarDocumentoAura(conteudo), [conteudo]);
+  const auditoria = useMemo(
+    () => (criando ? null : auditarDocumentoAura(conteudo)),
+    [conteudo, criando]
+  );
 
   const { questoes, gabarito } = useMemo(() => separarGabarito(conteudo), [conteudo]);
   const temPartes = gabarito !== null;
@@ -187,13 +208,22 @@ export function PainelDocumentoAura({
   );
 
   function baixar() {
+    if (criando) return;
     baixarPdf(titulo, textoDaParte, parte === "questoes" ? " questoes" : parte === "gabarito" ? " gabarito" : "");
+  }
+
+  function copiarTexto() {
+    if (criando || !conteudo) return;
+    navigator.clipboard?.writeText(conteudo).then(() => {
+      setCopiado(true);
+      window.setTimeout(() => setCopiado(false), 1800);
+    }).catch(() => undefined);
   }
 
   function enviarAjuste(evento: FormEvent) {
     evento.preventDefault();
     const pedido = ajuste.trim();
-    if (!pedido) return;
+    if (!pedido || criando) return;
     onPedirAjuste(pedido);
     setAjuste("");
   }
@@ -208,51 +238,137 @@ export function PainelDocumentoAura({
       <header className="ad-topo">
         <div className="ad-topo-titulo">
           <FileText size={16} aria-hidden="true" />
-          <strong title={titulo}>{titulo}</strong>
-          {editado && <em className="ad-editado">editado</em>}
+          <strong title={titulo}>{criando ? "Criando documento..." : titulo}</strong>
+          {editado && !criando && <em className="ad-editado">editado</em>}
         </div>
 
-        <button type="button" className="ad-icone" onClick={onFechar} aria-label="Fechar visualizador">
-          <X size={18} />
-        </button>
+        <div className="ad-topo-acoes">
+          {!criando && (
+            <>
+              <button
+                type="button"
+                className="ad-topo-btn"
+                onClick={copiarTexto}
+                title="Copiar conteúdo"
+              >
+                {copiado ? <Check size={14} aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />}
+                <span>{copiado ? "Copiado" : "Copiar"}</span>
+              </button>
+
+              <button
+                type="button"
+                className="ad-topo-btn primario"
+                onClick={baixar}
+                title="Baixar arquivo PDF"
+              >
+                <Download size={14} aria-hidden="true" />
+                <span>Baixar PDF</span>
+              </button>
+            </>
+          )}
+
+          <button type="button" className="ad-icone" onClick={onFechar} aria-label="Fechar visualizador">
+            <X size={18} />
+          </button>
+        </div>
       </header>
 
-      <div className="ad-barra">
-        <div className="ad-abas" role="tablist">
-          <button type="button" role="tab" aria-selected={aba === "pdf"} className={aba === "pdf" ? "on" : ""} onClick={() => setAba("pdf")}>
-            PDF
-          </button>
-          <button type="button" role="tab" aria-selected={aba === "markdown"} className={aba === "markdown" ? "on" : ""} onClick={() => setAba("markdown")}>
-            Markdown
-          </button>
-          <button type="button" role="tab" aria-selected={aba === "auditoria"} className={aba === "auditoria" ? "on" : ""} onClick={() => setAba("auditoria")}>
-            Auditoria · {auditoria.pontuacao}
-          </button>
-        </div>
-
-        {aba === "pdf" && temPartes && (
-          <div className="ad-partes" role="group" aria-label="Parte do documento">
-            {([
-              ["tudo", "Completo"],
-              ["questoes", "Só questões"],
-              ["gabarito", "Só gabarito"],
-            ] as [Parte, string][]).map(([id, rotulo]) => (
-              <button key={id} type="button" className={parte === id ? "on" : ""} onClick={() => setParte(id)}>
-                {rotulo}
+      {!criando && (
+        <div className="ad-barra">
+          <div className="ad-abas" role="tablist">
+            <button type="button" role="tab" aria-selected={aba === "pdf"} className={aba === "pdf" ? "on" : ""} onClick={() => setAba("pdf")}>
+              Prévia PDF
+            </button>
+            <button type="button" role="tab" aria-selected={aba === "markdown"} className={aba === "markdown" ? "on" : ""} onClick={() => setAba("markdown")}>
+              Markdown
+            </button>
+            {auditoria && (
+              <button type="button" role="tab" aria-selected={aba === "auditoria"} className={aba === "auditoria" ? "on" : ""} onClick={() => setAba("auditoria")}>
+                Auditoria · {auditoria.pontuacao}
               </button>
-            ))}
+            )}
           </div>
-        )}
-      </div>
+
+          <div className="ad-barra-direita">
+            {versoes.length > 1 && onSelecionarVersao && (
+              <div className="ad-versoes" role="group" aria-label="Versões do documento">
+                {versoes.map((v) => (
+                  <button
+                    key={v.id}
+                    type="button"
+                    className={v.id === versaoAtualId ? "on" : ""}
+                    onClick={() => onSelecionarVersao(v.id)}
+                    title={v.titulo}
+                  >
+                    v{v.versao}
+                  </button>
+                ))}
+              </div>
+            )}
+
+            {aba === "pdf" && temPartes && (
+              <div className="ad-partes" role="group" aria-label="Parte do documento">
+                {([
+                  ["tudo", "Completo"],
+                  ["questoes", "Só questões"],
+                  ["gabarito", "Só gabarito"],
+                ] as [Parte, string][]).map(([id, rotulo]) => (
+                  <button key={id} type="button" className={parte === id ? "on" : ""} onClick={() => setParte(id)}>
+                    {rotulo}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
 
       <div className="ad-area" ref={areaRef}>
-        {aba === "pdf" ? (
+        {criando ? (
+          <div className="ad-criando-stage">
+            <div className="ad-criando-header">
+              <AbstractCubeIsometricLoader
+                dotSize={5}
+                gap={3}
+                speed={1.15}
+                gradient={{
+                  from: "#E4DAFC",
+                  via: "#A78BFA",
+                  to: "#6D4AFF",
+                  direction: "diagonal",
+                }}
+                bloom
+              />
+              <div className="ad-criando-copy">
+                <strong>AURA está criando seu documento</strong>
+                <span>Estruturando conteúdo, revisando critérios e preparando a prévia em PDF...</span>
+              </div>
+            </div>
+
+            <div className="ad-criando-folha" aria-hidden="true">
+              <div className="ad-skel ad-skel-title" />
+              <div className="ad-skel ad-skel-sub" />
+              <div className="ad-skel-divider" />
+              <div className="ad-skel ad-skel-line" />
+              <div className="ad-skel ad-skel-line short" />
+              <div className="ad-skel ad-skel-line" />
+              <div className="ad-skel ad-skel-line med" />
+              <div className="ad-skel ad-skel-line" />
+              <div className="ad-skel ad-skel-line short" />
+            </div>
+          </div>
+        ) : aba === "pdf" ? (
           <div className="ad-paginas">
             {paginas.map((p, i) => (
-              <PaginaCanvas key={i} pagina={p} largura={largura} />
+              <div key={i} className="ad-pagina-wrap">
+                <PaginaCanvas pagina={p} largura={largura} />
+                <span className="ad-pagina-num">
+                  Página {i + 1} de {paginas.length}
+                </span>
+              </div>
             ))}
           </div>
-        ) : aba === "auditoria" ? (
+        ) : aba === "auditoria" && auditoria ? (
           <div className="ad-auditoria">
             <div className={`ad-audit-header is-${auditoria.nivel}`}>
               <div className="ad-audit-score-group">
