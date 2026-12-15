@@ -2752,11 +2752,15 @@ export default function AuraEducacube() {
             <div className="aura-topbar-right">
               {auraState !== "idle" && (
                 <div className="aura-live-pill" role="status">
-                  <span
-                    className="aura-header-status-dot"
-                    data-state={auraState}
-                    aria-hidden="true"
-                  />
+                  {auraState === "thinking" || auraState === "generating" ? (
+                    <MorphingSquare size={10} />
+                  ) : (
+                    <span
+                      className="aura-header-status-dot"
+                      data-state={auraState}
+                      aria-hidden="true"
+                    />
+                  )}
                   <span>{AURA_STATE_LABELS[auraState]}</span>
                 </div>
               )}
@@ -3175,7 +3179,7 @@ export default function AuraEducacube() {
                           exit={reducedMotion ? undefined : { opacity: 0, y: -4 }}
                           transition={{ duration: 0.22, ease: easePremium }}
                         >
-                          <MorphingSquare size={15} />
+                          <MorphingSquare size={20} />
 
                           <span>
                             {auraState === "generating"

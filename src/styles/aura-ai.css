@@ -1566,17 +1566,23 @@
 /* Pensando / Erro / Nova resposta */
 .aura-morphing-square {
   flex: 0 0 auto;
-  background: #CCB9F8;
+  background: linear-gradient(135deg, #C4B5FD 0%, #A78BFA 100%);
+  box-shadow: 0 0 14px 2px rgba(147, 91, 214, 0.52);
 }
 
 .aura-thinking {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 10px;
-  padding-left: 6px;
-  font-family: var(--aura-font-mono);
-  color: var(--aura-text-muted);
-  font-size: 0.78rem;
+  gap: 12px;
+  padding: 10px 14px;
+  border: 1px solid rgba(167, 139, 250, 0.16);
+  border-radius: 14px;
+  background: rgba(14, 10, 24, 0.62);
+  color: #D8D3E8;
+  font-family: var(--aura-font-sans);
+  font-size: 0.875rem;
+  font-weight: 500;
+  width: fit-content;
 }
 
 .aura-thinking-dots {
