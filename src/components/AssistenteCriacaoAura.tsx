@@ -100,9 +100,17 @@ export function AssistenteCriacaoAura({
   }, [etapa, indices, irPara, voltarAoResumo]);
 
   const voltar = useCallback(() => {
+    if (enviando) return;
+
     if (etapa === "resumo") {
       const ultimo = indices[indices.length - 1];
-      if (ultimo !== undefined) irPara(ultimo, -1);
+      if (ultimo !== undefined) {
+        irPara(ultimo, -1);
+      } else if (passos.length > 0) {
+        irPara(passos.length - 1, -1);
+      } else {
+        onFechar();
+      }
       return;
     }
 
@@ -116,7 +124,7 @@ export function AssistenteCriacaoAura({
     const anterior = anteriores[anteriores.length - 1];
 
     if (anterior !== undefined) irPara(anterior, -1);
-  }, [etapa, indices, irPara, voltarAoResumo]);
+  }, [enviando, etapa, indices, irPara, onFechar, passos.length, voltarAoResumo]);
 
   const podeAvancar = !!passo && (!passo.obrigatoria || valor.trim().length > 0);
 
@@ -145,7 +153,11 @@ export function AssistenteCriacaoAura({
 
     limparTimer();
     setEnviando(true);
-    avancarTimer.current = window.setTimeout(() => onConcluir(respostas), reduzir ? 0 : 650);
+    try {
+      onConcluir(respostas);
+    } catch {
+      setEnviando(false);
+    }
   }
 
   const aoTeclarRef = useRef<(e: KeyboardEvent) => void>(() => {});
@@ -224,7 +236,7 @@ export function AssistenteCriacaoAura({
       exit={{ opacity: 0 }}
       transition={{ duration: reduzir ? 0 : 0.22 }}
     >
-      <button type="button" className="aw-fechar" aria-label="Fechar" disabled={enviando} onClick={onFechar}>
+      <button type="button" className="aw-fechar" aria-label="Fechar" onClick={onFechar}>
         <X size={18} />
       </button>
 
@@ -273,128 +285,126 @@ export function AssistenteCriacaoAura({
         </div>
 
         <div className="aw-corpo">
-          <AnimatePresence mode="wait" custom={direcao}>
-            {etapa === "resumo" ? (
+          {etapa === "resumo" ? (
+            <motion.section
+              key="resumo"
+              className="aw-etapa"
+              {...slide}
+              transition={{ duration: reduzir ? 0 : 0.2, ease }}
+            >
+              <p className="aw-contador">Tudo certo?</p>
+              <h3 className="aw-pergunta">Confira o que a AURA vai criar</h3>
+
+              <ul className="aw-resumo">
+                {passos.map((p, i) => {
+                  const v = (respostas[p.id] || "").trim();
+
+                  if (!v && !p.obrigatoria) return null;
+
+                  return (
+                    <motion.li
+                      key={p.id}
+                      initial={reduzir ? false : { opacity: 0, x: -10 }}
+                      animate={{ opacity: 1, x: 0 }}
+                      transition={{ delay: reduzir ? 0 : 0.03 * i, duration: 0.22, ease }}
+                    >
+                      <span className="aw-resumo-pergunta">{p.pergunta}</span>
+                      <span className="aw-resumo-resposta">{v || "Você decide"}</span>
+
+                      <button
+                        type="button"
+                        className="aw-editar"
+                        aria-label={`Editar: ${p.pergunta}`}
+                        onClick={() => {
+                          setVoltarAoResumo(true);
+                          irPara(i, -1);
+                        }}
+                      >
+                        <Pencil size={13} />
+                      </button>
+                    </motion.li>
+                  );
+                })}
+              </ul>
+            </motion.section>
+          ) : (
+            passo && (
               <motion.section
-                key="resumo"
+                key={passo.id}
                 className="aw-etapa"
                 {...slide}
-                transition={{ duration: reduzir ? 0 : 0.24, ease }}
+                transition={{ duration: reduzir ? 0 : 0.2, ease }}
               >
-                <p className="aw-contador">Tudo certo?</p>
-                <h3 className="aw-pergunta">Confira o que a AURA vai criar</h3>
+                <p className="aw-contador">
+                  Pergunta {posicao + 1} de {indices.length}
+                </p>
 
-                <ul className="aw-resumo">
-                  {passos.map((p, i) => {
-                    const v = (respostas[p.id] || "").trim();
+                <h3 className="aw-pergunta">{passo.pergunta}</h3>
 
-                    if (!v && !p.obrigatoria) return null;
+                {passo.dica && <p className="aw-dica">{passo.dica}</p>}
 
-                    return (
-                      <motion.li
-                        key={p.id}
-                        initial={reduzir ? false : { opacity: 0, x: -10 }}
-                        animate={{ opacity: 1, x: 0 }}
-                        transition={{ delay: reduzir ? 0 : 0.03 * i, duration: 0.22, ease }}
-                      >
-                        <span className="aw-resumo-pergunta">{p.pergunta}</span>
-                        <span className="aw-resumo-resposta">{v || "Você decide"}</span>
+                {passo.opcoes.length > 0 && (
+                  <motion.div
+                    className="aw-opcoes"
+                    initial="oculto"
+                    animate="visivel"
+                    variants={{ visivel: { transition: { staggerChildren: reduzir ? 0 : 0.03, delayChildren: reduzir ? 0 : 0.02 } } }}
+                  >
+                    {passo.opcoes.map((o, i) => {
+                      const ativa = valor === o;
 
-                        <button
+                      return (
+                        <motion.button
+                          key={o}
                           type="button"
-                          className="aw-editar"
-                          aria-label={`Editar: ${p.pergunta}`}
-                          onClick={() => {
-                            setVoltarAoResumo(true);
-                            irPara(i, -1);
+                          className={`aw-opcao ${ativa ? "ativa" : ""}`}
+                          aria-pressed={ativa}
+                          variants={{
+                            oculto: { opacity: 0, transform: reduzir ? "none" : "translateY(8px)" },
+                            visivel: { opacity: 1, transform: "translateY(0px)", transition: { duration: 0.2, ease } },
                           }}
+                          whileTap={reduzir ? undefined : { transform: "scale(0.975)" }}
+                          onClick={() => escolher(o)}
                         >
-                          <Pencil size={13} />
-                        </button>
-                      </motion.li>
-                    );
-                  })}
-                </ul>
+                          <span className="aw-tecla">{i + 1}</span>
+                          <span className="aw-opcao-texto">{o}</span>
+
+                          <AnimatePresence>
+                            {ativa && (
+                              <motion.span
+                                className="aw-marca"
+                                initial={{ scale: 0.9, opacity: 0 }}
+                                animate={{ scale: 1, opacity: 1 }}
+                                exit={{ scale: 0.9, opacity: 0 }}
+                                transition={{ duration: 0.16, ease }}
+                              >
+                                <Check size={14} />
+                              </motion.span>
+                            )}
+                          </AnimatePresence>
+                        </motion.button>
+                      );
+                    })}
+                  </motion.div>
+                )}
+
+                {passo.livre && (
+                  <motion.input
+                    ref={campoRef}
+                    className="aw-campo"
+                    value={passo.opcoes.includes(valor) ? "" : valor}
+                    maxLength={200}
+                    placeholder={passo.opcoes.length ? "Ou escreva a sua resposta" : "Escreva aqui"}
+                    aria-label={passo.pergunta}
+                    onChange={(e) => digitar(e.target.value)}
+                    initial={reduzir ? false : { opacity: 0, transform: "translateY(8px)" }}
+                    animate={{ opacity: 1, transform: "translateY(0px)" }}
+                    transition={{ delay: reduzir ? 0 : 0.08, duration: 0.2, ease }}
+                  />
+                )}
               </motion.section>
-            ) : (
-              passo && (
-                <motion.section
-                  key={passo.id}
-                  className="aw-etapa"
-                  {...slide}
-                  transition={{ duration: reduzir ? 0 : 0.24, ease }}
-                >
-                  <p className="aw-contador">
-                    Pergunta {posicao + 1} de {indices.length}
-                  </p>
-
-                  <h3 className="aw-pergunta">{passo.pergunta}</h3>
-
-                  {passo.dica && <p className="aw-dica">{passo.dica}</p>}
-
-                  {passo.opcoes.length > 0 && (
-                    <motion.div
-                      className="aw-opcoes"
-                      initial="oculto"
-                      animate="visivel"
-                      variants={{ visivel: { transition: { staggerChildren: reduzir ? 0 : 0.03, delayChildren: reduzir ? 0 : 0.02 } } }}
-                    >
-                      {passo.opcoes.map((o, i) => {
-                        const ativa = valor === o;
-
-                        return (
-                          <motion.button
-                            key={o}
-                            type="button"
-                            className={`aw-opcao ${ativa ? "ativa" : ""}`}
-                            aria-pressed={ativa}
-                            variants={{
-                              oculto: { opacity: 0, transform: reduzir ? "none" : "translateY(8px)" },
-                              visivel: { opacity: 1, transform: "translateY(0px)", transition: { duration: 0.2, ease } },
-                            }}
-                            whileTap={reduzir ? undefined : { transform: "scale(0.975)" }}
-                            onClick={() => escolher(o)}
-                          >
-                            <span className="aw-tecla">{i + 1}</span>
-                            <span className="aw-opcao-texto">{o}</span>
-
-                            <AnimatePresence>
-                              {ativa && (
-                                <motion.span
-                                  className="aw-marca"
-                                  initial={{ scale: 0.9, opacity: 0 }}
-                                  animate={{ scale: 1, opacity: 1 }}
-                                  exit={{ scale: 0.9, opacity: 0 }}
-                                  transition={{ duration: 0.16, ease }}
-                                >
-                                  <Check size={14} />
-                                </motion.span>
-                              )}
-                            </AnimatePresence>
-                          </motion.button>
-                        );
-                      })}
-                    </motion.div>
-                  )}
-
-                  {passo.livre && (
-                    <motion.input
-                      ref={campoRef}
-                      className="aw-campo"
-                      value={passo.opcoes.includes(valor) ? "" : valor}
-                      maxLength={200}
-                      placeholder={passo.opcoes.length ? "Ou escreva a sua resposta" : "Escreva aqui"}
-                      aria-label={passo.pergunta}
-                      onChange={(e) => digitar(e.target.value)}
-                      initial={reduzir ? false : { opacity: 0, transform: "translateY(8px)" }}
-                      animate={{ opacity: 1, transform: "translateY(0px)" }}
-                      transition={{ delay: reduzir ? 0 : 0.08, duration: 0.2, ease }}
-                    />
-                  )}
-                </motion.section>
-              )
-            )}
-          </AnimatePresence>
+            )
+          )}
         </div>
 
         <footer className="aw-rodape">

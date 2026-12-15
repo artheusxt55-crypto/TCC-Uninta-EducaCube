@@ -1459,6 +1459,8 @@ export default function AuraEducacube() {
          
                                                                         
 
+  const sendMessageRef = useRef<(text: string) => void>(() => {});
+
   function abrirPerguntasDoModelo(
     perguntas: PerguntaAura[]
   ) {
@@ -1476,7 +1478,7 @@ export default function AuraEducacube() {
       aoConcluir: (respostas) => {
         setAssistente(null);
 
-        sendMessage(
+        sendMessageRef.current(
           montarRespostasDoModelo(
             passos,
             respostas
@@ -1574,6 +1576,8 @@ export default function AuraEducacube() {
       historySnapshot
     );
   }
+
+  sendMessageRef.current = sendMessage;
 
   function handleKeyDown(
     event: KeyboardEvent<HTMLTextAreaElement>
@@ -3572,28 +3576,26 @@ export default function AuraEducacube() {
             )}
           </section>
 
-          <AnimatePresence>
-            {assistente && (
-              <AssistenteCriacaoAura
-                key="assistente-criacao"
-                titulo={assistente.titulo}
-                subtitulo={
-                  assistente.subtitulo
-                }
-                passos={assistente.passos}
-                previas={assistente.previas}
-                rotuloFinal={
-                  assistente.rotuloFinal
-                }
-                onConcluir={
-                  assistente.aoConcluir
-                }
-                onFechar={() =>
-                  setAssistente(null)
-                }
-              />
-            )}
-          </AnimatePresence>
+          {assistente && (
+            <AssistenteCriacaoAura
+              key="assistente-criacao"
+              titulo={assistente.titulo}
+              subtitulo={
+                assistente.subtitulo
+              }
+              passos={assistente.passos}
+              previas={assistente.previas}
+              rotuloFinal={
+                assistente.rotuloFinal
+              }
+              onConcluir={
+                assistente.aoConcluir
+              }
+              onFechar={() =>
+                setAssistente(null)
+              }
+            />
+          )}
 
           {salvarMensagem && (
             <ModalSalvarAura
