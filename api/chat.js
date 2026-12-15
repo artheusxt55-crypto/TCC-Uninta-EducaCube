@@ -16,7 +16,26 @@ import { construirMensagensRAG, ehTurnoDeCriacao } from "./_lib/rag/index.js";
                            
                                                                
 
-const AURA_IA_KEY = process.env.AURA_IA;
+function coletarChaves(...valores) {
+  const lista = [];
+  for (const val of valores) {
+    if (!val || typeof val !== "string") continue;
+    for (const parte of val.split(",")) {
+      const limpa = parte.trim();
+      if (limpa && !lista.includes(limpa)) lista.push(limpa);
+    }
+  }
+  return lista;
+}
+
+const AURA_IA_KEYS = coletarChaves(
+  process.env.AURA_IA,
+  process.env.AURA_IA_2,
+  process.env.AURA_IA_3,
+  process.env.AURA_IA_4,
+  process.env.AURA_IA_KEYS
+);
+const AURA_IA_KEY = AURA_IA_KEYS[0] || "";
 
 const AURA_IA_DEPRECATED_MODELS = new Set([
   "nvidia/nemotron-3.5-bolt-e4b",
@@ -27,8 +46,8 @@ const AURA_IA_DEPRECATED_MODELS = new Set([
 const AURA_IA_FALLBACK_MODELS = [
   "qwen/qwen4-35b-a3b",
   "nvidia/nemotron-3.5-lightning-30b-a3b",
-  "z-ai/glm-5.3-flash",
   "google/gemma-3-12b-it",
+  "z-ai/glm-5.3-flash",
 ];
 
 // Ignora modelos já degradados/removidos do catálogo NVIDIA caso ainda estejam no env.
@@ -47,10 +66,45 @@ const AURA_IA_MODELS = Array.from(
 
 const AURA_IA_URL = "https://integrate.api.nvidia.com/v1/chat/completions";
 
-const AURA_IA_TIMEOUT_MS = 20000;
+const AURA_TOTAL_DEADLINE_MS = 52000;
+const AURA_IA_TIMEOUT_MS = 24000;
 const AURA_IA_FALLBACK_TIMEOUT_MS = 14000;
-const GROQ_TIMEOUT_MS = 10000;
+const GROQ_TIMEOUT_MS = 12000;
 const NEON_SOFT_TIMEOUT_MS = 2500;
+const MODEL_COOLDOWN_MS = 60000;
+
+// Circuit breaker em memória na instância serverless: se um modelo/chave falhar ou der 429,
+// entra em cooldown por 60s para as próximas requisições irem direto ao modelo saudável.
+const modelCooldownAte = new Map();
+let indiceChaveNvidia = 0;
+let indiceChaveGroq = 0;
+
+function ordenarModelosPorSaude(modelos) {
+  const agora = Date.now();
+  const saudaveis = [];
+  const emCooldown = [];
+  for (const m of modelos) {
+    const ate = modelCooldownAte.get(m) || 0;
+    if (ate > agora) emCooldown.push(m);
+    else saudaveis.push(m);
+  }
+  return [...saudaveis, ...emCooldown];
+}
+
+function marcarCooldownModelo(model) {
+  modelCooldownAte.set(model, Date.now() + MODEL_COOLDOWN_MS);
+}
+
+function limparCooldownModelo(model) {
+  modelCooldownAte.delete(model);
+}
+
+function proximaChaveNvidia() {
+  if (AURA_IA_KEYS.length === 0) return "";
+  const chave = AURA_IA_KEYS[indiceChaveNvidia % AURA_IA_KEYS.length];
+  indiceChaveNvidia = (indiceChaveNvidia + 1) % AURA_IA_KEYS.length;
+  return chave;
+}
 
 function comTimeoutSuave(promise, ms, fallbackValue = null) {
   return Promise.race([
@@ -59,8 +113,20 @@ function comTimeoutSuave(promise, ms, fallbackValue = null) {
   ]);
 }
 
-const GROQ_API_KEY =
-  process.env.GROQ_API_KEY || process.env.GROQ_API_KEY2;
+const GROQ_API_KEYS = coletarChaves(
+  process.env.GROQ_API_KEY,
+  process.env.GROQ_API_KEY2,
+  process.env.GROQ_API_KEY3,
+  process.env.GROQ_API_KEYS
+);
+const GROQ_API_KEY = GROQ_API_KEYS[0] || "";
+
+function proximaChaveGroq() {
+  if (GROQ_API_KEYS.length === 0) return "";
+  const chave = GROQ_API_KEYS[indiceChaveGroq % GROQ_API_KEYS.length];
+  indiceChaveGroq = (indiceChaveGroq + 1) % GROQ_API_KEYS.length;
+  return chave;
+}
 
 const GROQ_MODEL =
   process.env.GROQ_MODEL || "llama-3.3-70b-versatile";
@@ -222,8 +288,9 @@ function limparRaciocinio(texto) {
 
 async function chamarNemotron({
   mensagensRAG,
+  deadlineMs = Date.now() + AURA_TOTAL_DEADLINE_MS,
 }) {
-  if (!AURA_IA_KEY) {
+  if (AURA_IA_KEYS.length === 0) {
     throw new Error(
       "AURA_IA não configurada."
     );
@@ -231,9 +298,20 @@ async function chamarNemotron({
 
   let ultimoErro = null;
   let tentativa = 0;
+  const modelosOrdenados = ordenarModelosPorSaude(AURA_IA_MODELS);
 
-  for (const model of AURA_IA_MODELS) {
+  for (const model of modelosOrdenados) {
+    const restanteMs = deadlineMs - Date.now() - (GROQ_API_KEYS.length > 0 ? 9000 : 2000);
+    if (restanteMs < 4000) {
+      break;
+    }
+
     tentativa += 1;
+    const chaveAtual = proximaChaveNvidia();
+    const timeoutTentativa = Math.min(
+      tentativa === 1 ? AURA_IA_TIMEOUT_MS : AURA_IA_FALLBACK_TIMEOUT_MS,
+      restanteMs
+    );
 
     const messages = model.startsWith("google/gemma")
       ? [
@@ -257,7 +335,7 @@ async function chamarNemotron({
       model,
       messages,
       temperature: 0.4,
-      max_tokens: 3072,
+      max_tokens: 2600,
       stream: false,
     };
 
@@ -269,12 +347,10 @@ async function chamarNemotron({
           headers: {
             "Content-Type": "application/json",
             Accept: "application/json",
-            Authorization: `Bearer ${AURA_IA_KEY}`,
+            Authorization: `Bearer ${chaveAtual}`,
           },
           body: JSON.stringify(body),
-          signal: AbortSignal.timeout(
-            tentativa === 1 ? AURA_IA_TIMEOUT_MS : AURA_IA_FALLBACK_TIMEOUT_MS
-          ),
+          signal: AbortSignal.timeout(timeoutTentativa),
         }
       );
 
@@ -285,11 +361,13 @@ async function chamarNemotron({
         );
 
         if (!texto) {
+          marcarCooldownModelo(model);
           throw new Error(
             `NVIDIA (${model}) retornou uma resposta vazia.`
           );
         }
 
+        limparCooldownModelo(model);
         return {
           resposta: texto,
           provider: "nemotron",
@@ -303,13 +381,15 @@ async function chamarNemotron({
         `NVIDIA ${model} (${response.status}): ${erroTexto.slice(0, 300)}`
       );
       erro.status = response.status;
+      marcarCooldownModelo(model);
       throw erro;
     } catch (error) {
       ultimoErro = error;
+      marcarCooldownModelo(model);
       console.error("[AURA] Modelo NVIDIA falhou, tentando próximo:", error?.message);
 
-      // Chave inválida (401/403) falha em todos os modelos da mesma conta.
-      if (error?.status === 401 || error?.status === 403) {
+      // Chave inválida (401/403) só interrompe se não houver outra chave para tentar.
+      if ((error?.status === 401 || error?.status === 403) && AURA_IA_KEYS.length <= 1) {
         break;
       }
     }
@@ -330,11 +410,13 @@ async function chamarNemotron({
 async function chamarGroq({
   mensagensRAG,
 }) {
-  if (!GROQ_API_KEY) {
+  if (GROQ_API_KEYS.length === 0) {
     throw new Error(
       "GROQ_API_KEY não configurada."
     );
   }
+
+  const chaveAtual = proximaChaveGroq();
 
   const response =
     await fetch(
@@ -347,7 +429,7 @@ async function chamarGroq({
             "application/json",
 
           Authorization:
-            `Bearer ${GROQ_API_KEY}`,
+            `Bearer ${chaveAtual}`,
         },
 
         body: JSON.stringify({
