@@ -1,0 +1,88 @@
+/* ==========================================================================
+   AbstractCubeIsometricLoader — Matriz 5x5 isométrica EducaCube
+   ========================================================================== */
+
+@keyframes dot-idle {
+  0%,
+  100% {
+    opacity: var(--idle-opacity, 0.08);
+    transform: scale(0.75);
+  }
+  50% {
+    opacity: 0.22;
+    transform: scale(0.9);
+  }
+}
+
+@keyframes dot-active {
+  0%,
+  100% {
+    opacity: 0.25;
+    transform: scale(0.8);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.1);
+  }
+}
+
+@keyframes dot-orbit {
+  0% {
+    opacity: 0.15;
+    transform: scale(0.8);
+  }
+  20% {
+    opacity: 1;
+    transform: scale(1.2);
+  }
+  60% {
+    opacity: 0.35;
+    transform: scale(0.95);
+  }
+  100% {
+    opacity: 0.15;
+    transform: scale(0.8);
+  }
+}
+
+.atom-loader.dot-loader {
+  display: inline-grid;
+  grid-template-columns: repeat(var(--cols, 5), var(--dot-size, 5px));
+  grid-template-rows: repeat(var(--rows, 5), var(--dot-size, 5px));
+  gap: var(--gap, 4px);
+  flex-shrink: 0;
+  align-items: center;
+  justify-items: center;
+}
+
+.atom-loader.dot-loader > span {
+  display: block;
+  width: var(--dot-size, 5px);
+  height: var(--dot-size, 5px);
+  border-radius: 999px;
+  background-color: var(--dot-color, currentColor);
+  opacity: var(--idle-opacity, 0.08);
+  animation: dot-idle var(--speed, 1.2s) ease-in-out var(--delay, 0s) infinite;
+}
+
+.atom-loader.dot-loader > span.active {
+  opacity: 1;
+  animation: dot-active var(--speed, 1.2s) ease-in-out var(--delay, 0s) infinite;
+}
+
+.atom-loader.dot-loader[data-motion="orbit"] > span.active {
+  animation: dot-orbit var(--speed, 1.2s) ease-in-out var(--delay, 0s) infinite;
+}
+
+.atom-loader.dot-loader.has-bloom > span.active {
+  box-shadow: 0 0 8px var(--dot-color, currentColor);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .atom-loader.dot-loader > span {
+    animation: none !important;
+  }
+  .atom-loader.dot-loader > span.active {
+    opacity: 0.9;
+  }
+}

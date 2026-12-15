@@ -46,6 +46,7 @@ import {
 
 import MeshDriftBackground from "../components/aura/MeshDriftBackground";
 import { PromptInput } from "../components/ui/ai-chat-input";
+import { AbstractCubeIsometricLoader } from "../components/ui/abstract-cube-isometric-loader";
 
 import {
   type AuraState,
@@ -129,6 +130,15 @@ interface Attachment {
   /** O arquivo era grande e só o começo do texto foi lido. */
   parcial?: boolean;
   status?: "lendo" | "pronto" | "erro";
+}
+
+function ehProblemaComplexo(prompt: string, temAnexos: boolean): boolean {
+  if (temAnexos) return true;
+  const texto = prompt.trim();
+  if (texto.length >= 110) return true;
+  return /plano de aula|sequ[eê]ncia did[aá]tica|prova|avalia[cç][aã]o|gabarito|compare|diferen[cç]a entre|analise|an[aá]lise|bncc|tcc|monografia|artigo|reda[cç][aã]o|projeto|curr[ií]culo|aprofundad|detalhad|passo a passo|quest[oõ]es/i.test(
+    texto
+  );
 }
 
 const ANEXO_TEXTO_MAX_BYTES = 1024 * 1024;
@@ -553,6 +563,12 @@ export default function AuraEducacube() {
     setAuraState,
   ] =
     useState<AuraState>("idle");
+
+  const [thinkingMode, setThinkingMode] =
+    useState<"simples" | "complexo">("simples");
+
+  const [thinkingPhase, setThinkingPhase] =
+    useState<1 | 2>(1);
 
   const [
     micActive,
@@ -1306,7 +1322,21 @@ export default function AuraEducacube() {
     const token =
       generationTokenRef.current;
 
+    const complexo = ehProblemaComplexo(
+      promptText,
+      pendingAnexosRef.current.length > 0
+    );
+
+    setThinkingMode(complexo ? "complexo" : "simples");
+    setThinkingPhase(complexo ? 1 : 2);
     setAuraState("thinking");
+
+    if (complexo) {
+      thinkingTimeoutRef.current = window.setTimeout(() => {
+        if (token !== generationTokenRef.current) return;
+        setThinkingPhase(2);
+      }, 2100);
+    }
 
     void appendAssistantResponse(
       conversationId,
@@ -2753,7 +2783,16 @@ export default function AuraEducacube() {
               {auraState !== "idle" && (
                 <div className="aura-live-pill" role="status">
                   {auraState === "thinking" || auraState === "generating" ? (
-                    <MorphingSquare size={10} />
+                    thinkingMode === "complexo" && thinkingPhase === 1 ? (
+                      <AbstractCubeIsometricLoader
+                        dotSize={2}
+                        gap={1}
+                        speed={1.1}
+                        color="#C4B5FD"
+                      />
+                    ) : (
+                      <MorphingSquare size={10} />
+                    )
                   ) : (
                     <span
                       className="aura-header-status-dot"
@@ -2761,7 +2800,13 @@ export default function AuraEducacube() {
                       aria-hidden="true"
                     />
                   )}
-                  <span>{AURA_STATE_LABELS[auraState]}</span>
+                  <span>
+                    {thinkingMode === "complexo" &&
+                    thinkingPhase === 1 &&
+                    (auraState === "thinking" || auraState === "generating")
+                      ? "Analisando..."
+                      : AURA_STATE_LABELS[auraState]}
+                  </span>
                 </div>
               )}
 
@@ -3170,29 +3215,109 @@ export default function AuraEducacube() {
 
                     <AnimatePresence>
                       {isBusy && (
-                        <motion.div
-                          className="aura-thinking"
-                          initial={
-                            reducedMotion ? false : { opacity: 0, y: 8 }
-                          }
-                          animate={{ opacity: 1, y: 0 }}
-                          exit={reducedMotion ? undefined : { opacity: 0, y: -4 }}
-                          transition={{ duration: 0.22, ease: easePremium }}
-                        >
-                          <MorphingSquare size={20} />
+                        thinkingMode === "complexo" ? (
+                          <motion.div
+                            key="thinking-complex"
+                            className="aura-thinking-stack"
+                            initial={
+                              reducedMotion ? false : { opacity: 0, y: 8 }
+                            }
+                            animate={{ opacity: 1, y: 0 }}
+                            exit={reducedMotion ? undefined : { opacity: 0, y: -4 }}
+                            transition={{ duration: 0.24, ease: easePremium }}
+                          >
+                            <div
+                              className={`aura-thinking-row ${
+                                thinkingPhase >= 2 ? "is-done" : "is-active"
+                              }`}
+                            >
+                              <div className="aura-thinking-icon-slot">
+                                {thinkingPhase >= 2 ? (
+                                  <Check size={15} strokeWidth={2.2} aria-hidden="true" />
+                                ) : (
+                                  <AbstractCubeIsometricLoader
+                                    dotSize={4}
+                                    gap={2}
+                                    speed={1.15}
+                                    gradient={{
+                                      from: "#E4DAFC",
+                                      via: "#A78BFA",
+                                      to: "#6D4AFF",
+                                      direction: "diagonal",
+                                    }}
+                                    bloom
+                                  />
+                                )}
+                              </div>
 
-                          <span>
-                            {auraState === "generating"
-                              ? "AURA está respondendo"
-                              : "AURA está pensando"}
-                          </span>
+                              <span>
+                                {thinkingPhase >= 2
+                                  ? "Análise estrutural concluída"
+                                  : "Analisando o problema em camadas"}
+                              </span>
 
-                          <span className="aura-thinking-dots" aria-hidden="true">
-                            <span className="aura-thinking-dot" />
-                            <span className="aura-thinking-dot" />
-                            <span className="aura-thinking-dot" />
-                          </span>
-                        </motion.div>
+                              {thinkingPhase === 1 && (
+                                <span className="aura-thinking-dots" aria-hidden="true">
+                                  <span className="aura-thinking-dot" />
+                                  <span className="aura-thinking-dot" />
+                                  <span className="aura-thinking-dot" />
+                                </span>
+                              )}
+                            </div>
+
+                            {thinkingPhase >= 2 && (
+                              <motion.div
+                                className="aura-thinking-row is-active"
+                                initial={
+                                  reducedMotion ? false : { opacity: 0, y: 6 }
+                                }
+                                animate={{ opacity: 1, y: 0 }}
+                                transition={{ duration: 0.24, ease: easePremium }}
+                              >
+                                <div className="aura-thinking-icon-slot">
+                                  <MorphingSquare size={18} />
+                                </div>
+
+                                <span>
+                                  {auraState === "generating"
+                                    ? "Estruturando e escrevendo a resposta"
+                                    : "Sintetizando a melhor resposta pedagógica"}
+                                </span>
+
+                                <span className="aura-thinking-dots" aria-hidden="true">
+                                  <span className="aura-thinking-dot" />
+                                  <span className="aura-thinking-dot" />
+                                  <span className="aura-thinking-dot" />
+                                </span>
+                              </motion.div>
+                            )}
+                          </motion.div>
+                        ) : (
+                          <motion.div
+                            key="thinking-simple"
+                            className="aura-thinking"
+                            initial={
+                              reducedMotion ? false : { opacity: 0, y: 8 }
+                            }
+                            animate={{ opacity: 1, y: 0 }}
+                            exit={reducedMotion ? undefined : { opacity: 0, y: -4 }}
+                            transition={{ duration: 0.22, ease: easePremium }}
+                          >
+                            <MorphingSquare size={20} />
+
+                            <span>
+                              {auraState === "generating"
+                                ? "AURA está respondendo"
+                                : "AURA está pensando"}
+                            </span>
+
+                            <span className="aura-thinking-dots" aria-hidden="true">
+                              <span className="aura-thinking-dot" />
+                              <span className="aura-thinking-dot" />
+                              <span className="aura-thinking-dot" />
+                            </span>
+                          </motion.div>
+                        )
                       )}
                     </AnimatePresence>
                   </div>
