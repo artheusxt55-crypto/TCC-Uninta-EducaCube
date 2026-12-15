@@ -19,7 +19,6 @@ import { construirMensagensRAG, ehTurnoDeCriacao } from "./_lib/rag/index.js";
 const AURA_IA_KEY = process.env.AURA_IA;
 
 const AURA_IA_FALLBACK_MODELS = [
-  "meta/llama-3.3-70b-instruct",
   "nvidia/nemotron-3.5-lightning-30b-a3b",
   "mistralai/mistral-large-4-1t-a52b",
   "google/gemma-3-12b-it",
@@ -41,8 +40,8 @@ const AURA_IA_MODELS = Array.from(
 
 const AURA_IA_URL = "https://integrate.api.nvidia.com/v1/chat/completions";
 
-const AURA_IA_TIMEOUT_MS = 22000;
-const AURA_IA_FALLBACK_TIMEOUT_MS = 14000;
+const AURA_IA_TIMEOUT_MS = 32000;
+const AURA_IA_FALLBACK_TIMEOUT_MS = 16000;
 const GROQ_TIMEOUT_MS = 12000;
 const NEON_SOFT_TIMEOUT_MS = 2500;
 
@@ -229,18 +228,27 @@ async function chamarNemotron({
   for (const model of AURA_IA_MODELS) {
     tentativa += 1;
 
+    const messages = model.startsWith("google/gemma")
+      ? [
+          {
+            role: "user",
+            content: `${mensagensRAG.system}\n\n${mensagensRAG.user}`,
+          },
+        ]
+      : [
+          {
+            role: "system",
+            content: mensagensRAG.system,
+          },
+          {
+            role: "user",
+            content: mensagensRAG.user,
+          },
+        ];
+
     const body = {
       model,
-      messages: [
-        {
-          role: "system",
-          content: mensagensRAG.system,
-        },
-        {
-          role: "user",
-          content: mensagensRAG.user,
-        },
-      ],
+      messages,
       temperature: 0.4,
       max_tokens: 3072,
       stream: false,
