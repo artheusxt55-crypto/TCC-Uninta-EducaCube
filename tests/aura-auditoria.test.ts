@@ -107,3 +107,36 @@ c) Ribossomo`;
   assert.ok(diretriz.includes("prova-ciencias-7ano.pdf"));
   assert.ok(diretriz.includes("Resumo da Auditoria e Melhorias Aplicadas"));
 });
+
+test("auditarDocumentoAura reconhece Questão 1 em negrito/heading e 10 questões com 40 alternativas (100/100)", () => {
+  const blocos = Array.from({ length: 10 }, (_, idx) => {
+    const n = idx + 1;
+    return `### **Questão ${n}**
+Enunciado claro da questão número ${n} sobre desenvolvimento infantil.
+a) Alternativa A da questão ${n}
+b) Alternativa B da questão ${n}
+c) Alternativa C da questão ${n}
+d) Alternativa D da questão ${n}`;
+  }).join("\n\n");
+
+  const gabarito = Array.from({ length: 10 }, (_, idx) => {
+    const n = idx + 1;
+    return `**Questão ${n}** — Alternativa b) Justificativa pedagógica clara e objetiva.`;
+  }).join("\n");
+
+  const prova = `# Avaliação de Pedagogia — Ensino Superior
+Disciplina: Psicologia da Educação · 3º Semestre · Tempo previsto: 60 min
+Instruções: Leia atentamente cada questão.
+Objetivos de aprendizagem: Avaliar a compreensão das teorias do desenvolvimento.
+
+${blocos}
+
+## Gabarito
+${gabarito}`;
+
+  const relatorio = auditarDocumentoAura(prova, "prova");
+  assert.equal(relatorio.metricas.questoes, 10);
+  assert.equal(relatorio.metricas.respostasGabarito, 10);
+  assert.equal(relatorio.pontuacao, 100);
+  assert.equal(relatorio.nivel, "aprovado");
+});

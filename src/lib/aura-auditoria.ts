@@ -50,10 +50,25 @@ export interface RelatorioAuditoriaDocumento {
 }
 
 function extrairNumerosQuestoes(texto: string): number[] {
-  const regex = /^\s*(?:#{1,6}\s*)?(?:\*\*)?(?:quest[aã]o\s*)?(\d{1,2})\s*[.)\-:]/gim;
-  const nums: number[] = [];
+  // Aceita todos os formatos comuns em Markdown:
+  // "1. ...", "1) ...", "**1.** ...", "### Questão 1", "**Questão 01**", "Questão 1 — ...", "Questão 1 (2 pts)"
+  const regexQuestaoExplicita =
+    /^\s*(?:[-*]\s*)?(?:#{1,6}\s*)?(?:\*{1,2}|_{1,2})?\s*quest[aã]o\s*0?(\d{1,2})\b/gim;
+  const regexNumerada =
+    /^\s*(?:[-*]\s*)?(?:#{1,6}\s*)?(?:\*{1,2})?\s*0?(\d{1,2})\s*(?:\*{1,2})?\s*[.):\-–—]\s*\S/gim;
+
+  const numsExplicita: number[] = [];
   let match: RegExpExecArray | null;
-  while ((match = regex.exec(texto)) !== null) {
+  while ((match = regexQuestaoExplicita.exec(texto)) !== null) {
+    const n = Number(match[1]);
+    if (Number.isFinite(n) && n > 0 && n <= 99) {
+      numsExplicita.push(n);
+    }
+  }
+  if (numsExplicita.length > 0) return numsExplicita;
+
+  const nums: number[] = [];
+  while ((match = regexNumerada.exec(texto)) !== null) {
     const n = Number(match[1]);
     if (Number.isFinite(n) && n > 0 && n <= 99) {
       nums.push(n);
@@ -81,10 +96,19 @@ function verificarSequencia(nums: number[]): { saltos: number[]; duplicadas: num
 }
 
 function contarRespostasNoGabarito(gabarito: string): number {
-  const matches = gabarito.match(
-    /^\s*(?:[-*]\s*)?(?:\*\*)?(?:quest[aã]o\s*)?\d{1,2}\s*[.)\-:]/gim
-  );
-  return matches ? matches.length : 0;
+  const linhas = gabarito.split("\n");
+  let total = 0;
+  for (const linha of linhas) {
+    if (
+      /^\s*(?:[-*]\s*)?(?:#{1,6}\s*)?(?:\*{1,2})?\s*(?:quest[aã]o\s*)?0?\d{1,2}\b(?:\s*(?:\*{1,2})?\s*[.):\-–—]|\s*\*{1,2}\s*$|\s+[-–—])/i.test(
+        linha
+      ) ||
+      /^\s*\|\s*0?\d{1,2}\s*\|/.test(linha)
+    ) {
+      total += 1;
+    }
+  }
+  return total;
 }
 
 function temPlaceholderOuVazamento(texto: string): boolean {
@@ -97,11 +121,44 @@ function temPlaceholderOuVazamento(texto: string): boolean {
   );
 }
 
-function detectarBncc(texto: string): boolean {
-  return (
-    /\b(?:EI\d{2}[A-Z]{2}\d{2}|EF\d{2}[A-Z]{2}\d{2}|EM13[A-Z]{3}\d{3})\b/.test(texto) ||
-    /\bbncc\b/i.test(texto)
+function detectarAlinhamentoPedagogico(texto: string): { ok: boolean; detalhe: string } {
+  const temCodigoBncc = /\b(?:EI\d{2}[A-Z]{2}\d{2}|EF\d{2}[A-Z]{2}\d{2}|EM13[A-Z]{3}\d{3})\b/.test(
+    texto
   );
+  if (temCodigoBncc) {
+    return {
+      ok: true,
+      detalhe: "Códigos explícitos de habilidades da BNCC presentes no documento.",
+    };
+  }
+  if (/\bbncc\b/i.test(texto)) {
+    return {
+      ok: true,
+      detalhe: "Referência a habilidades ou diretrizes da BNCC detectada.",
+    };
+  }
+  const ehSuperior =
+    /\b(ensino\s+superior|gradua[cç][aã]o|p[oó]s-gradua[cç][aã]o|licenciatura|bacharelado|semestre|faculdade|universit[aá]ri[oa]|dcn|diretrizes\s+curriculares)\b/i.test(
+      texto
+    );
+  const temCompetenciaOuObjetivo =
+    /\b(objetivos?\s+de\s+aprendizagem|compet[eê]ncias?|habilidades?\s+avaliadas?|diretrizes\s+curriculares|dcn)\b/i.test(
+      texto
+    );
+  if (ehSuperior && temCompetenciaOuObjetivo) {
+    return {
+      ok: true,
+      detalhe: "Alinhamento pedagógico de Ensino Superior (competências/objetivos) presente.",
+    };
+  }
+  return {
+    ok: false,
+    detalhe: "Sem referência explícita a códigos/habilidades da BNCC.",
+  };
+}
+
+function detectarBncc(texto: string): boolean {
+  return detectarAlinhamentoPedagogico(texto).ok;
 }
 
 function auditarProvaOuExercicios(
@@ -170,7 +227,9 @@ function auditarProvaOuExercicios(
   }
 
   // 3. Alternativas (quando houver múltipla escolha)
-  const alternativas = textoQuestoes.match(/^\s*(?:[-*]\s*)?\(?([a-e])\)\s+\S/gim) || [];
+  const alternativas =
+    textoQuestoes.match(/^\s*(?:[-*]\s*)?(?:\*{1,2})?\(?([a-e])\s*[.)]\s*(?:\*{1,2})?\s*\S/gim) ||
+    [];
   if (alternativas.length > 0) {
     const porQuestao = totalQuestoes > 0 ? alternativas.length / totalQuestoes : 0;
     const balanceado = porQuestao >= 3.5 && porQuestao <= 5.5;
@@ -218,16 +277,15 @@ function auditarProvaOuExercicios(
   }
 
   // 5. Alinhamento pedagógico / BNCC
+  const alinhamento = detectarAlinhamentoPedagogico(conteudo);
   itens.push({
     id: "pedagogico",
     titulo: "Alinhamento pedagógico / BNCC",
-    status: temBncc ? "ok" : "aviso",
-    detalhe: temBncc
-      ? "Referência a habilidades ou diretrizes da BNCC detectada."
-      : "Sem referência explícita a códigos/habilidades da BNCC.",
-    sugestaoCorrecao: temBncc
+    status: alinhamento.ok ? "ok" : "aviso",
+    detalhe: alinhamento.detalhe,
+    sugestaoCorrecao: alinhamento.ok
       ? undefined
-      : "Inclua no cabeçalho ou no gabarito as habilidades da BNCC trabalhadas nas questões.",
+      : "Inclua no cabeçalho ou no gabarito os códigos/habilidades da BNCC trabalhadas nas questões (ou competências/DCN no Ensino Superior).",
   });
 
   // 6. Higienização / Placeholders
