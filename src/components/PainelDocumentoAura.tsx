@@ -1,5 +1,16 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
-import { Bookmark, Download, FileText, Pencil, Send, X } from "lucide-react";
+import {
+  AlertTriangle,
+  Bookmark,
+  CheckCircle2,
+  Download,
+  FileText,
+  Pencil,
+  Send,
+  ShieldCheck,
+  X,
+  XCircle,
+} from "lucide-react";
 import {
   baixarMarkdown,
   baixarPdf,
@@ -8,19 +19,27 @@ import {
   type PaginaPrevia,
 } from "../lib/aura-export";
 import { rotuloDoTipo, type DocumentoDetectado } from "../lib/aura-documento";
+import { auditarDocumentoAura } from "../lib/aura-auditoria";
 import "../styles/aura-documento.css";
 
 /* ---------- cartão que aparece abaixo da resposta ---------- */
 
 export function CartaoDocumentoAura({
   documento,
+  conteudo,
   ativo,
   onAbrir,
 }: {
   documento: DocumentoDetectado;
+  conteudo?: string;
   ativo: boolean;
   onAbrir: () => void;
 }) {
+  const auditoria = useMemo(
+    () => (conteudo ? auditarDocumentoAura(conteudo, documento.tipo) : null),
+    [conteudo, documento.tipo]
+  );
+
   return (
     <div className={`ad-cartao${ativo ? " ativo" : ""}`}>
       <div className="ad-cartao-icone" aria-hidden="true">
@@ -33,6 +52,12 @@ export function CartaoDocumentoAura({
           {rotuloDoTipo(documento.tipo)} • PDF e Markdown
           {documento.temGabarito ? " • com gabarito" : ""}
         </span>
+        {auditoria && (
+          <span className={`ad-audit-pill is-${auditoria.nivel}`}>
+            <ShieldCheck size={12} aria-hidden="true" />
+            <span>Auditoria {auditoria.pontuacao}/100</span>
+          </span>
+        )}
       </div>
 
       <button type="button" className="ad-cartao-botao" onClick={onAbrir}>
@@ -109,13 +134,15 @@ export function PainelDocumentoAura({
   onSalvar: () => void;
   onFechar: () => void;
 }) {
-  const [aba, setAba] = useState<"pdf" | "markdown">("pdf");
+  const [aba, setAba] = useState<"pdf" | "markdown" | "auditoria">("pdf");
   const [parte, setParte] = useState<Parte>("tudo");
   const [editando, setEditando] = useState(false);
   const [rascunho, setRascunho] = useState(conteudo);
   const [ajuste, setAjuste] = useState("");
   const [largura, setLargura] = useState(520);
   const areaRef = useRef<HTMLDivElement | null>(null);
+
+  const auditoria = useMemo(() => auditarDocumentoAura(conteudo), [conteudo]);
 
   const { questoes, gabarito } = useMemo(() => separarGabarito(conteudo), [conteudo]);
   const temPartes = gabarito !== null;
@@ -198,6 +225,9 @@ export function PainelDocumentoAura({
           <button type="button" role="tab" aria-selected={aba === "markdown"} className={aba === "markdown" ? "on" : ""} onClick={() => setAba("markdown")}>
             Markdown
           </button>
+          <button type="button" role="tab" aria-selected={aba === "auditoria"} className={aba === "auditoria" ? "on" : ""} onClick={() => setAba("auditoria")}>
+            Auditoria · {auditoria.pontuacao}
+          </button>
         </div>
 
         {aba === "pdf" && temPartes && (
@@ -221,6 +251,73 @@ export function PainelDocumentoAura({
             {paginas.map((p, i) => (
               <PaginaCanvas key={i} pagina={p} largura={largura} />
             ))}
+          </div>
+        ) : aba === "auditoria" ? (
+          <div className="ad-auditoria">
+            <div className={`ad-audit-header is-${auditoria.nivel}`}>
+              <div className="ad-audit-score-group">
+                <span className="ad-audit-score">{auditoria.pontuacao}</span>
+                <div>
+                  <strong>Auditoria Pedagógica</strong>
+                  <p>{auditoria.resumo}</p>
+                </div>
+              </div>
+
+              <div className="ad-audit-metrics">
+                {auditoria.metricas.questoes > 0 && (
+                  <span>{auditoria.metricas.questoes} questões</span>
+                )}
+                {auditoria.metricas.respostasGabarito > 0 && (
+                  <span>{auditoria.metricas.respostasGabarito} no gabarito</span>
+                )}
+                <span>{auditoria.metricas.palavras} palavras</span>
+                <span>{auditoria.metricas.temBncc ? "BNCC ✓" : "Sem BNCC"}</span>
+              </div>
+            </div>
+
+            <ul className="ad-audit-list">
+              {auditoria.itens.map((item) => (
+                <li key={item.id} className={`ad-audit-item is-${item.status}`}>
+                  <span className="ad-audit-icon" aria-hidden="true">
+                    {item.status === "ok" ? (
+                      <CheckCircle2 size={16} />
+                    ) : item.status === "aviso" ? (
+                      <AlertTriangle size={16} />
+                    ) : (
+                      <XCircle size={16} />
+                    )}
+                  </span>
+                  <div className="ad-audit-body">
+                    <strong>{item.titulo}</strong>
+                    <p>{item.detalhe}</p>
+                  </div>
+                </li>
+              ))}
+            </ul>
+
+            {auditoria.promptCorrecao ? (
+              <button
+                type="button"
+                className="ad-btn primario ad-audit-fix"
+                onClick={() => onPedirAjuste(auditoria.promptCorrecao!)}
+              >
+                <ShieldCheck size={15} aria-hidden="true" />
+                Corrigir pontos automaticamente com a Aura
+              </button>
+            ) : (
+              <button
+                type="button"
+                className="ad-btn ad-audit-fix"
+                onClick={() =>
+                  onPedirAjuste(
+                    "Faça uma revisão aprofundada de rigor pedagógico, clareza dos enunciados e habilidades BNCC mantendo a estrutura pronta para PDF."
+                  )
+                }
+              >
+                <ShieldCheck size={15} aria-hidden="true" />
+                Solicitar revisão pedagógica aprofundada
+              </button>
+            )}
           </div>
         ) : editando ? (
           <textarea

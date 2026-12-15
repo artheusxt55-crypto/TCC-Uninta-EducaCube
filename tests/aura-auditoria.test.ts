@@ -1,0 +1,81 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { auditarDocumentoAura } from "../src/lib/aura-auditoria.ts";
+
+test("auditarDocumentoAura aprova prova completa com BNCC, alternativas e gabarito 1:1", () => {
+  const prova = `# Avaliação de Pedagogia — Construtivismo
+Disciplina: Pedagogia · Turma: 3º semestre · Tempo previsto: 50 minutos · Habilidade BNCC: EF05LP01
+Instruções: Leia atentamente cada questão antes de marcar a alternativa correta.
+
+1. Qual conceito define a zona entre o desenvolvimento real e potencial em Vygotsky?
+a) Assimilação
+b) Zona de Desenvolvimento Proximal
+c) Acomodação
+d) Equilibração
+
+2. Para Piaget, a adaptação cognitiva ocorre por meio de:
+a) Reforço positivo e punição
+b) Assimilação e acomodação
+c) Repetição mecânica
+d) Memorização isolada
+
+3. Na pedagogia de Paulo Freire, a educação problematizadora opõe-se à:
+a) Educação bancária
+b) Aprendizagem significativa
+c) Mediação simbólica
+d) Avaliação formativa
+
+## Gabarito
+1. b) A Zona de Desenvolvimento Proximal (ZDP) representa o espaço em que a mediação docente impulsiona o aprendizado.
+2. b) Piaget descreve a adaptação como equilíbrio dinâmico entre assimilação de novos dados e acomodação de esquemas.
+3. a) Paulo Freire critica a educação bancária baseada apenas na deposição passiva de conteúdos.`;
+
+  const relatorio = auditarDocumentoAura(prova, "prova");
+  assert.equal(relatorio.nivel, "aprovado");
+  assert.equal(relatorio.pontuacao, 100);
+  assert.equal(relatorio.metricas.questoes, 3);
+  assert.equal(relatorio.metricas.respostasGabarito, 3);
+  assert.equal(relatorio.metricas.temBncc, true);
+  assert.equal(relatorio.promptCorrecao, null);
+});
+
+test("auditarDocumentoAura detecta salto na numeração e gabarito incompleto", () => {
+  const provaComFalha = `# Prova de História
+1. Pergunta um?
+a) Opção A
+b) Opção B
+c) Opção C
+d) Opção D
+
+3. Pergunta três (pulou a dois)?
+a) Opção A
+b) Opção B
+c) Opção C
+d) Opção D
+
+## Gabarito
+1. a)`;
+
+  const relatorio = auditarDocumentoAura(provaComFalha, "prova");
+  assert.equal(relatorio.nivel, "atencao");
+  const num = relatorio.itens.find((i) => i.id === "numeracao");
+  const gab = relatorio.itens.find((i) => i.id === "gabarito");
+  assert.equal(num?.status, "erro");
+  assert.equal(gab?.status, "erro");
+  assert.ok(relatorio.promptCorrecao && relatorio.promptCorrecao.includes("sequencial"));
+});
+
+test("auditarDocumentoAura detecta plano de aula completo e placeholders vazados", () => {
+  const planoComPlaceholder = `# Plano de Aula — Alfabetização
+## Objetivos
+Desenvolver a leitura inicial alinhada à BNCC (EF01LP05).
+## Metodologia
+Roda de conversa e leitura compartilhada [inserir texto aqui].
+## Avaliação
+Observação formativa dos avanços de leitura.`;
+
+  const relatorio = auditarDocumentoAura(planoComPlaceholder, "plano");
+  const hig = relatorio.itens.find((i) => i.id === "higienizacao");
+  assert.equal(hig?.status, "erro");
+  assert.ok(relatorio.promptCorrecao);
+});

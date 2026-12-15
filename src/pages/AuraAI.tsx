@@ -3104,6 +3104,7 @@ export default function AuraEducacube() {
                                 return documento ? (
                                   <CartaoDocumentoAura
                                     documento={documento}
+                                    conteudo={textoVisivel}
                                     ativo={documentoAberto === message.id}
                                     onAbrir={() => setDocumentoAberto(message.id)}
                                   />

@@ -318,6 +318,184 @@
   color: #A5A2B6;
 }
 
+/* ---------- Selo e Aba de Auditoria Pedagógica (estilo Claude) ---------- */
+
+.ad-audit-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  width: fit-content;
+  margin-top: 4px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-family: var(--font-mono, "IBM Plex Mono", monospace);
+  font-size: 0.7rem;
+  font-weight: 500;
+  border: 1px solid rgba(167, 139, 250, 0.25);
+  background: rgba(167, 139, 250, 0.1);
+  color: #D8CCFA;
+}
+
+.ad-audit-pill.is-aprovado {
+  border-color: rgba(74, 222, 128, 0.28);
+  background: rgba(34, 197, 94, 0.12);
+  color: #BBF7D0;
+}
+
+.ad-audit-pill.is-revisar {
+  border-color: rgba(251, 191, 36, 0.3);
+  background: rgba(245, 158, 11, 0.12);
+  color: #FDE68A;
+}
+
+.ad-audit-pill.is-atencao {
+  border-color: rgba(248, 113, 113, 0.35);
+  background: rgba(239, 68, 68, 0.14);
+  color: #FECACA;
+}
+
+.ad-auditoria {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.ad-audit-header {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 14px;
+  background: rgba(16, 13, 28, 0.72);
+}
+
+.ad-audit-score-group {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.ad-audit-score {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 52px;
+  height: 52px;
+  flex-shrink: 0;
+  border-radius: 14px;
+  font-family: var(--font-mono, "IBM Plex Mono", monospace);
+  font-size: 1.25rem;
+  font-weight: 600;
+  background: rgba(167, 139, 250, 0.14);
+  border: 1px solid rgba(167, 139, 250, 0.32);
+  color: #F4F2F8;
+}
+
+.ad-audit-header.is-aprovado .ad-audit-score {
+  background: rgba(34, 197, 94, 0.14);
+  border-color: rgba(74, 222, 128, 0.35);
+  color: #BBF7D0;
+}
+
+.ad-audit-header.is-revisar .ad-audit-score {
+  background: rgba(245, 158, 11, 0.14);
+  border-color: rgba(251, 191, 36, 0.35);
+  color: #FDE68A;
+}
+
+.ad-audit-header.is-atencao .ad-audit-score {
+  background: rgba(239, 68, 68, 0.15);
+  border-color: rgba(248, 113, 113, 0.38);
+  color: #FECACA;
+}
+
+.ad-audit-score-group strong {
+  display: block;
+  color: #F4F2F8;
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+.ad-audit-score-group p {
+  margin: 3px 0 0;
+  color: #B9B4CA;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+}
+
+.ad-audit-metrics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.ad-audit-metrics span {
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.03);
+  color: #C6C4D4;
+  font-family: var(--font-mono, "IBM Plex Mono", monospace);
+  font-size: 0.72rem;
+}
+
+.ad-audit-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ad-audit-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.025);
+}
+
+.ad-audit-icon {
+  display: inline-flex;
+  margin-top: 2px;
+  flex-shrink: 0;
+}
+
+.ad-audit-item.is-ok .ad-audit-icon {
+  color: #4ADE80;
+}
+
+.ad-audit-item.is-aviso .ad-audit-icon {
+  color: #FBBF24;
+}
+
+.ad-audit-item.is-erro .ad-audit-icon {
+  color: #F87171;
+}
+
+.ad-audit-body strong {
+  display: block;
+  color: #F4F2F8;
+  font-size: 0.85rem;
+  font-weight: 500;
+}
+
+.ad-audit-body p {
+  margin: 3px 0 0;
+  color: #A5A2B6;
+  font-size: 0.8rem;
+  line-height: 1.45;
+}
+
+.ad-audit-fix {
+  width: 100%;
+  justify-content: center;
+}
+
 .ad-cartao :is(button):focus-visible,
 .ad-painel :is(button, input, textarea):focus-visible {
   outline: 2px solid #C4B5FD;
