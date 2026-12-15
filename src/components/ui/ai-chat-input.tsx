@@ -451,11 +451,19 @@ export const PromptInput = React.forwardRef<HTMLDivElement, PromptInputProps>(
       };
     }, [defaultExpanded, hasAttachments]);
 
+    const onVoiceStateChangeRef = useRef(onVoiceStateChange);
+    useEffect(() => {
+      onVoiceStateChangeRef.current = onVoiceStateChange;
+    }, [onVoiceStateChange]);
+
     const stopRecording = useCallback(() => {
+      const wasRecording = isRecordingRef.current;
       isRecordingRef.current = false;
       setIsRecording(false);
       setAudioData([0, 0, 0, 0, 0]);
-      onVoiceStateChange?.(false, 0);
+      if (wasRecording) {
+        onVoiceStateChangeRef.current?.(false, 0);
+      }
 
       if (rafRef.current !== null) {
         cancelAnimationFrame(rafRef.current);
@@ -477,7 +485,7 @@ export const PromptInput = React.forwardRef<HTMLDivElement, PromptInputProps>(
         audioContextRef.current.close().catch(() => undefined);
         audioContextRef.current = null;
       }
-    }, [onVoiceStateChange]);
+    }, []);
 
     useEffect(() => {
       return () => stopRecording();

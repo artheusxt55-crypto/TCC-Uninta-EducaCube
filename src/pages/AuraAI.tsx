@@ -1011,7 +1011,16 @@ export default function AuraEducacube() {
 
     if (!element) return;
 
-    if (isNearBottom(element)) {
+    const ultimaMensagemUsuario =
+      messages.length > 0 &&
+      messages[messages.length - 1]?.role === "user";
+
+    if (
+      auraState === "thinking" ||
+      auraState === "generating" ||
+      ultimaMensagemUsuario ||
+      isNearBottom(element)
+    ) {
       element.scrollTop =
         element.scrollHeight;
 
@@ -2981,12 +2990,14 @@ export default function AuraEducacube() {
                       onVoiceStateChange={(recording, level) => {
                         setMicActive(recording);
                         setAudioLevel(level);
-                        setAuraState(
+                        setAuraState((current) =>
                           recording
                             ? "listening"
-                            : isOnlineRef.current
-                              ? "idle"
-                              : "offline"
+                            : current === "listening"
+                              ? isOnlineRef.current
+                                ? "idle"
+                                : "offline"
+                              : current
                         );
                       }}
                       onVoiceError={(msg) => setAvisoVoz(msg)}
@@ -3429,12 +3440,14 @@ export default function AuraEducacube() {
                   onVoiceStateChange={(recording, level) => {
                     setMicActive(recording);
                     setAudioLevel(level);
-                    setAuraState(
+                    setAuraState((current) =>
                       recording
                         ? "listening"
-                        : isOnlineRef.current
-                          ? "idle"
-                          : "offline"
+                        : current === "listening"
+                          ? isOnlineRef.current
+                            ? "idle"
+                            : "offline"
+                          : current
                     );
                   }}
                   onVoiceError={(msg) => setAvisoVoz(msg)}

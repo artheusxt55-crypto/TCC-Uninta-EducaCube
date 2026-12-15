@@ -40,7 +40,9 @@ const AURA_IA_MODELS = Array.from(
 
 const AURA_IA_URL = "https://integrate.api.nvidia.com/v1/chat/completions";
 
-const AURA_IA_TIMEOUT_MS = 11000;
+const AURA_IA_TIMEOUT_MS = 22000;
+const AURA_IA_FALLBACK_TIMEOUT_MS = 14000;
+const GROQ_TIMEOUT_MS = 12000;
 const NEON_SOFT_TIMEOUT_MS = 2500;
 
 function comTimeoutSuave(promise, ms, fallbackValue = null) {
@@ -254,7 +256,9 @@ async function chamarNemotron({
             Authorization: `Bearer ${AURA_IA_KEY}`,
           },
           body: JSON.stringify(body),
-          signal: AbortSignal.timeout(AURA_IA_TIMEOUT_MS),
+          signal: AbortSignal.timeout(
+            tentativa === 1 ? AURA_IA_TIMEOUT_MS : AURA_IA_FALLBACK_TIMEOUT_MS
+          ),
         }
       );
 
@@ -351,7 +355,7 @@ async function chamarGroq({
 
           max_tokens: 2048,
         }),
-        signal: AbortSignal.timeout(AURA_IA_TIMEOUT_MS),
+        signal: AbortSignal.timeout(GROQ_TIMEOUT_MS),
       }
     );
 
