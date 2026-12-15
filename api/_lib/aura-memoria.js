@@ -201,24 +201,36 @@ export async function gerarMemoriaComIA({ atual, pergunta, resposta }) {
 
   const chaveNvidia = process.env.AURA_IA;
   if (chaveNvidia) {
-    tentativas.push(() =>
-      postarChat(
-        NVIDIA_URL,
-        chaveNvidia,
-        {
-          model:
-            process.env.AURA_IA_MODEL &&
-            process.env.AURA_IA_MODEL.trim() !== "nvidia/nemotron-3.5-bolt-e4b"
-              ? process.env.AURA_IA_MODEL.trim()
-              : "nvidia/nemotron-3.5-lightning-30b-a3b",
-          messages: mensagens,
-          temperature: 0.1,
-          max_tokens: 1200,
-          stream: false,
-        },
-        15000
-      )
+    const modelosMemoria = Array.from(
+      new Set([
+        ...(process.env.AURA_IA_MODEL &&
+        !["nvidia/nemotron-3.5-bolt-e4b", "mistralai/mistral-large-4-1t-a52b", "meta/llama-3.3-70b-instruct"].includes(
+          process.env.AURA_IA_MODEL.trim()
+        )
+          ? [process.env.AURA_IA_MODEL.trim()]
+          : []),
+        "qwen/qwen4-35b-a3b",
+        "nvidia/nemotron-3.5-lightning-30b-a3b",
+        "z-ai/glm-5.3-flash",
+      ])
     );
+
+    for (const model of modelosMemoria) {
+      tentativas.push(() =>
+        postarChat(
+          NVIDIA_URL,
+          chaveNvidia,
+          {
+            model,
+            messages: mensagens,
+            temperature: 0.1,
+            max_tokens: 1200,
+            stream: false,
+          },
+          12000
+        )
+      );
+    }
   }
 
   for (const tentar of tentativas) {

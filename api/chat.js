@@ -18,16 +18,23 @@ import { construirMensagensRAG, ehTurnoDeCriacao } from "./_lib/rag/index.js";
 
 const AURA_IA_KEY = process.env.AURA_IA;
 
-const AURA_IA_FALLBACK_MODELS = [
-  "nvidia/nemotron-3.5-lightning-30b-a3b",
+const AURA_IA_DEPRECATED_MODELS = new Set([
+  "nvidia/nemotron-3.5-bolt-e4b",
   "mistralai/mistral-large-4-1t-a52b",
+  "meta/llama-3.3-70b-instruct",
+]);
+
+const AURA_IA_FALLBACK_MODELS = [
+  "qwen/qwen4-35b-a3b",
+  "nvidia/nemotron-3.5-lightning-30b-a3b",
+  "z-ai/glm-5.3-flash",
   "google/gemma-3-12b-it",
 ];
 
-// Ignora nvidia/nemotron-3.5-bolt-e4b caso ainda esteja fixado no env (DEGRADED na NVIDIA).
+// Ignora modelos já degradados/removidos do catálogo NVIDIA caso ainda estejam no env.
 const AURA_IA_ENV_MODEL =
   process.env.AURA_IA_MODEL &&
-  process.env.AURA_IA_MODEL.trim() !== "nvidia/nemotron-3.5-bolt-e4b"
+  !AURA_IA_DEPRECATED_MODELS.has(process.env.AURA_IA_MODEL.trim())
     ? process.env.AURA_IA_MODEL.trim()
     : null;
 
@@ -40,9 +47,9 @@ const AURA_IA_MODELS = Array.from(
 
 const AURA_IA_URL = "https://integrate.api.nvidia.com/v1/chat/completions";
 
-const AURA_IA_TIMEOUT_MS = 32000;
-const AURA_IA_FALLBACK_TIMEOUT_MS = 16000;
-const GROQ_TIMEOUT_MS = 12000;
+const AURA_IA_TIMEOUT_MS = 20000;
+const AURA_IA_FALLBACK_TIMEOUT_MS = 14000;
+const GROQ_TIMEOUT_MS = 10000;
 const NEON_SOFT_TIMEOUT_MS = 2500;
 
 function comTimeoutSuave(promise, ms, fallbackValue = null) {
