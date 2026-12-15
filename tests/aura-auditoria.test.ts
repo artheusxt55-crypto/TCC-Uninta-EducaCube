@@ -1,6 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { auditarDocumentoAura } from "../src/lib/aura-auditoria.ts";
+import {
+  auditarDocumentoAura,
+  construirDiretrizAuditoriaExterna,
+  ehPedidoAuditoriaDocumentoExterno,
+  precisaAutocorrecao,
+} from "../src/lib/aura-auditoria.ts";
 
 test("auditarDocumentoAura aprova prova completa com BNCC, alternativas e gabarito 1:1", () => {
   const prova = `# Avaliação de Pedagogia — Construtivismo
@@ -78,4 +83,27 @@ Observação formativa dos avanços de leitura.`;
   const hig = relatorio.itens.find((i) => i.id === "higienizacao");
   assert.equal(hig?.status, "erro");
   assert.ok(relatorio.promptCorrecao);
+  assert.equal(precisaAutocorrecao(relatorio), true);
+});
+
+test("auditoria externa detecta prova anexada e gera diretriz com pontos críticos", () => {
+  const provaExternaComErros = `PROVA DE CIÊNCIAS - 7º ANO
+1. O que é fotossíntese?
+a) Processo de respiração
+b) Produção de glicose com luz solar
+c) Digestão celular
+
+3. Qual organela realiza a fotossíntese?
+a) Mitocôndria
+b) Cloroplasto
+c) Ribossomo`;
+
+  const anexos = [{ nome: "prova-ciencias-7ano.pdf", texto: provaExternaComErros }];
+  assert.equal(ehPedidoAuditoriaDocumentoExterno("melhore esta prova", anexos), true);
+  assert.equal(ehPedidoAuditoriaDocumentoExterno("", anexos), true);
+
+  const diretriz = construirDiretrizAuditoriaExterna(anexos);
+  assert.ok(diretriz.includes("[AUDITORIA DE DOCUMENTO EXTERNO ENVIADO PELO USUÁRIO]"));
+  assert.ok(diretriz.includes("prova-ciencias-7ano.pdf"));
+  assert.ok(diretriz.includes("Resumo da Auditoria e Melhorias Aplicadas"));
 });

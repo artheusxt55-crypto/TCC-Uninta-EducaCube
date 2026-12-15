@@ -129,6 +129,7 @@ export function PainelDocumentoAura({
   conteudo,
   editado,
   criando = false,
+  statusCriacao = null,
   versoes = [],
   versaoAtualId,
   onSelecionarVersao,
@@ -142,6 +143,7 @@ export function PainelDocumentoAura({
   conteudo: string;
   editado: boolean;
   criando?: boolean;
+  statusCriacao?: { titulo: string; detalhe: string } | null;
   versoes?: VersaoDocumento[];
   versaoAtualId?: string;
   onSelecionarVersao?: (id: string) => void;
@@ -340,8 +342,11 @@ export function PainelDocumentoAura({
                 bloom
               />
               <div className="ad-criando-copy">
-                <strong>AURA está criando seu documento</strong>
-                <span>Estruturando conteúdo, revisando critérios e preparando a prévia em PDF...</span>
+                <strong>{statusCriacao?.titulo || "AURA está criando seu documento"}</strong>
+                <span>
+                  {statusCriacao?.detalhe ||
+                    "Estruturando conteúdo, revisando critérios e preparando a prévia em PDF..."}
+                </span>
               </div>
             </div>
 

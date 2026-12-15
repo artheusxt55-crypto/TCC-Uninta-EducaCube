@@ -410,3 +410,88 @@ export function auditarDocumentoAura(
     promptCorrecao,
   };
 }
+
+export interface AnexoParaAuditoria {
+  nome: string;
+  texto: string;
+}
+
+const VERBOS_AUDITORIA_EXTERNA_RE =
+  /\b(audit\w*|melhor\w*|corrig\w*|revis\w*|refaz\w*|refa[çc]a|recri\w*|aprimor\w*|otimiz\w*|analis\w*|reestrutur\w*|consert\w*|enrique[çc]\w*)\b/i;
+
+const CABECALHO_DOCUMENTO_EXTERNO_RE =
+  /\b(prova|avalia[çc][ãa]o|simulado|plano de aula|plano de ensino|sequ[êe]ncia did[áa]tica|lista de exerc[íi]cios|question[áa]rio|gabarito|quest[ãa]o\s*1)\b/i;
+
+/**
+ * Decide se um documento gerado pela própria AURA precisa passar pelo loop
+ * silencioso de autocorreção antes de ser exibido ao usuário.
+ */
+export function precisaAutocorrecao(relatorio: RelatorioAuditoriaDocumento): boolean {
+  if (!relatorio.promptCorrecao) return false;
+  const temErroCritico = relatorio.itens.some((item) => item.status === "erro");
+  return temErroCritico || relatorio.pontuacao < 85;
+}
+
+/**
+ * Detecta quando o usuário enviou um documento externo (PDF, DOCX, etc.) para a
+ * AURA auditar, corrigir falhas e recriar uma versão superior.
+ */
+export function ehPedidoAuditoriaDocumentoExterno(
+  prompt: string,
+  anexos: AnexoParaAuditoria[]
+): boolean {
+  const validos = anexos.filter((a) => a && typeof a.texto === "string" && a.texto.trim().length >= 80);
+  if (validos.length === 0) return false;
+
+  const textoPrompt = (prompt || "").trim();
+  if (VERBOS_AUDITORIA_EXTERNA_RE.test(textoPrompt)) {
+    return true;
+  }
+
+  // Mesmo com prompt curto ou vazio, se o arquivo enviado é uma prova/plano/lista,
+  // ativa o modo de auditoria externa automaticamente.
+  return validos.some((anexo) => {
+    const inicio = anexo.texto.slice(0, 800);
+    if (CABECALHO_DOCUMENTO_EXTERNO_RE.test(inicio)) return true;
+    return auditarDocumentoAura(anexo.texto).metricas.questoes >= 2;
+  });
+}
+
+/**
+ * Audita os documentos externos anexados e gera uma diretriz estruturada para
+ * que a AURA corrija todos os erros encontrados e entregue uma versão superior.
+ */
+export function construirDiretrizAuditoriaExterna(anexos: AnexoParaAuditoria[]): string {
+  const validos = anexos.filter((a) => a && typeof a.texto === "string" && a.texto.trim().length >= 80);
+  if (validos.length === 0) return "";
+
+  const blocos: string[] = [];
+
+  for (const anexo of validos.slice(0, 3)) {
+    const rel = auditarDocumentoAura(anexo.texto);
+    const problemas = rel.itens
+      .filter((i) => i.status !== "ok")
+      .map((i) => `- [${i.status.toUpperCase()}] ${i.titulo}: ${i.detalhe}`);
+
+    blocos.push(
+      [
+        `Arquivo externo analisado: "${anexo.nome}" (tipo detectado: ${rel.tipo}, nota estrutural inicial: ${rel.pontuacao}/100, ${rel.metricas.questoes} questão(ões), ${rel.metricas.respostasGabarito} resposta(s) no gabarito).`,
+        problemas.length > 0
+          ? `Pontos críticos detectados na auditoria inicial:\n${problemas.join("\n")}`
+          : "Estrutura inicial íntegra; realize auditoria pedagógica profunda (clareza, rigor conceitual, nível cognitivo e alinhamento BNCC).",
+      ].join("\n")
+    );
+  }
+
+  return [
+    "",
+    "",
+    "[AUDITORIA DE DOCUMENTO EXTERNO ENVIADO PELO USUÁRIO]",
+    blocos.join("\n\n"),
+    "",
+    "TAREFA OBRIGATÓRIA:",
+    "1. Analise criticamente o documento externo anexado (numeração, clareza dos enunciados, qualidade dos distratores/alternativas, correção factual do gabarito e alinhamento à BNCC).",
+    "2. Recrie e entregue uma VERSÃO COMPLETA, CORRIGIDA E APRIMORADA do documento pronta para impressão em PDF, mantendo o tema/objetivo original mas corrigindo todos os erros estruturais e pedagógicos (numeração contínua 1..N, gabarito 1:1 completo e conferido, cabeçalho institucional, códigos BNCC pertinentes e zero placeholders).",
+    "3. Ao final (após o gabarito), inclua uma seção curta '## Resumo da Auditoria e Melhorias Aplicadas' explicando exatamente quais erros do arquivo original foram corrigidos.",
+  ].join("\n");
+}

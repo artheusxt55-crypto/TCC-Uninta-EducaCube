@@ -77,6 +77,12 @@ import {
 import { recortarContextoCriacao, respostaVeioDePedidoDeDocumento, entenderPedidoAtual, descreverEntendimento, ehPedidoDeCriacao, filtrarPerguntasRedundantes, garantirPerguntaDeTema } from "../lib/aura-assistente";
 
 import { detectarDocumento } from "../lib/aura-documento";
+import {
+  auditarDocumentoAura,
+  construirDiretrizAuditoriaExterna,
+  ehPedidoAuditoriaDocumentoExterno,
+  precisaAutocorrecao,
+} from "../lib/aura-auditoria";
 
 import {
   extrairPerguntas,
@@ -707,7 +713,11 @@ export default function AuraEducacube() {
     useState<string | null>(null);
 
   const [criandoDocumento, setCriandoDocumento] =
-    useState<{ titulo: string } | null>(null);
+    useState<{
+      titulo: string;
+      etapa?: string;
+      detalhe?: string;
+    } | null>(null);
 
   const [docsEditados, setDocsEditados] =
     useState<Record<string, string>>({});
@@ -1198,11 +1208,20 @@ export default function AuraEducacube() {
             0
         );
 
+      const anexosAtuais = pendingAnexosRef.current;
+      const ehAuditoriaExterna = ehPedidoAuditoriaDocumentoExterno(
+        promptText,
+        anexosAtuais
+      );
+      const diretrizExterna = ehAuditoriaExterna
+        ? construirDiretrizAuditoriaExterna(anexosAtuais)
+        : "";
+
       const resposta =
         await perguntarAura(
-          promptText + entendimento,
+          promptText + entendimento + diretrizExterna,
           contexto,
-          pendingAnexosRef.current
+          anexosAtuais
         );
 
       if (
@@ -1212,13 +1231,55 @@ export default function AuraEducacube() {
         return;
       }
 
+      let conteudoFinal =
+        resposta.resposta?.trim() ||
+        "Não recebi uma resposta válida agora. Tente novamente.";
+
+      // Loop silencioso de autocorreção: se a AURA gerou/recriou um documento com
+      // falhas detectadas pela própria auditoria, corrige automaticamente antes de entregar.
+      const textoLimpoInicial = extrairPerguntas(conteudoFinal).texto;
+      if (detectarDocumento(textoLimpoInicial)) {
+        const relatorioInicial = auditarDocumentoAura(textoLimpoInicial);
+        if (precisaAutocorrecao(relatorioInicial) && relatorioInicial.promptCorrecao) {
+          setCriandoDocumento((atual) => ({
+            titulo: atual?.titulo || "Refinando documento",
+            etapa: "Auditando e corrigindo detalhes automaticamente",
+            detalhe:
+              "A auditoria detectou ajustes estruturais — a AURA está corrigindo antes de entregar o PDF...",
+          }));
+
+          try {
+            const respostaCorrigida = await perguntarAura(
+              relatorioInicial.promptCorrecao,
+              [...contexto, `Professor: ${promptText}`, `AURA: ${conteudoFinal}`],
+              []
+            );
+
+            if (token !== generationTokenRef.current) {
+              return;
+            }
+
+            const candidato = respostaCorrigida.resposta?.trim();
+            if (candidato) {
+              const limpoCandidato = extrairPerguntas(candidato).texto;
+              if (detectarDocumento(limpoCandidato)) {
+                const relatorioCandidato = auditarDocumentoAura(limpoCandidato);
+                if (relatorioCandidato.pontuacao >= relatorioInicial.pontuacao) {
+                  conteudoFinal = candidato;
+                }
+              }
+            }
+          } catch {
+            // Falha na rodada extra de revisão nunca bloqueia a entrega do documento já gerado.
+          }
+        }
+      }
+
       const assistantMessage: AuraMessage =
         {
           id: generateId(),
           role: "assistant",
-          content:
-            resposta.resposta?.trim() ||
-            "Não recebi uma resposta válida agora. Tente novamente.",
+          content: conteudoFinal,
           status: "complete",
           createdAt: Date.now(),
         };
@@ -1352,14 +1413,29 @@ export default function AuraEducacube() {
     setThinkingPhase(complexo ? 1 : 2);
     setAuraState("thinking");
 
+    const auditoriaExterna = ehPedidoAuditoriaDocumentoExterno(
+      promptText,
+      pendingAnexosRef.current
+    );
+
     const vaiCriarDoc =
       ehPedidoDeCriacao(promptText) ||
+      auditoriaExterna ||
       /^(?:ajuste o documento|revise e corrija o documento)/i.test(promptText.trim());
 
     if (vaiCriarDoc) {
-      setCriandoDocumento({
-        titulo: promptText.trim().slice(0, 64),
-      });
+      setCriandoDocumento(
+        auditoriaExterna
+          ? {
+              titulo: "Auditando documento externo",
+              etapa: "Auditando e aprimorando documento enviado",
+              detalhe:
+                "Analisando estrutura, numeração, gabarito e BNCC do arquivo para gerar uma versão corrigida e superior...",
+            }
+          : {
+              titulo: promptText.trim().slice(0, 64),
+            }
+      );
     } else {
       setCriandoDocumento(null);
     }
@@ -3545,6 +3621,14 @@ export default function AuraEducacube() {
                 : false
             }
             criando={Boolean(criandoDocumento)}
+            statusCriacao={
+              criandoDocumento?.etapa
+                ? {
+                    titulo: criandoDocumento.etapa,
+                    detalhe: criandoDocumento.detalhe || "",
+                  }
+                : null
+            }
             versoes={versoesDocumento}
             versaoAtualId={documentoPainel?.id}
             onSelecionarVersao={(id) => setDocumentoAberto(id)}
