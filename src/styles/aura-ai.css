@@ -1564,10 +1564,29 @@
 }
 
 /* Pensando / Erro / Nova resposta */
+@keyframes auraMorphSpin {
+  0% {
+    border-radius: 18%;
+    transform: rotate(0deg) scale(0.94);
+  }
+  50% {
+    border-radius: 50%;
+    transform: rotate(180deg) scale(1.06);
+  }
+  100% {
+    border-radius: 18%;
+    transform: rotate(360deg) scale(0.94);
+  }
+}
+
 .aura-morphing-square {
+  display: inline-block;
   flex: 0 0 auto;
-  background: linear-gradient(135deg, #C4B5FD 0%, #A78BFA 100%);
-  box-shadow: 0 0 14px 2px rgba(147, 91, 214, 0.52);
+  border-radius: 18%;
+  background: linear-gradient(135deg, #E4DAFC 0%, #A78BFA 55%, #7C3AED 100%);
+  box-shadow: 0 0 16px 2px rgba(167, 139, 250, 0.58);
+  animation: auraMorphSpin 1.8s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+  will-change: transform, border-radius;
 }
 
 .aura-thinking {
@@ -1623,8 +1642,8 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 28px;
-  height: 28px;
+  width: 38px;
+  height: 38px;
   flex-shrink: 0;
   color: #A78BFA;
 }

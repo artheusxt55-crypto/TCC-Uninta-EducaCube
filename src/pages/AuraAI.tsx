@@ -1359,7 +1359,7 @@ export default function AuraEducacube() {
       thinkingTimeoutRef.current = window.setTimeout(() => {
         if (token !== generationTokenRef.current) return;
         setThinkingPhase(2);
-      }, 2100);
+      }, 1250);
     }
 
     void appendAssistantResponse(
@@ -3280,9 +3280,9 @@ export default function AuraEducacube() {
                                   <Check size={15} strokeWidth={2.2} aria-hidden="true" />
                                 ) : (
                                   <AbstractCubeIsometricLoader
-                                    dotSize={4}
-                                    gap={2}
-                                    speed={1.15}
+                                    dotSize={5}
+                                    gap={3}
+                                    speed={1.1}
                                     gradient={{
                                       from: "#E4DAFC",
                                       via: "#A78BFA",

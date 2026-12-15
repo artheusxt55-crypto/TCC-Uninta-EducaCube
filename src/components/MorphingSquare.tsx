@@ -1,32 +1,25 @@
-import { motion, type HTMLMotionProps } from "motion/react";
+import type { HTMLAttributes } from "react";
 
 export interface MorphingSquareProps
-  extends Omit<HTMLMotionProps<"div">, "children"> {
+  extends HTMLAttributes<HTMLDivElement> {
   size?: number;
 }
 
 export default function MorphingSquare({
-  size = 16,
+  size = 18,
   className = "",
+  style,
   ...props
 }: MorphingSquareProps) {
   return (
-    <motion.div
+    <div
       className={`aura-morphing-square ${className}`.trim()}
       style={{
         width: size,
         height: size,
         minWidth: size,
         minHeight: size,
-      }}
-      animate={{
-        borderRadius: ["6%", "50%", "6%"],
-        rotate: [0, 180, 360],
-      }}
-      transition={{
-        duration: 2,
-        repeat: Infinity,
-        ease: "easeInOut",
+        ...style,
       }}
       aria-hidden="true"
       {...props}
