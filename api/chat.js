@@ -19,6 +19,7 @@ import { construirMensagensRAG, ehTurnoDeCriacao } from "./_lib/rag/index.js";
 const AURA_IA_KEY = process.env.AURA_IA;
 
 const AURA_IA_FALLBACK_MODELS = [
+  "meta/llama-3.3-70b-instruct",
   "nvidia/nemotron-3.5-lightning-30b-a3b",
   "mistralai/mistral-large-4-1t-a52b",
   "google/gemma-3-12b-it",
@@ -241,7 +242,7 @@ async function chamarNemotron({
         },
       ],
       temperature: 0.4,
-      max_tokens: 2048,
+      max_tokens: 3072,
       stream: false,
     };
 

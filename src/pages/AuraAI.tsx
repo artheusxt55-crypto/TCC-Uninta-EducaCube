@@ -2832,7 +2832,7 @@ export default function AuraEducacube() {
             </nav>
 
             <div className="aura-topbar-right">
-              {auraState !== "idle" && (
+              {auraState !== "idle" && !documentoAberto && !criandoDocumento && (
                 <div className="aura-live-pill" role="status">
                   {auraState === "thinking" || auraState === "generating" ? (
                     thinkingMode === "complexo" && thinkingPhase === 1 ? (
