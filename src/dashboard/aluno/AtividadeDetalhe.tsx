@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from "react";
-import { Link, useParams } from "react-router-dom";
-import { ArrowLeft, Send } from "lucide-react";
+import { Link, useNavigate, useParams } from "react-router-dom";
+import { ArrowLeft, ChevronRight, Send, Sparkles } from "lucide-react";
 import { auth } from "../../lib/firebase";
 import { apiAluno, type AtividadeDetalhe } from "../../lib/api-plataforma";
 import { Aviso, Cabecalho, Carregando, EstadoErro, Selo, useTitulo } from "../comuns";
@@ -10,15 +10,19 @@ import { dataHora, textoDaNota, textoDoPrazo } from "./logica";
 
 const LIMITE = 20000;
 const msg = (e: unknown) => (e instanceof Error ? e.message : "Algo deu errado. Tente novamente.");
+const chaveRascunho = (uid: string | undefined, atvId: string) =>
+  uid ? `educacube:rascunho:v1:${uid}:${atvId}` : null;
 
 export default function AtividadeDetalheTela() {
   const { id = "" } = useParams();
+  const navigate = useNavigate();
   const { enviarEntrega } = useAluno();
   const campo = useId();
 
   const [atv, setAtv] = useState<AtividadeDetalhe | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   const [resposta, setResposta] = useState("");
+  const [rascunhoSalvo, setRascunhoSalvo] = useState(false);
   const [ocupado, setOcupado] = useState(false);
   const [aviso, setAviso] = useState<{ tipo: "sucesso" | "erro"; texto: string } | null>(null);
 
@@ -35,7 +39,20 @@ export default function AtividadeDetalheTela() {
       const d = await apiAluno.atividade(u, id);
       if (minha !== geracaoRef.current) return;
       setAtv(d);
-      setResposta(d.resposta ?? "");
+      const chave = chaveRascunho(u.uid, id);
+      let inicial = d.resposta ?? "";
+      if (chave && d.status !== "corrigida") {
+        try {
+          const salvo = window.localStorage.getItem(chave);
+          if (salvo && salvo !== inicial) {
+            inicial = salvo;
+            setRascunhoSalvo(true);
+          }
+        } catch {
+          // storage bloqueado: segue sem rascunho local
+        }
+      }
+      setResposta(inicial);
     } catch (e) {
       if (minha !== geracaoRef.current) return;
       setErro(msg(e));
@@ -45,11 +62,42 @@ export default function AtividadeDetalheTela() {
   useEffect(() => {
     setAtv(null);
     setAviso(null);
+    setRascunhoSalvo(false);
     void carregar();
     return () => {
       geracaoRef.current += 1;
     };
   }, [carregar]);
+
+  useEffect(() => {
+    const aoTeclar = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && document.activeElement?.tagName !== "TEXTAREA") {
+        navigate(ROTA.atividades);
+      }
+    };
+    window.addEventListener("keydown", aoTeclar);
+    return () => window.removeEventListener("keydown", aoTeclar);
+  }, [navigate]);
+
+  useEffect(() => {
+    if (!atv || atv.status === "corrigida") return;
+    const chave = chaveRascunho(auth.currentUser?.uid, atv.id);
+    if (!chave) return;
+    const timer = window.setTimeout(() => {
+      try {
+        if (resposta.trim() && resposta !== (atv.resposta ?? "")) {
+          window.localStorage.setItem(chave, resposta);
+          setRascunhoSalvo(true);
+        } else {
+          window.localStorage.removeItem(chave);
+          setRascunhoSalvo(false);
+        }
+      } catch {
+        // ignora quota/modo privado
+      }
+    }, 450);
+    return () => window.clearTimeout(timer);
+  }, [resposta, atv]);
 
   if (erro) {
     return (
@@ -76,6 +124,15 @@ export default function AtividadeDetalheTela() {
     setAviso(null);
     try {
       await enviarEntrega(atv.id, resposta);
+      const chave = chaveRascunho(auth.currentUser?.uid, atv.id);
+      if (chave) {
+        try {
+          window.localStorage.removeItem(chave);
+        } catch {
+          // ignora
+        }
+      }
+      setRascunhoSalvo(false);
       await carregar();
       setAviso({ tipo: "sucesso", texto: jaEnviou ? "Resposta atualizada." : "Resposta enviada ao professor." });
     } catch (erro2) {
@@ -87,14 +144,28 @@ export default function AtividadeDetalheTela() {
 
   return (
     <>
-      <Link className="edc-voltar" to={ROTA.atividades}>
-        <ArrowLeft aria-hidden="true" size={16} /> Voltar às atividades
-      </Link>
+      <nav className="edc-breadcrumb" aria-label="Caminho">
+        <Link to={ROTA.atividades}>Atividades</Link>
+        <ChevronRight aria-hidden="true" size={14} />
+        <Link to={`${ROTA.atividades}?disciplina=${encodeURIComponent(atv.disciplina)}`}>{atv.disciplina}</Link>
+        <ChevronRight aria-hidden="true" size={14} />
+        <span aria-current="page">{atv.titulo}</span>
+      </nav>
 
       <Cabecalho
         titulo={atv.titulo}
         descricao={`${atv.disciplina} · ${atv.turma} · ${atv.tipo === "avaliacao" ? "Avaliação" : "Atividade"}`}
-        acoes={<Selo status={atv.status} />}
+        acoes={
+          <div className="edc-cabecalho-acoes">
+            <Link
+              className="edc-btn edc-btn-secundario"
+              to={`/aura?tema=${encodeURIComponent(`${atv.disciplina}: ${atv.titulo}`)}`}
+            >
+              <Sparkles aria-hidden="true" size={14} /> Estudar com a AURA
+            </Link>
+            <Selo status={atv.status} />
+          </div>
+        }
       />
 
       <section className="edc-cartao" aria-label="Informações">
@@ -156,7 +227,8 @@ export default function AtividadeDetalheTela() {
               />
               <small id={`${campo}-n`}>
                 {resposta.length.toLocaleString("pt-BR")} / {LIMITE.toLocaleString("pt-BR")} caracteres
-                {jaEnviou ? " · você pode reenviar até o professor corrigir" : ""}
+                {rascunhoSalvo ? " · rascunho salvo localmente" : ""}
+                {jaEnviou ? " · você pode reenviar antes do prazo encerrar ou da correção" : ""}
               </small>
             </div>
             <div>

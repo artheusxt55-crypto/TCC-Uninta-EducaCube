@@ -1,3 +1,5 @@
+import { useEffect, useState } from "react";
+import { onAuthStateChanged, type User } from "firebase/auth";
 import { LogOut } from "lucide-react";
 import { auth } from "../../lib/firebase";
 import { limparConversasLocaisAura } from "../../lib/aura-storage";
@@ -7,13 +9,28 @@ import { useAluno } from "./AlunoDados";
 export default function Perfil() {
   useTitulo("Perfil");
   const { estado } = useAluno();
-  const u = auth.currentUser;
+  const [u, setU] = useState<User | null>(() => auth.currentUser);
+
+  useEffect(() => onAuthStateChanged(auth, (user) => setU(user)), []);
 
   return (
     <>
       <Cabecalho titulo="Perfil" descricao="Dados da sua conta no EducaCube." />
 
       <section className="edc-cartao" aria-label="Dados da conta">
+        <div className="edc-perfil-topo">
+          {u?.photoURL ? (
+            <img src={u.photoURL} alt={u.displayName || u.email || "Foto"} className="edc-perfil-foto" referrerPolicy="no-referrer" />
+          ) : (
+            <span className="edc-perfil-monograma" aria-hidden="true">
+              {(u?.displayName || u?.email || "?").trim().charAt(0).toLocaleUpperCase("pt-BR")}
+            </span>
+          )}
+          <div>
+            <h2>{u?.displayName || "Conta EducaCube"}</h2>
+            <p className="edc-item-meta">{u?.email ?? "—"}</p>
+          </div>
+        </div>
         <dl className="edc-dl">
           <div>
             <dt>Nome</dt>

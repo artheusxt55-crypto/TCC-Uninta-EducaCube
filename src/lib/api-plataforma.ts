@@ -201,3 +201,46 @@ export const apiProfessor = {
     await pedir(user, "PUT", `entregas/${entregaId}/correcao`, { nota, feedback });
   },
 };
+
+
+/* ===================== MENSAGENS (Professor <-> Aluno) ===================== */
+
+export type ConversaResumo = {
+  id: string;
+  turmaId: string;
+  turma: string;
+  disciplina: string;
+  arquivada: boolean;
+  outroUid: string;
+  outroNome: string | null;
+  outroFoto: string | null;
+  naoLidas: number;
+  ultimaMsgEm: string;
+};
+
+export type MensagemPrivada = {
+  id: string;
+  remetenteUid: string;
+  remetentePapel: "aluno" | "professor";
+  minha: boolean;
+  texto: string;
+  lidaEm: string | null;
+  criadaEm: string;
+};
+
+export const apiMensagens = {
+  conversas: async (user: User): Promise<ConversaResumo[]> =>
+    (await pedir(user, "GET", "mensagens/conversas")).conversas ?? [],
+
+  abrirConversa: async (user: User, turmaId: string, alunoUid?: string): Promise<{ id: string }> =>
+    (await pedir(user, "POST", "mensagens/conversas", alunoUid ? { turmaId, alunoUid } : { turmaId })).conversa,
+
+  mensagens: async (user: User, conversaId: string, depoisDe?: string): Promise<MensagemPrivada[]> => {
+    const base = rota(`mensagens/conversas/${encodeURIComponent(conversaId)}`);
+    const url = depoisDe ? `${base}&depoisDe=${encodeURIComponent(depoisDe)}` : base;
+    return (await chamarVerificado(user, url, { method: "GET" })).mensagens ?? [];
+  },
+
+  enviar: async (user: User, conversaId: string, texto: string): Promise<MensagemPrivada> =>
+    (await pedir(user, "POST", `mensagens/conversas/${encodeURIComponent(conversaId)}`, { texto })).mensagem,
+};

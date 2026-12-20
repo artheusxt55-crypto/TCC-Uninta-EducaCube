@@ -1,7 +1,7 @@
 import { randomInt } from "node:crypto";
 import { sql } from "../neon.js";
 import { ErroApi, exigirRateLimit } from "../seguranca.js";
-import { decifrar } from "../cripto.js";
+import { cifrar, decifrar } from "../cripto.js";
 import { uuid, texto, numero, data, booleano, opcao, statusDaEntrega } from "./validacao.js";
 
 /* REGRAS DA PLATAFORMA (turmas, atividades, entregas).
@@ -451,17 +451,235 @@ const progressoAluno = async ({ uid }) => {
   };
 };
 
+/* =============== MENSAGENS PRIVADAS (Professor <-> Aluno) =============== */
+
+const ctxMensagem = (conversaId) => `mensagens.corpo:${conversaId}`;
+
+const listarConversas = async ({ uid, papel }) => {
+  await exigirRateLimit({
+    chave: `plat:msg:list:${uid}`,
+    limite: 120,
+    janelaSegundos: 300,
+    mensagem: "Muitas consultas de conversas. Aguarde um instante.",
+  });
+
+  const ehProf = papel === "professor";
+  const linhas = ehProf
+    ? await sql`
+        SELECT c.id, c.turma_id, t.nome AS turma, t.disciplina, t.arquivada,
+          c.professor_uid, c.aluno_uid, c.ultima_msg_em,
+          u.display_name AS outro_nome, u.photo_url AS outro_foto,
+          (SELECT COUNT(*) FROM mensagens m
+            WHERE m.conversa_id = c.id AND m.remetente_uid <> ${uid} AND m.lida_em IS NULL)::int AS nao_lidas
+        FROM conversas c
+        JOIN turmas t ON t.id = c.turma_id
+        LEFT JOIN users u ON u.firebase_uid = c.aluno_uid
+        WHERE c.professor_uid = ${uid}
+        ORDER BY c.ultima_msg_em DESC`
+    : await sql`
+        SELECT c.id, c.turma_id, t.nome AS turma, t.disciplina, t.arquivada,
+          c.professor_uid, c.aluno_uid, c.ultima_msg_em,
+          u.display_name AS outro_nome, u.photo_url AS outro_foto,
+          (SELECT COUNT(*) FROM mensagens m
+            WHERE m.conversa_id = c.id AND m.remetente_uid <> ${uid} AND m.lida_em IS NULL)::int AS nao_lidas
+        FROM conversas c
+        JOIN turmas t ON t.id = c.turma_id
+        JOIN matriculas mat ON mat.turma_id = c.turma_id AND mat.aluno_uid = ${uid}
+        LEFT JOIN users u ON u.firebase_uid = c.professor_uid
+        WHERE c.aluno_uid = ${uid}
+        ORDER BY c.ultima_msg_em DESC`;
+
+  return {
+    dados: {
+      conversas: linhas.map((l) => ({
+        id: l.id,
+        turmaId: l.turma_id,
+        turma: l.turma,
+        disciplina: l.disciplina,
+        arquivada: l.arquivada,
+        outroUid: ehProf ? l.aluno_uid : l.professor_uid,
+        outroNome: nomeSeguro(l.outro_nome),
+        outroFoto: abrir(l.outro_foto, "users.photo_url"),
+        naoLidas: l.nao_lidas,
+        ultimaMsgEm: l.ultima_msg_em,
+      })),
+    },
+  };
+};
+
+const abrirConversa = async ({ uid, papel, corpo }) => {
+  await exigirRateLimit({
+    chave: `plat:msg:open:${uid}`,
+    limite: 40,
+    janelaSegundos: 300,
+    mensagem: "Muitas tentativas de abrir conversa. Aguarde um instante.",
+  });
+
+  const turmaId = uuid(corpo.turmaId, "Turma");
+  let professorUid;
+  let alunoUid;
+
+  if (papel === "aluno") {
+    // Aluno nunca escolhe destinatário arbitrário: só fala com o professor de uma turma em que está matriculado.
+    const r = await sql`
+      SELECT t.professor_uid, t.arquivada
+      FROM turmas t
+      JOIN matriculas m ON m.turma_id = t.id
+      WHERE t.id = ${turmaId} AND m.aluno_uid = ${uid}
+      LIMIT 1`;
+    if (!r.length) throw naoEncontrado("Turma");
+    if (r[0].arquivada) throw new ErroApi(409, "CLASS_ARCHIVED", "Esta turma está arquivada.");
+    professorUid = r[0].professor_uid;
+    alunoUid = uid;
+  } else {
+    const alvoUid = texto(corpo.alunoUid, "Aluno", { min: 2, max: 128, obrigatorio: true });
+    const r = await sql`
+      SELECT t.professor_uid, t.arquivada
+      FROM turmas t
+      JOIN matriculas m ON m.turma_id = t.id
+      WHERE t.id = ${turmaId} AND t.professor_uid = ${uid} AND m.aluno_uid = ${alvoUid}
+      LIMIT 1`;
+    if (!r.length) throw naoEncontrado("Matrícula");
+    if (r[0].arquivada) throw new ErroApi(409, "CLASS_ARCHIVED", "Esta turma está arquivada.");
+    professorUid = uid;
+    alunoUid = alvoUid;
+  }
+
+  const criada = await sql`
+    INSERT INTO conversas (turma_id, professor_uid, aluno_uid)
+    VALUES (${turmaId}, ${professorUid}, ${alunoUid})
+    ON CONFLICT (turma_id, aluno_uid) DO UPDATE SET ultima_msg_em = conversas.ultima_msg_em
+    RETURNING id, turma_id, professor_uid, aluno_uid, criada_em, ultima_msg_em`;
+
+  return {
+    status: 201,
+    dados: {
+      conversa: {
+        id: criada[0].id,
+        turmaId: criada[0].turma_id,
+        professorUid: criada[0].professor_uid,
+        alunoUid: criada[0].aluno_uid,
+        criadaEm: criada[0].criada_em,
+        ultimaMsgEm: criada[0].ultima_msg_em,
+      },
+    },
+  };
+};
+
+const listarMensagens = async ({ uid, params, query }) => {
+  await exigirRateLimit({
+    chave: `plat:msg:read:${uid}`,
+    limite: 120,
+    janelaSegundos: 300,
+    mensagem: "Muitas leituras de mensagens. Aguarde um instante.",
+  });
+
+  const conversaId = uuid(params.id, "Conversa");
+  const c = await sql`
+    SELECT id, turma_id, professor_uid, aluno_uid
+    FROM conversas
+    WHERE id = ${conversaId} AND (professor_uid = ${uid} OR aluno_uid = ${uid})
+    LIMIT 1`;
+  if (!c.length) throw naoEncontrado("Conversa");
+
+  const depoisRaw = typeof query?.depoisDe === "string" && query.depoisDe.trim() ? query.depoisDe.trim() : null;
+  const depoisDe = depoisRaw ? data(depoisRaw, "depoisDe") : null;
+
+  const linhas = depoisDe
+    ? await sql`
+        SELECT id, remetente_uid, remetente_papel, corpo_cifrado, lida_em, criada_em
+        FROM mensagens
+        WHERE conversa_id = ${conversaId} AND criada_em > ${depoisDe}
+        ORDER BY criada_em ASC
+        LIMIT 100`
+    : await sql`
+        SELECT id, remetente_uid, remetente_papel, corpo_cifrado, lida_em, criada_em
+        FROM mensagens
+        WHERE conversa_id = ${conversaId}
+        ORDER BY criada_em ASC
+        LIMIT 100`;
+
+  // Marca como lidas as mensagens recebidas da outra ponta.
+  await sql`
+    UPDATE mensagens
+    SET lida_em = now()
+    WHERE conversa_id = ${conversaId} AND remetente_uid <> ${uid} AND lida_em IS NULL`;
+
+  const contexto = ctxMensagem(conversaId);
+  return {
+    dados: {
+      mensagens: linhas.map((m) => ({
+        id: m.id,
+        remetenteUid: m.remetente_uid,
+        remetentePapel: m.remetente_papel,
+        minha: m.remetente_uid === uid,
+        texto: abrir(m.corpo_cifrado, contexto) ?? "",
+        lidaEm: m.lida_em,
+        criadaEm: m.criada_em,
+      })),
+    },
+  };
+};
+
+const enviarMensagem = async ({ uid, papel, params, corpo }) => {
+  await exigirRateLimit({
+    chave: `plat:msg:send:${uid}`,
+    limite: 30,
+    janelaSegundos: 300,
+    mensagem: "Muitas mensagens enviadas em pouco tempo. Aguarde alguns minutos.",
+  });
+
+  const conversaId = uuid(params.id, "Conversa");
+  const conteudo = texto(corpo.texto, "Mensagem", { min: 1, max: 2000, obrigatorio: true });
+
+  // Confere participação E vínculo ativo na turma não arquivada (impede envio após sair da turma).
+  const c = await sql`
+    SELECT c.id, t.arquivada
+    FROM conversas c
+    JOIN turmas t ON t.id = c.turma_id
+    JOIN matriculas m ON m.turma_id = c.turma_id AND m.aluno_uid = c.aluno_uid
+    WHERE c.id = ${conversaId}
+      AND (c.professor_uid = ${uid} OR c.aluno_uid = ${uid})
+    LIMIT 1`;
+  if (!c.length) throw naoEncontrado("Conversa");
+  if (c[0].arquivada) throw new ErroApi(409, "CLASS_ARCHIVED", "Esta turma está arquivada e não aceita novas mensagens.");
+
+  const cifrado = cifrar(conteudo, ctxMensagem(conversaId));
+  const r = await sql`
+    INSERT INTO mensagens (conversa_id, remetente_uid, remetente_papel, corpo_cifrado)
+    VALUES (${conversaId}, ${uid}, ${papel}, ${cifrado})
+    RETURNING id, remetente_uid, remetente_papel, lida_em, criada_em`;
+
+  await sql`UPDATE conversas SET ultima_msg_em = now() WHERE id = ${conversaId}`;
+
+  return {
+    status: 201,
+    dados: {
+      mensagem: {
+        id: r[0].id,
+        remetenteUid: r[0].remetente_uid,
+        remetentePapel: r[0].remetente_papel,
+        minha: true,
+        texto: conteudo,
+        lidaEm: r[0].lida_em,
+        criadaEm: r[0].criada_em,
+      },
+    },
+  };
+};
+
 /* =============== TABELA DE ROTAS =============== */
 
 const P = ["professor"];
 const A = ["aluno"];
+const PA = ["professor", "aluno"];
 
 export const ROTAS = [
   { metodo: "GET", caminho: "professor/resumo", papeis: P, handler: resumoProfessor },
   {
     metodo: "GET",
     caminho: "turmas",
-    papeis: ["professor", "aluno"],
+    papeis: PA,
     handler: (c) => (c.papel === "professor" ? listarTurmasProfessor(c) : listarTurmasAluno(c)),
   },
   { metodo: "POST", caminho: "turmas", papeis: P, handler: criarTurma },
@@ -482,4 +700,8 @@ export const ROTAS = [
   { metodo: "GET", caminho: "atividades/:id", papeis: A, handler: obterAtividadeAluno },
   { metodo: "PUT", caminho: "atividades/:id/entrega", papeis: A, handler: enviarEntrega },
   { metodo: "GET", caminho: "progresso", papeis: A, handler: progressoAluno },
+  { metodo: "GET", caminho: "mensagens/conversas", papeis: PA, handler: listarConversas },
+  { metodo: "POST", caminho: "mensagens/conversas", papeis: PA, handler: abrirConversa },
+  { metodo: "GET", caminho: "mensagens/conversas/:id", papeis: PA, handler: listarMensagens },
+  { metodo: "POST", caminho: "mensagens/conversas/:id", papeis: PA, handler: enviarMensagem },
 ];

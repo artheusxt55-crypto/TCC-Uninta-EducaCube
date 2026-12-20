@@ -32,43 +32,61 @@ export default function Progresso() {
         />
       ) : (
         <>
-          <section className="edc-grade-metricas" aria-label="Resumo do progresso">
-            <div className="edc-cartao edc-metrica">
-              <span className="edc-metrica-valor">{p.mediaPercentual === null ? "—" : `${p.mediaPercentual}%`}</span>
-              <span className="edc-metrica-rotulo">Média nas atividades corrigidas</span>
-              <span className="edc-metrica-nota">
-                {faixa ? TEXTO_FAIXA[faixa] : "Ainda sem notas: a média aparece após a primeira correção."}
+          <section className="edc-ledger-metricas" aria-label="Resumo do progresso">
+            <div className="edc-ledger-cel">
+              <span className="edc-kicker">Média geral</span>
+              <span className="edc-ledger-valor">
+                {p.mediaPercentual === null ? "—" : `${p.mediaPercentual}`}
+                {p.mediaPercentual === null ? null : <span className="edc-ledger-denom">%</span>}
+              </span>
+              <span className="edc-ledger-nota">
+                {faixa ? TEXTO_FAIXA[faixa] : "aparece após a 1ª correção"}
               </span>
             </div>
-            <div className="edc-cartao edc-metrica">
-              <span className="edc-metrica-valor">
-                {p.entregues}/{p.total}
+            <div className="edc-ledger-cel">
+              <span className="edc-kicker">Atividades entregues</span>
+              <span className="edc-ledger-valor">
+                {p.entregues}
+                <span className="edc-ledger-denom">/{p.total}</span>
               </span>
-              <span className="edc-metrica-rotulo">Atividades entregues</span>
+              <span className="edc-ledger-nota">
+                {percentual(p.entregues, p.total) === null ? "sem atividades ainda" : `${percentual(p.entregues, p.total)}% concluído`}
+              </span>
             </div>
-            <div className="edc-cartao edc-metrica">
-              <span className="edc-metrica-valor">{p.corrigidas}</span>
-              <span className="edc-metrica-rotulo">Corrigidas</span>
+            <div className="edc-ledger-cel">
+              <span className="edc-kicker">Corrigidas</span>
+              <span className="edc-ledger-valor">{p.corrigidas}</span>
+              <span className="edc-ledger-nota">com nota publicada</span>
             </div>
           </section>
 
-          <section className="edc-cartao" aria-labelledby="al-pd">
-            <h2 id="al-pd">Por disciplina</h2>
-            <ul className="edc-lista">
+          <section className="edc-bloco" aria-labelledby="al-pd">
+            <div className="edc-bloco-cabeca">
+              <div>
+                <span className="edc-kicker">Detalhamento</span>
+                <h2 id="al-pd">Por disciplina</h2>
+              </div>
+            </div>
+            <ul className="edc-lista-editorial">
               {p.disciplinas.map((d) => (
-                <li key={d.turmaId} className="edc-item">
-                  <span className="edc-item-texto">
-                    <span className="edc-item-titulo">{d.disciplina}</span>
-                    <span className="edc-item-meta">
-                      {d.turma} · {d.entregues} de {d.total} entregues · {d.corrigidas} corrigidas
+                <li key={d.turmaId}>
+                  <Link
+                    className="edc-linha edc-linha-disc"
+                    to={`${ROTA.atividades}?disciplina=${encodeURIComponent(d.disciplina)}`}
+                  >
+                    <span className="edc-item-texto">
+                      <span className="edc-item-titulo">{d.disciplina}</span>
+                      <span className="edc-item-meta">
+                        {d.turma} · {d.entregues} de {d.total} entregues · {d.corrigidas} corrigidas
+                      </span>
                     </span>
-                  </span>
-                  <span className="edc-item-barra edc-item-barra-dupla">
-                    <span className="edc-item-meta">Entregas</span>
-                    <Barra valor={percentual(d.entregues, d.total)} rotulo={`Entregas em ${d.disciplina}`} />
-                    <span className="edc-item-meta">Média</span>
-                    <Barra valor={d.mediaPercentual} rotulo={`Média em ${d.disciplina}`} />
-                  </span>
+                    <span className="edc-item-barra edc-item-barra-dupla">
+                      <span className="edc-item-meta">Entregas</span>
+                      <Barra valor={percentual(d.entregues, d.total)} rotulo={`Entregas em ${d.disciplina}`} />
+                      <span className="edc-item-meta">Média</span>
+                      <Barra valor={d.mediaPercentual} rotulo={`Média em ${d.disciplina}`} />
+                    </span>
+                  </Link>
                 </li>
               ))}
             </ul>
