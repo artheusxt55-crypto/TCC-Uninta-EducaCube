@@ -1,77 +1,16 @@
-
-import { isIP } from "node:net";
 import { getFirestore, FieldValue } from "firebase-admin/firestore";
 import {
   autenticar,
   configurarCors,
   exigirRateLimit,
-  extrairIpCliente,
   verificarOrigem,
   responderErro,
   ErroApi,
 } from "./_lib/seguranca.js";
 
-const GEO_TIMEOUT_MS = 3000;
-
-function normalizarIP(ip) {
-  if (!ip || ip === "unknown") return null;
-
-  let resultado = String(ip).trim();
-
-  if (resultado.startsWith("::ffff:")) {
-    resultado = resultado.slice(7);
-  }
-
-  return isIP(resultado) ? resultado : null;
-}
-
-async function localizarIP(ip) {
-  const resultado = {
-    pais: "",
-    estado: "",
-    cidade: "",
-    latitude: null,
-    longitude: null,
-  };
-
-  if (!ip || !isIP(ip)) {
-    return resultado;
-  }
-
-  try {
-    const resposta = await fetch(
-      `https://ipwho.is/${encodeURIComponent(ip)}`,
-      { signal: AbortSignal.timeout(GEO_TIMEOUT_MS) }
-    );
-
-    if (!resposta.ok) {
-      return resultado;
-    }
-
-    const geo = await resposta.json();
-
-    if (!geo || geo.success !== true) {
-      return resultado;
-    }
-
-    resultado.pais = geo.country || "";
-    resultado.estado = geo.region || "";
-    resultado.cidade = geo.city || "";
-
-    if (typeof geo.latitude === "number") {
-      resultado.latitude = geo.latitude;
-    }
-
-    if (typeof geo.longitude === "number") {
-      resultado.longitude = geo.longitude;
-    }
-
-    return resultado;
-  } catch {
-    return resultado;
-  }
-}
-
+/* Registro mínimo de acesso (LGPD — minimização de dados).
+   NÃO envia IP para serviços externos (ipwho.is removido) e NÃO persiste IP bruto,
+   latitude/longitude nem user-agent em texto puro no Firestore. */
 export default async function handler(req, res) {
   configurarCors(req, res);
 
@@ -88,117 +27,30 @@ export default async function handler(req, res) {
 
     const decodedToken = await autenticar(req);
     await exigirRateLimit({ chave: `rl:acesso:${decodedToken.uid}`, limite: 20, janelaSegundos: 300 });
+
     const db = getFirestore();
-
     const uid = decodedToken.uid;
-
-    const nome =
-      decodedToken.name || "";
-
-    const email =
-      decodedToken.email || "";
-
-    const foto =
-      decodedToken.picture || "";
-
-    const ip =
-      normalizarIP(extrairIpCliente(req));
-
-    const geo =
-      await localizarIP(ip);
-
-    const usuarioRef = db
-      .collection("usuarios")
-      .doc(uid);
+    const usuarioRef = db.collection("usuarios").doc(uid);
 
     await usuarioRef.set(
       {
         uid,
-        nome,
-        email,
-        foto,
-
-        ultimoAcesso:
-          FieldValue.serverTimestamp(),
-
-        ultimoIP: ip,
-
-        ultimoPais:
-          geo.pais,
-
-        ultimoEstado:
-          geo.estado,
-
-        ultimaCidade:
-          geo.cidade,
-
-        ultimaLatitude:
-          geo.latitude,
-
-        ultimaLongitude:
-          geo.longitude,
-
-        atualizadoEm:
-          FieldValue.serverTimestamp(),
+        ultimoAcesso: FieldValue.serverTimestamp(),
+        atualizadoEm: FieldValue.serverTimestamp(),
       },
-      {
-        merge: true,
-      }
+      { merge: true },
     );
 
-    const acessoRef =
-      await usuarioRef
-        .collection("acessos")
-        .add({
-          data:
-            FieldValue.serverTimestamp(),
-
-          ip,
-
-          pais:
-            geo.pais,
-
-          estado:
-            geo.estado,
-
-          cidade:
-            geo.cidade,
-
-          latitude:
-            geo.latitude,
-
-          longitude:
-            geo.longitude,
-
-          userAgent:
-            req.headers["user-agent"] || "",
-
-          uid,
-        });
+    const acessoRef = await usuarioRef.collection("acessos").add({
+      data: FieldValue.serverTimestamp(),
+      uid,
+    });
 
     return res.status(200).json({
       sucesso: true,
-
       uid,
-
-      ip,
-
-      pais: geo.pais,
-
-      estado: geo.estado,
-
-      cidade: geo.cidade,
-
-      latitude: geo.latitude,
-
-      longitude: geo.longitude,
-
       acessoId: acessoRef.id,
-
-      mensagem:
-        "Acesso registrado com sucesso",
     });
-
   } catch (erro) {
     return responderErro(res, erro);
   }

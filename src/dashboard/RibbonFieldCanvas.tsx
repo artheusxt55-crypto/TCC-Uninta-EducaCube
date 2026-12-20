@@ -17,6 +17,11 @@ const FRAG_SRC = `
 precision mediump float;
 varying vec2 v_uv;
 uniform float u_time;
+uniform float u_angle;
+uniform vec3 u_c0;
+uniform vec3 u_c1;
+uniform vec3 u_c2;
+uniform vec3 u_c3;
 
 float hash(vec2 p) {
   vec3 p3 = fract(vec3(p.xyx) * 0.1031);
@@ -26,7 +31,7 @@ float hash(vec2 p) {
 
 void main() {
   vec2 p = vec2(v_uv.x - 0.5, (1.0 - v_uv.y) - 0.5);
-  float rad = radians(38.0);
+  float rad = radians(u_angle);
   float c = cos(rad);
   float s = sin(rad);
 
@@ -37,14 +42,9 @@ void main() {
 
   float feather = (24.0 / 100.0) * 0.22;
 
-  vec3 c0 = vec3(244.0, 238.0, 255.0) / 255.0; // #F4EEFF @ 18%
-  vec3 c1 = vec3(158.0, 107.0, 255.0) / 255.0; // #9E6BFF @ 57%
-  vec3 c2 = vec3(91.0, 31.0, 214.0) / 255.0;   // #5B1FD6 @ 60%
-  vec3 c3 = vec3(22.0, 6.0, 48.0) / 255.0;     // #160630 @ 100%
-
-  vec3 col = mix(c0, c1, smoothstep(0.33 - feather, 0.33 + feather, u));
-  col = mix(col, c2, smoothstep(0.585 - feather * 0.28, 0.585 + feather * 0.28, u));
-  col = mix(col, c3, smoothstep(0.798 - feather * 0.35, 0.798 + feather * 0.35, u));
+  vec3 col = mix(u_c0, u_c1, smoothstep(0.33 - feather, 0.33 + feather, u));
+  col = mix(col, u_c2, smoothstep(0.585 - feather * 0.28, 0.585 + feather * 0.28, u));
+  col = mix(col, u_c3, smoothstep(0.798 - feather * 0.35, 0.798 + feather * 0.35, u));
 
   // Grão sutil estático (grain = 42)
   float g = (hash(floor(gl_FragCoord.xy)) - 0.5) * 0.055;
@@ -52,7 +52,30 @@ void main() {
 }
 `;
 
-function initWebGL(canvas: HTMLCanvasElement, reducedMotion: boolean): (() => void) | null {
+type Variante = "aluno" | "professor";
+
+const TEMAS: Record<Variante, { angle: number; stops: [number, number, number][] }> = {
+  aluno: {
+    angle: 38,
+    stops: [
+      [244, 238, 255], // #F4EEFF
+      [158, 107, 255], // #9E6BFF
+      [91, 31, 214],   // #5B1FD6
+      [22, 6, 48],     // #160630
+    ],
+  },
+  professor: {
+    angle: -32,
+    stops: [
+      [237, 232, 255], // #EDE8FF (gelo lavanda)
+      [123, 97, 255],  // #7B61FF (índigo elétrico)
+      [61, 26, 158],   // #3D1A9E (índigo real profundo)
+      [14, 7, 36],     // #0E0724 (obsidiana índigo)
+    ],
+  },
+};
+
+function initWebGL(canvas: HTMLCanvasElement, reducedMotion: boolean, variante: Variante): (() => void) | null {
   const gl = canvas.getContext("webgl", { alpha: false, antialias: false, powerPreference: "low-power" });
   if (!gl) return null;
 
@@ -85,6 +108,12 @@ function initWebGL(canvas: HTMLCanvasElement, reducedMotion: boolean): (() => vo
 
   const aPos = gl.getAttribLocation(prog, "a_pos");
   const uTime = gl.getUniformLocation(prog, "u_time");
+  const uAngle = gl.getUniformLocation(prog, "u_angle");
+  const uC0 = gl.getUniformLocation(prog, "u_c0");
+  const uC1 = gl.getUniformLocation(prog, "u_c1");
+  const uC2 = gl.getUniformLocation(prog, "u_c2");
+  const uC3 = gl.getUniformLocation(prog, "u_c3");
+  const tema = TEMAS[variante];
 
   const resize = () => {
     const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
@@ -103,6 +132,11 @@ function initWebGL(canvas: HTMLCanvasElement, reducedMotion: boolean): (() => vo
     gl.enableVertexAttribArray(aPos);
     gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 0, 0);
     gl.uniform1f(uTime, sec);
+    gl.uniform1f(uAngle, tema.angle);
+    gl.uniform3f(uC0, tema.stops[0][0] / 255, tema.stops[0][1] / 255, tema.stops[0][2] / 255);
+    gl.uniform3f(uC1, tema.stops[1][0] / 255, tema.stops[1][1] / 255, tema.stops[1][2] / 255);
+    gl.uniform3f(uC2, tema.stops[2][0] / 255, tema.stops[2][1] / 255, tema.stops[2][2] / 255);
+    gl.uniform3f(uC3, tema.stops[3][0] / 255, tema.stops[3][1] / 255, tema.stops[3][2] / 255);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   };
 
@@ -150,16 +184,12 @@ function initWebGL(canvas: HTMLCanvasElement, reducedMotion: boolean): (() => vo
   };
 }
 
-function initCanvas2D(canvas: HTMLCanvasElement, reducedMotion: boolean): () => void {
+function initCanvas2D(canvas: HTMLCanvasElement, reducedMotion: boolean, variante: Variante): () => void {
   const ctx = canvas.getContext("2d", { alpha: false });
   if (!ctx) return () => {};
 
-  const STOPS = [
-    { pos: 0.18, r: 244, g: 238, b: 255 },
-    { pos: 0.57, r: 158, g: 107, b: 255 },
-    { pos: 0.60, r: 91, g: 31, b: 214 },
-    { pos: 1.00, r: 22, g: 6, b: 48 },
-  ];
+  const tema = TEMAS[variante];
+  const STOPS = tema.stops.map(([r, g, b]) => ({ r, g, b }));
   const W = 160;
   const H = 100;
   canvas.width = W;
@@ -173,7 +203,7 @@ function initCanvas2D(canvas: HTMLCanvasElement, reducedMotion: boolean): () => 
   };
 
   const renderFrame = (elapsedSec: number) => {
-    const rad = (38 * Math.PI) / 180;
+    const rad = (tema.angle * Math.PI) / 180;
     const cosA = Math.cos(rad);
     const sinA = Math.sin(rad);
     const waveClock = 20.75 + elapsedSec * 1.2;
@@ -229,16 +259,16 @@ function initCanvas2D(canvas: HTMLCanvasElement, reducedMotion: boolean): () => 
   return () => cancelAnimationFrame(rafId);
 }
 
-export default function RibbonFieldCanvas() {
+export default function RibbonFieldCanvas({ variante = "aluno" }: { variante?: Variante }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const cleanup = initWebGL(canvas, reducedMotion) ?? initCanvas2D(canvas, reducedMotion);
+    const cleanup = initWebGL(canvas, reducedMotion, variante) ?? initCanvas2D(canvas, reducedMotion, variante);
     return cleanup;
-  }, []);
+  }, [variante]);
 
   return (
     <div className="edc-ribbon-bg" aria-hidden="true">

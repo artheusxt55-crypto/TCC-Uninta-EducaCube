@@ -13,7 +13,6 @@
   "dependencies": {
     "@neondatabase/serverless": "^1.0.0",
     "@rive-app/react-canvas": "^4.26.0",
-    "@supabase/supabase-js": "^2.57.4",
     "firebase": "^12.18.0",
     "firebase-admin": "^13.5.0",
     "clsx": "^2.1.1",

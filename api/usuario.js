@@ -8,6 +8,7 @@ import {
   ErroApi,
 } from "./_lib/seguranca.js";
 import { normalizarPapel } from "./_lib/papel.js";
+import { lerCorpoSeguro } from "./_lib/corpo.js";
 
 /* /api/usuario (Firebase -> Neon). Exige e-mail verificado e origem autorizada.
    GET  -> conta e papel atual (papel pode ser null).
@@ -15,18 +16,7 @@ import { normalizarPapel } from "./_lib/papel.js";
            papel responde 403 ROLE_MISMATCH e NADA é alterado.
    O UID vem exclusivamente do ID Token validado no servidor. */
 
-function lerBody(req) {
-  const b = req.body;
-  if (!b) return {};
-  if (typeof b === "string") {
-    try {
-      return JSON.parse(b);
-    } catch {
-      return {};
-    }
-  }
-  return b && typeof b === "object" && !Array.isArray(b) ? b : {};
-}
+const lerBody = lerCorpoSeguro;
 
 export default async function handler(req, res) {
   configurarCors(req, res);

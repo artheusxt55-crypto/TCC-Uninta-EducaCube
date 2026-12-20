@@ -7,20 +7,11 @@ import {
   ErroApi,
 } from "./_lib/seguranca.js";
 
+import { lerCorpoSeguro } from "./_lib/corpo.js";
+
 const TEXTO_MAX = 2000;
 const TIMEOUT_MS = 20000;
-
-function lerCorpo(req) {
-  let b = req.body;
-  if (typeof b === "string") {
-    try {
-      b = JSON.parse(b);
-    } catch {
-      return {};
-    }
-  }
-  return b && typeof b === "object" && !Array.isArray(b) ? b : {};
-}
+const lerCorpo = lerCorpoSeguro;
 
 /* Protegido: origem autorizada + usuário logado com e-mail verificado. */
 export default async function handler(req, res) {

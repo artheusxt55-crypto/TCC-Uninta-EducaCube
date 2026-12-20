@@ -2305,3 +2305,114 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* ==========================================================================
+   EducaCube · Painel do Professor — Variante Índigo/Ametista Profunda
+   Herda a estrutura refinada de .edc-app-aluno com assinatura visual própria:
+   Ribbon Field invertido (-32deg) em índigo real + acento #A99BFF + selo DOCENTE.
+   ========================================================================== */
+
+.edc-app-professor {
+  --edc-bg: #070512;
+  --edc-glass: rgba(11, 9, 26, 0.74);
+  --edc-glass-hover: rgba(19, 15, 42, 0.84);
+  --edc-accent: #6344f5;
+  --edc-accent-hover: #5333e6;
+  --edc-accent-vibrant: #8e75ff;
+  --edc-lavender: #c9beff;
+}
+
+.edc-selo-docente {
+  font-family: var(--edc-mono);
+  font-size: 0.62rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  padding: 0.18rem 0.48rem;
+  border-radius: 4px;
+  color: var(--edc-lavender);
+  background: rgba(123, 97, 255, 0.18);
+  border: 1px solid rgba(201, 190, 255, 0.28);
+}
+
+.edc-kpi-alerta {
+  color: var(--edc-warn) !important;
+}
+
+.edc-prof-acoes-bar {
+  display: grid;
+  gap: 0.85rem;
+}
+
+.edc-focus-bar-prof {
+  border-color: rgba(169, 155, 255, 0.24);
+  background: rgba(14, 11, 32, 0.8);
+}
+
+.edc-prof-atalhos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  align-items: center;
+}
+
+.edc-codigo-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.28rem 0.6rem;
+  border-radius: 6px;
+  border: 1px solid var(--edc-line-strong);
+  background: rgba(123, 97, 255, 0.12);
+  color: var(--edc-lavender);
+  font-family: var(--edc-mono);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+  flex: none;
+  transition:
+    background-color 140ms var(--edc-ease-out),
+    border-color 140ms var(--edc-ease-out),
+    transform 110ms var(--edc-ease-out);
+}
+
+.edc-codigo-btn:hover {
+  background: rgba(123, 97, 255, 0.26);
+  border-color: rgba(201, 190, 255, 0.45);
+  color: #ffffff;
+}
+
+.edc-codigo-btn:active {
+  transform: scale(0.95);
+}
+
+.edc-prof-turma-card {
+  justify-content: space-between;
+  min-height: 7.4rem;
+}
+
+.edc-prof-turma-rodape {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding-top: 0.65rem;
+  border-top: 1px solid var(--edc-line);
+}
+
+@media (max-width: 700px) {
+  .edc-kpi-quad {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .edc-kpi-quad > div:nth-child(2) {
+    border-right: 0;
+  }
+  .edc-kpi-quad > div:nth-child(1),
+  .edc-kpi-quad > div:nth-child(2) {
+    border-bottom: 1px solid var(--edc-line);
+    padding-bottom: 0.5rem;
+    margin-bottom: 0.4rem;
+  }
+}

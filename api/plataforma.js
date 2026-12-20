@@ -1,4 +1,5 @@
 import { ErroApi, configurarCors, exigirPapeis, responderErro, verificarOrigem } from "./_lib/seguranca.js";
+import { lerCorpoSeguro } from "./_lib/corpo.js";
 import { ROTAS } from "./_lib/plataforma/rotas.js";
 import { casar, existeComOutroMetodo } from "./_lib/plataforma/roteador.js";
 
@@ -10,17 +11,7 @@ import { casar, existeComOutroMetodo } from "./_lib/plataforma/roteador.js";
    Ordem de defesa: origem -> token -> e-mail verificado -> papel (consultado no Neon) ->
    papel exigido pela rota -> validação da entrada -> posse do recurso (dentro do SQL). */
 
-function lerCorpo(req) {
-  let b = req.body;
-  if (typeof b === "string") {
-    try {
-      b = JSON.parse(b);
-    } catch {
-      return {};
-    }
-  }
-  return b && typeof b === "object" && !Array.isArray(b) ? b : {};
-}
+const lerCorpo = lerCorpoSeguro;
 
 function lerCaminho(req) {
   const r = req.query?.rota;

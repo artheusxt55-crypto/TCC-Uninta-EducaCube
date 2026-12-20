@@ -7,21 +7,13 @@ import {
   ErroApi,
 } from "./_lib/seguranca.js";
 
-const SYSTEM_CONTEXT = "Você é o Untbot da UNINTA Tianguá.";
+import { lerCorpoSeguro } from "./_lib/corpo.js";
+
+const SYSTEM_CONTEXT = "Você é a AURA, assistente educacional oficial da plataforma EducaCube. Responda em português do Brasil com clareza e rigor pedagógico.";
 const PROMPT_MAX = 12000;
 const TIMEOUT_MS = 20000;
 
-function lerCorpo(req) {
-  let b = req.body;
-  if (typeof b === "string") {
-    try {
-      b = JSON.parse(b);
-    } catch {
-      return {};
-    }
-  }
-  return b && typeof b === "object" && !Array.isArray(b) ? b : {};
-}
+const lerCorpo = lerCorpoSeguro;
 
 async function tryGroq(apiKey, prompt) {
   if (!apiKey) return null;

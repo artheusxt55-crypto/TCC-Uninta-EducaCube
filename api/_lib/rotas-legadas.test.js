@@ -104,37 +104,12 @@ for (const nome of ["chat", "acesso", "memoria"]) {
   });
 }
 
-test("registrar-acesso: descarta IP sintaticamente inválido sem consultar ipwho.is", async () => {
+test("registrar-acesso: não consulta ipwho.is e não grava IP/geolocalização em texto puro (LGPD)", async () => {
   const fetchOrig = globalThis.fetch;
-  let chamouGeo = false;
+  let chamouExterno = false;
   globalThis.fetch = async () => {
-    chamouGeo = true;
-    throw new Error("não deveria chamar geo");
-  };
-  try {
-    firestoreWrites.length = 0;
-    const r = await chamar(H.acesso, {
-      token: "ok",
-      headers: { "x-forwarded-for": "127.0.0.1/../../admin" },
-    });
-    assert.equal(r.status, 200);
-    assert.equal(r.json.ip, null);
-    assert.equal(chamouGeo, false);
-    assert.equal(firestoreWrites.length, 2);
-  } finally {
-    globalThis.fetch = fetchOrig;
-  }
-});
-
-test("registrar-acesso: prioriza cf-connecting-ip valido e ignora cf-connecting-ip spoofado", async () => {
-  const fetchOrig = globalThis.fetch;
-  let urlGeo = "";
-  globalThis.fetch = async (url) => {
-    urlGeo = String(url);
-    return {
-      ok: true,
-      json: async () => ({ success: true, country: "Brasil", region: "CE", city: "Tianguá" }),
-    };
+    chamouExterno = true;
+    throw new Error("não deveria chamar serviço externo");
   };
   try {
     firestoreWrites.length = 0;
@@ -142,23 +117,21 @@ test("registrar-acesso: prioriza cf-connecting-ip valido e ignora cf-connecting-
       token: "ok",
       headers: {
         "cf-connecting-ip": "198.51.100.88",
-        "x-real-ip": "203.0.113.5",
-        "x-forwarded-for": "203.0.113.9",
+        "user-agent": "Mozilla/5.0 Test",
       },
     });
     assert.equal(r.status, 200);
-    assert.equal(r.json.ip, "198.51.100.88");
-    assert.equal(urlGeo, "https://ipwho.is/198.51.100.88");
-
-    const rSpoof = await chamar(H.acesso, {
-      token: "ok",
-      headers: {
-        "cf-connecting-ip": "999.999.999.999/../../evil",
-        "x-real-ip": "203.0.113.5",
-      },
-    });
-    assert.equal(rSpoof.status, 200);
-    assert.equal(rSpoof.json.ip, "203.0.113.5");
+    assert.equal(r.json.sucesso, true);
+    assert.equal(r.json.ip, undefined);
+    assert.equal(chamouExterno, false);
+    assert.equal(firestoreWrites.length, 2);
+    for (const w of firestoreWrites) {
+      assert.equal("ip" in w.dados, false);
+      assert.equal("ultimoIP" in w.dados, false);
+      assert.equal("latitude" in w.dados, false);
+      assert.equal("longitude" in w.dados, false);
+      assert.equal("userAgent" in w.dados, false);
+    }
   } finally {
     globalThis.fetch = fetchOrig;
   }

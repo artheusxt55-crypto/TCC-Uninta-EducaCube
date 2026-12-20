@@ -100,3 +100,22 @@ test("extrairIpCliente prioriza cf-connecting-ip valido e ignora spoof/invalido"
     "unknown",
   );
 });
+
+test("verificarRateLimit aplica fallback in-memory quando fallbackMemoria=true sem Upstash", async () => {
+  const prevUrl = process.env.UPSTASH_REDIS_REST_URL;
+  const prevTok = process.env.UPSTASH_REDIS_REST_TOKEN;
+  delete process.env.UPSTASH_REDIS_REST_URL;
+  delete process.env.UPSTASH_REDIS_REST_TOKEN;
+  try {
+    const chave = `rl:mem:${Date.now()}`;
+    const r1 = await verificarRateLimit({ chave, limite: 2, janelaSegundos: 60, fallbackMemoria: true });
+    const r2 = await verificarRateLimit({ chave, limite: 2, janelaSegundos: 60, fallbackMemoria: true });
+    const r3 = await verificarRateLimit({ chave, limite: 2, janelaSegundos: 60, fallbackMemoria: true });
+    assert.deepEqual(r1, { allowed: true, remaining: 1, count: 1 });
+    assert.deepEqual(r2, { allowed: true, remaining: 0, count: 2 });
+    assert.deepEqual(r3, { allowed: false, remaining: 0, count: 3 });
+  } finally {
+    if (prevUrl !== undefined) process.env.UPSTASH_REDIS_REST_URL = prevUrl;
+    if (prevTok !== undefined) process.env.UPSTASH_REDIS_REST_TOKEN = prevTok;
+  }
+});
