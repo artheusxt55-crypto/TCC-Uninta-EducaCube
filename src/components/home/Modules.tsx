@@ -1,6 +1,7 @@
 import { ArrowRight } from "lucide-react";
 
 import ActionLink from "./ActionLink";
+import AuraFlowBeam from "./AuraFlowBeam";
 import { ROUTES, type ModuleId } from "./content";
 
 type ModulesProps = {
@@ -94,6 +95,8 @@ export default function Modules({ onOpenModule }: ModulesProps) {
                         </div>
                     ))}
                 </div>
+
+                <AuraFlowBeam />
 
                 <div id="ecossistema" className="ec-modules__strip">
                     <span className="ec-modules__strip-label">

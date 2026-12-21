@@ -1,4 +1,3 @@
-import { IconCube } from "./icons";
 import { ROUTES } from "./content";
 
 const FOOTER_LINKS = [
@@ -13,7 +12,13 @@ export default function SiteFooter() {
         <footer className="ec-footer">
             <div className="wrap ec-footer__inner">
                 <div className="ec-footer__brand">
-                    <IconCube className="ec-footer__cube" />
+                    <img
+                        src="/logo-cubeteca.webp"
+                        alt=""
+                        className="ec-footer__logo"
+                        width={22}
+                        height={22}
+                    />
                     <span>EducaCube · UNINTA</span>
                 </div>
 

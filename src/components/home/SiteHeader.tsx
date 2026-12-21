@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 
-import { IconClose, IconCube, IconMenu } from "./icons";
+import { IconClose, IconMenu } from "./icons";
 import { ROUTES } from "./content";
 import AnimatedMenuBar, {
     type MenuItemKey,
@@ -91,7 +91,13 @@ export default function SiteHeader({
                         className="ec-brand"
                         aria-label="EducaCube — início"
                     >
-                        <IconCube className="ec-brand__cube" />
+                        <img
+                            src="/logo-cubeteca.webp"
+                            alt=""
+                            className="ec-brand__logo"
+                            width={30}
+                            height={30}
+                        />
 
                         <span className="ec-brand__name">
                             Educa
