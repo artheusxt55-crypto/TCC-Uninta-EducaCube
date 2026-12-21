@@ -71,7 +71,7 @@ export default function CubeTeca() {
                             </div>
 
                             <h2 id="cubeteca-title" className="ec-h2">
-                                CubeTeca, a biblioteca aberta do EducaCube.
+                                Cube<span className="ec-brand__accent">Teca</span>, a biblioteca aberta do EducaCube.
                             </h2>
 
                             <p className="ec-subtitle">
