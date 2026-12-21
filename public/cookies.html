@@ -705,35 +705,18 @@
                         <tr>
 
                             <td>
-                                EducaCube
+                                <strong>educacube_cookie_consent</strong><br>
+                                <small>(Cookie + localStorage · 1 ano)</small>
                             </td>
 
                             <td>
-                                Armazenar a preferência
-                                de cookies.
+                                Armazena sua escolha sobre cookies
+                                analíticos (aceito ou recusado).
                             </td>
 
                             <td>
-                                Necessário para
-                                lembrar a escolha.
-                            </td>
-
-                        </tr>
-
-                        <tr>
-
-                            <td>
-                                Firebase
-                            </td>
-
-                            <td>
-                                Autenticação e funcionamento
-                                dos serviços da plataforma.
-                            </td>
-
-                            <td>
-                                Conforme a finalidade
-                                e configuração do serviço.
+                                Estritamente necessário
+                                (dispensa consentimento).
                             </td>
 
                         </tr>
@@ -741,16 +724,77 @@
                         <tr>
 
                             <td>
-                                Google Analytics 4
+                                <strong>Firebase Authentication</strong><br>
+                                <small>(IndexedDB / localStorage)</small>
                             </td>
 
                             <td>
-                                Estatísticas e análise
-                                de utilização.
+                                Mantém a sessão autenticada e o estado
+                                de login com segurança.
                             </td>
 
                             <td>
-                                Sim.
+                                Estritamente necessário
+                                (dispensa consentimento).
+                            </td>
+
+                        </tr>
+
+                        <tr>
+
+                            <td>
+                                <strong>educacube:rascunho:v1:*</strong><br>
+                                <small>(localStorage local)</small>
+                            </td>
+
+                            <td>
+                                Salva rascunhos locais de entregas de
+                                atividades do estudante para evitar
+                                perda de texto ao navegar.
+                            </td>
+
+                            <td>
+                                Estritamente necessário / funcional
+                                (armazenado apenas no navegador).
+                            </td>
+
+                        </tr>
+
+                        <tr>
+
+                            <td>
+                                <strong>Preferências locais da plataforma</strong><br>
+                                <small>(localStorage: CubeTeca, AURA, tema e e-mail lembrado)</small>
+                            </td>
+
+                            <td>
+                                Preserva modo de visualização, tamanho de
+                                fonte, histórico local da AURA e tema
+                                claro/escuro sem rastreamento externo.
+                            </td>
+
+                            <td>
+                                Funcional / preferência local
+                                (removível pelo navegador).
+                            </td>
+
+                        </tr>
+
+                        <tr>
+
+                            <td>
+                                <strong>Google Analytics 4</strong><br>
+                                <small>(G-3ZRNDZFYER · anonymize_ip ativo)</small>
+                            </td>
+
+                            <td>
+                                Estatísticas agregadas de utilização da
+                                plataforma (sem publicidade ou
+                                perfilamento de anúncios).
+                            </td>
+
+                            <td>
+                                <strong>Opcional — requer consentimento prévio (opt-in).</strong>
                             </td>
 
                         </tr>
@@ -803,9 +847,13 @@
 
                 <p>
                     O EducaCube não utiliza o Google Analytics
-                    como mecanismo de autenticação. A autenticação
-                    da plataforma é realizada pelo Firebase
-                    Authentication.
+                    como mecanismo de autenticação e mantém os sinais
+                    publicitários (<code>ad_storage</code>, <code>ad_user_data</code>
+                    e <code>ad_personalization</code>) permanentemente
+                    bloqueados como <code>denied</code>, além de utilizar
+                    anonimização de IP (<code>anonymize_ip: true</code>).
+                    A autenticação da plataforma é realizada exclusivamente
+                    pelo Firebase Authentication.
                 </p>
 
             </section>
@@ -904,15 +952,19 @@
                 <p>
                     Caso tenha dúvidas sobre o tratamento de dados
                     pessoais ou sobre o uso de cookies no EducaCube,
-                    entre em contato através do canal de privacidade
-                    disponibilizado pela plataforma.
+                    consulte também nossa
+                    <a href="/privacidade.html" style="color: var(--purple-light); text-decoration: underline;">
+                        Política de Privacidade
+                    </a>
+                    ou entre em contato através do canal oficial de privacidade
+                    disponibilizado em <strong>https://educacube.online</strong>.
                 </p>
 
                 <p>
                     <strong>
                         Última atualização:
                     </strong>
-                    setembro de 2026.
+                    dezembro de 2026.
                 </p>
 
             </section>
