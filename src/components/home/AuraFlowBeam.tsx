@@ -45,9 +45,11 @@ export default function AuraFlowBeam() {
     return (
         <div className="ec-flow-panel" aria-label="Fluxo de integração da AURA com Google Drive, Google Docs e Microsoft Word">
             <div className="ec-flow-panel__head">
-                <span className="ec-flow-panel__kicker">CONEXÃO DIRETA</span>
+                <h3 className="ec-flow-panel__title">
+                    EducaCube <span className="ec-flow-panel__accent">Connect.</span>
+                </h3>
                 <p className="ec-flow-panel__desc">
-                    Seus materiais do Drive, Docs e Word conectados à inteligência da AURA em um só lugar.
+                    Conecte suas aulas ou estudos sem sair da plataforma.
                 </p>
             </div>
 
