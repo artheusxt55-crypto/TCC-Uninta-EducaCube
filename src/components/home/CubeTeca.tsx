@@ -72,7 +72,7 @@ export default function CubeTeca() {
                             <div className="ec-cubeteca-card__cta">
                                 <a
                                     href={ROUTES.biblioteca}
-                                    className="ec-btn ec-btn--secondary"
+                                    className="ec-btn ec-btn--primary"
                                 >
                                     <span>Explorar CubeTeca</span>
                                     <ArrowRight
