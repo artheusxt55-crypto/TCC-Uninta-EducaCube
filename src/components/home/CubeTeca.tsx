@@ -59,17 +59,6 @@ export default function CubeTeca() {
                 <div className="ec-cubeteca-card">
                     <div className="ec-cubeteca-card__top">
                         <div className="ec-cubeteca-card__main">
-                            <div className="ec-cubeteca-card__eyebrow">
-                                <img
-                                    src="/logo-cubeteca.webp"
-                                    alt=""
-                                    className="ec-cubeteca-card__mark"
-                                    width={20}
-                                    height={20}
-                                />
-                                <span>CUBETECA · ACERVO DIGITAL</span>
-                            </div>
-
                             <h2 id="cubeteca-title" className="ec-h2">
                                 Cube<span className="ec-brand__accent">Teca</span>, a biblioteca aberta do EducaCube.
                             </h2>
