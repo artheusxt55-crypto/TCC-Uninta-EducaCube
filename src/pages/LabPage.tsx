@@ -7,6 +7,7 @@ import HomeBackground from "../components/home/HomeBackground";
 import SiteHeader from "../components/home/SiteHeader";
 import Hero from "../components/home/Hero";
 import Modules from "../components/home/Modules";
+import CubeTeca from "../components/home/CubeTeca";
 import Aura from "../components/home/Aura";
 import Closing from "../components/home/Closing";
 import SiteFooter from "../components/home/SiteFooter";
@@ -47,6 +48,8 @@ export default function LabPage() {
                 <Hero isFull={isFull} />
 
                 <Modules />
+
+                <CubeTeca />
 
                 <Aura />
 

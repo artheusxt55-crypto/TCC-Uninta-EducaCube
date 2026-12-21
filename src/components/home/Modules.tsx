@@ -1,7 +1,4 @@
-import { ArrowRight } from "lucide-react";
-
 import AuraFlowBeam from "./AuraFlowBeam";
-import { ROUTES } from "./content";
 
 export default function Modules() {
     return (
@@ -27,30 +24,6 @@ export default function Modules() {
                 </div>
 
                 <AuraFlowBeam />
-
-                <div className="ec-connect__actions">
-                    <a href={ROUTES.biblioteca} className="ec-connect__link ec-connect__link--primary">
-                        <span>CubeTeca</span>
-                        <ArrowRight
-                            size={15}
-                            strokeWidth={1.7}
-                            aria-hidden="true"
-                            className="ec-arrow"
-                        />
-                    </a>
-
-                    <span className="ec-connect__sep" aria-hidden="true" />
-
-                    <a href={ROUTES.aura} className="ec-connect__link">
-                        <span>Abrir AURA</span>
-                        <ArrowRight
-                            size={15}
-                            strokeWidth={1.7}
-                            aria-hidden="true"
-                            className="ec-arrow"
-                        />
-                    </a>
-                </div>
             </div>
         </section>
     );
