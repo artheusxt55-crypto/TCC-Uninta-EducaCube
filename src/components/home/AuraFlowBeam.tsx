@@ -8,18 +8,19 @@ const FlowNode = forwardRef<
     {
         className?: string;
         label: string;
-        sublabel?: string;
         isCenter?: boolean;
+        pulseDelay?: string;
         children?: React.ReactNode;
     }
->(({ className, label, sublabel, isCenter, children }, ref) => {
+>(({ className, label, isCenter, pulseDelay, children }, ref) => {
     return (
         <div className={cn("ec-flow-node-wrap", isCenter && "ec-flow-node-wrap--center")}>
             <div
                 ref={ref}
+                style={pulseDelay ? { animationDelay: pulseDelay } : undefined}
                 className={cn(
                     "ec-flow-node",
-                    isCenter && "ec-flow-node--aura",
+                    isCenter ? "ec-flow-node--aura" : "ec-flow-node--satellite",
                     className
                 )}
             >
@@ -28,7 +29,6 @@ const FlowNode = forwardRef<
             <span className={cn("ec-flow-node__label", isCenter && "ec-flow-node__label--aura")}>
                 {label}
             </span>
-            {sublabel && <span className="ec-flow-node__sub">{sublabel}</span>}
         </div>
     );
 });
@@ -43,85 +43,86 @@ export default function AuraFlowBeam() {
     const wordRef = useRef<HTMLDivElement>(null);
 
     return (
-        <div className="ec-flow-panel" aria-label="Fluxo de integração da AURA com Google Drive, Google Docs e Microsoft Word">
-            <div className="ec-flow-panel__head">
-                <h3 className="ec-flow-panel__title">
-                    EducaCube <span className="ec-flow-panel__accent">Connect.</span>
-                </h3>
-                <p className="ec-flow-panel__desc">
-                    Conecte suas aulas ou estudos sem sair da plataforma.
-                </p>
-            </div>
+        <div
+            className="ec-flow-canvas ec-flow-canvas--open"
+            ref={containerRef}
+            aria-label="Conexão entre Google Drive, Google Docs, Microsoft Word e AURA"
+        >
+            <div className="ec-flow-ambient" aria-hidden="true" />
 
-            <div className="ec-flow-canvas" ref={containerRef}>
-                <div className="ec-flow-grid">
-                    <div className="ec-flow-col ec-flow-col--left">
-                        <FlowNode ref={driveRef} label="Google Drive" sublabel="Acervo e PDFs">
-                            <FlowIcons.googleDrive />
-                        </FlowNode>
+            <div className="ec-flow-grid">
+                <div className="ec-flow-col ec-flow-col--left">
+                    <FlowNode ref={driveRef} label="Google Drive" pulseDelay="0s">
+                        <FlowIcons.googleDrive />
+                    </FlowNode>
 
-                        <FlowNode ref={docsRef} label="Google Docs" sublabel="Planos e textos">
-                            <FlowIcons.googleDocs />
-                        </FlowNode>
-                    </div>
-
-                    <div className="ec-flow-col ec-flow-col--center">
-                        <FlowNode ref={auraRef} label="AURA" sublabel="Núcleo IA" isCenter>
-                            <img
-                                src="/aura-logo-fluxo.webp"
-                                alt="Logo da AURA"
-                                className="ec-flow-aura-img"
-                                width={76}
-                                height={76}
-                            />
-                        </FlowNode>
-                    </div>
-
-                    <div className="ec-flow-col ec-flow-col--right">
-                        <FlowNode ref={wordRef} label="Microsoft Word" sublabel="Documentos .docx">
-                            <FlowIcons.word />
-                        </FlowNode>
-                    </div>
+                    <FlowNode ref={docsRef} label="Google Docs" pulseDelay="1.2s">
+                        <FlowIcons.googleDocs />
+                    </FlowNode>
                 </div>
 
-                {/* Fluxo 1: Google Drive -> AURA */}
-                <AnimatedBeam
-                    containerRef={containerRef}
-                    fromRef={driveRef}
-                    toRef={auraRef}
-                    curvature={-55}
-                    endYOffset={-10}
-                    duration={4.2}
-                    gradientStartColor="#c084fc"
-                    gradientStopColor="#7c3aed"
-                />
+                <div className="ec-flow-col ec-flow-col--center">
+                    <FlowNode ref={auraRef} label="AURA" isCenter>
+                        <img
+                            src="/aura-logo-fluxo.webp"
+                            alt="Logo da AURA"
+                            className="ec-flow-aura-img"
+                            width={76}
+                            height={76}
+                        />
+                    </FlowNode>
+                </div>
 
-                {/* Fluxo 2: Google Docs -> AURA */}
-                <AnimatedBeam
-                    containerRef={containerRef}
-                    fromRef={docsRef}
-                    toRef={auraRef}
-                    curvature={55}
-                    endYOffset={10}
-                    delay={0.6}
-                    duration={4.5}
-                    gradientStartColor="#a78bfa"
-                    gradientStopColor="#6d28d9"
-                />
-
-                {/* Fluxo 3: Microsoft Word -> AURA */}
-                <AnimatedBeam
-                    containerRef={containerRef}
-                    fromRef={wordRef}
-                    toRef={auraRef}
-                    curvature={0}
-                    reverse
-                    delay={0.3}
-                    duration={4.0}
-                    gradientStartColor="#e879f9"
-                    gradientStopColor="#8b5cf6"
-                />
+                <div className="ec-flow-col ec-flow-col--right">
+                    <FlowNode ref={wordRef} label="Microsoft Word" pulseDelay="0.6s">
+                        <FlowIcons.word />
+                    </FlowNode>
+                </div>
             </div>
+
+            {/* Fluxo 1: Google Drive -> AURA */}
+            <AnimatedBeam
+                containerRef={containerRef}
+                fromRef={driveRef}
+                toRef={auraRef}
+                curvature={-60}
+                endYOffset={-10}
+                duration={4.2}
+                pathWidth={2}
+                pathOpacity={0.28}
+                gradientStartColor="#e879f9"
+                gradientStopColor="#7c3aed"
+            />
+
+            {/* Fluxo 2: Google Docs -> AURA */}
+            <AnimatedBeam
+                containerRef={containerRef}
+                fromRef={docsRef}
+                toRef={auraRef}
+                curvature={60}
+                endYOffset={10}
+                delay={0.6}
+                duration={4.5}
+                pathWidth={2}
+                pathOpacity={0.28}
+                gradientStartColor="#c084fc"
+                gradientStopColor="#6d28d9"
+            />
+
+            {/* Fluxo 3: Microsoft Word -> AURA */}
+            <AnimatedBeam
+                containerRef={containerRef}
+                fromRef={wordRef}
+                toRef={auraRef}
+                curvature={0}
+                reverse
+                delay={0.3}
+                duration={4.0}
+                pathWidth={2}
+                pathOpacity={0.28}
+                gradientStartColor="#e879f9"
+                gradientStopColor="#8b5cf6"
+            />
         </div>
     );
 }
