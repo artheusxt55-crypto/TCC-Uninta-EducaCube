@@ -9,30 +9,53 @@
     <meta name="description"
         content="Política de Privacidade da EducaCube. Saiba como seus dados pessoais são tratados, protegidos e utilizados na plataforma.">
 
-    <meta name="theme-color" content="#7c3aed">
+    <meta name="theme-color" content="#0B0A10">
 
     <title>Política de Privacidade — EducaCube</title>
 
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..500;1,9..144,300..500&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap">
+
     <style>
         :root {
-            --bg: #08080c;
-            --bg-secondary: #0f0f16;
-            --card: #12121b;
-            --card-hover: #171722;
-            --text: #f5f5f7;
-            --text-secondary: #a1a1aa;
-            --text-muted: #71717a;
-            --border: rgba(255,255,255,.08);
-            --purple: #8b5cf6;
-            --purple-light: #a78bfa;
-            --purple-dark: #6d28d9;
-            --purple-soft: rgba(139,92,246,.12);
-            --success: #34d399;
-            --warning: #fbbf24;
-            --max-width: 1250px;
+            color-scheme: dark;
+            --bg: #0B0A10;
+            --bg-elevated: #100E18;
+            --surface: rgba(14, 12, 22, 0.72);
+            --surface-soft: rgba(14, 12, 22, 0.52);
+            --text: #F5F4F8;
+            --text-secondary: #B8B5C4;
+            --text-muted: #8E8B9E;
+            --line: rgba(255, 255, 255, 0.08);
+            --line-strong: rgba(255, 255, 255, 0.14);
+            --purple: #7C3AED;
+            --purple-bright: #8B5CF6;
+            --lavender: #CCB9F8;
+            --lavender-soft: rgba(204, 185, 248, 0.1);
+            --font-display: "Fraunces", "Iowan Old Style", Georgia, serif;
+            --font-body: "IBM Plex Sans", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+            --font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+            --wrap: 1160px;
+            --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
         }
 
-        * {
+        body.light-mode {
+            color-scheme: light;
+            --bg: #FAF9FC;
+            --bg-elevated: #FFFFFF;
+            --surface: rgba(255, 255, 255, 0.88);
+            --surface-soft: rgba(244, 242, 250, 0.75);
+            --text: #14111E;
+            --text-secondary: #4A4658;
+            --text-muted: #706B82;
+            --line: rgba(20, 17, 30, 0.09);
+            --line-strong: rgba(20, 17, 30, 0.16);
+            --lavender: #6D28D9;
+            --lavender-soft: rgba(109, 40, 217, 0.08);
+        }
+
+        *, *::before, *::after {
             box-sizing: border-box;
             margin: 0;
             padding: 0;
@@ -40,27 +63,37 @@
 
         html {
             scroll-behavior: smooth;
-            scroll-padding-top: 100px;
+            scroll-padding-top: 96px;
         }
 
         body {
-            font-family:
-                Inter,
-                -apple-system,
-                BlinkMacSystemFont,
-                "Segoe UI",
-                sans-serif;
-
-            background:
-                radial-gradient(
-                    circle at 50% -10%,
-                    rgba(124,58,237,.18),
-                    transparent 38%
-                ),
-                var(--bg);
-
+            font-family: var(--font-body);
+            background-color: var(--bg);
             color: var(--text);
-            line-height: 1.75;
+            font-size: 15.5px;
+            line-height: 1.72;
+            -webkit-font-smoothing: antialiased;
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        /* Atmosfera roxa sutil igual a Home */
+        body::before {
+            content: "";
+            position: fixed;
+            inset: 0;
+            z-index: -1;
+            pointer-events: none;
+            background:
+                radial-gradient(ellipse 68% 42% at 78% -4%, rgba(124, 58, 237, 0.22), transparent 64%),
+                radial-gradient(ellipse 48% 36% at 12% 18%, rgba(204, 185, 248, 0.08), transparent 62%),
+                linear-gradient(180deg, rgba(11, 10, 16, 0.2) 0%, var(--bg) 55%);
+        }
+
+        body.light-mode::before {
+            background:
+                radial-gradient(ellipse 68% 40% at 78% -4%, rgba(124, 58, 237, 0.09), transparent 62%),
+                linear-gradient(180deg, #FAF9FC 0%, #F4F2FA 100%);
         }
 
         a {
@@ -72,26 +105,26 @@
             font: inherit;
         }
 
-        
-
+        /* Header identico a Home */
         header {
             position: sticky;
             top: 0;
             z-index: 100;
-
-            height: 72px;
-
-            background: rgba(8,8,12,.82);
+            height: 64px;
+            background: rgba(11, 10, 16, 0.78);
             backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
+            border-bottom: 1px solid var(--line);
+        }
 
-            border-bottom: 1px solid var(--border);
+        body.light-mode header {
+            background: rgba(250, 249, 252, 0.85);
         }
 
         .header-inner {
-            width: min(var(--max-width), calc(100% - 40px));
+            width: min(var(--wrap), calc(100% - 48px));
             height: 100%;
-            margin: auto;
-
+            margin-inline: auto;
             display: flex;
             align-items: center;
             justify-content: space-between;
@@ -99,42 +132,53 @@
         }
 
         .brand {
-            display: flex;
+            display: inline-flex;
             align-items: center;
-            gap: 12px;
-
-            font-weight: 800;
-            font-size: 18px;
+            gap: 10px;
+            min-height: 44px;
+            flex-shrink: 0;
         }
 
-        .brand-icon {
-            width: 38px;
-            height: 38px;
-
-            display: grid;
-            place-items: center;
-
-            border-radius: 11px;
-
-            background:
-                linear-gradient(
-                    135deg,
-                    var(--purple-light),
-                    var(--purple-dark)
-                );
-
-            box-shadow:
-                0 8px 25px rgba(124,58,237,.25);
-
-            font-size: 19px;
+        .brand-logo {
+            width: 30px;
+            height: 30px;
+            object-fit: contain;
+            display: block;
         }
 
         .brand-name {
-            letter-spacing: -.4px;
+            font-family: var(--font-display);
+            font-size: 1.125rem;
+            font-weight: 500;
+            letter-spacing: -0.015em;
+            color: var(--text);
         }
 
         .brand-name span {
-            color: var(--purple-light);
+            color: var(--lavender);
+        }
+
+        .header-nav {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .header-link {
+            padding: 0 12px;
+            min-height: 36px;
+            display: inline-flex;
+            align-items: center;
+            border-radius: 8px;
+            font-size: 0.875rem;
+            font-weight: 500;
+            color: var(--text-secondary);
+            transition: color 0.18s var(--ease-out), background-color 0.18s var(--ease-out);
+        }
+
+        .header-link:hover {
+            color: var(--text);
+            background: rgba(255, 255, 255, 0.05);
         }
 
         .header-actions {
@@ -143,451 +187,497 @@
             gap: 10px;
         }
 
-        .header-btn {
-            border: 1px solid var(--border);
-            background: rgba(255,255,255,.04);
-
-            color: var(--text-secondary);
-
-            width: 40px;
-            height: 40px;
-
-            border-radius: 11px;
-
-            cursor: pointer;
-
-            transition: .2s ease;
-        }
-
-        .header-btn:hover {
-            background: var(--purple-soft);
-            color: var(--text);
-            border-color: rgba(139,92,246,.3);
-        }
-
         .back-btn {
-            padding: 9px 15px;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            height: 36px;
+            padding: 0 16px;
+            border-radius: 999px;
+            background: #FFFFFF;
+            color: #0B0A10;
+            font-size: 0.84rem;
+            font-weight: 600;
+            letter-spacing: -0.01em;
+            transition: transform 0.18s var(--ease-out), opacity 0.18s var(--ease-out);
+        }
 
-            border: 1px solid var(--border);
-            border-radius: 10px;
-
-            background: rgba(255,255,255,.04);
-
-            color: var(--text-secondary);
-
-            font-size: 14px;
-
-            transition: .2s ease;
+        body.light-mode .back-btn {
+            background: #14111E;
+            color: #FFFFFF;
         }
 
         .back-btn:hover {
-            color: white;
-            border-color: rgba(139,92,246,.4);
-            background: var(--purple-soft);
+            opacity: 0.92;
+            transform: translateY(-1px);
         }
 
-        
-
-        .hero {
-            width: min(var(--max-width), calc(100% - 40px));
-
-            margin: 0 auto;
-
-            padding: 75px 0 55px;
-        }
-
-        .hero-badge {
-            display: inline-flex;
-            align-items: center;
-            gap: 8px;
-
-            padding: 7px 12px;
-
-            border: 1px solid rgba(139,92,246,.22);
-
-            background: var(--purple-soft);
-
-            color: var(--purple-light);
-
+        .header-btn {
+            border: 1px solid var(--line);
+            background: rgba(255, 255, 255, 0.03);
+            color: var(--text-secondary);
+            width: 36px;
+            height: 36px;
             border-radius: 999px;
+            display: grid;
+            place-items: center;
+            cursor: pointer;
+            font-size: 15px;
+            transition: border-color 0.18s var(--ease-out), color 0.18s var(--ease-out), background-color 0.18s var(--ease-out);
+        }
 
-            font-size: 13px;
-            font-weight: 600;
+        .header-btn:hover {
+            color: var(--text);
+            border-color: var(--line-strong);
+            background: rgba(255, 255, 255, 0.07);
+        }
 
-            margin-bottom: 22px;
+        /* Hero Editorial */
+        .hero {
+            width: min(var(--wrap), calc(100% - 48px));
+            margin: 0 auto;
+            padding: clamp(3.5rem, 7vw, 5.5rem) 0 clamp(2.5rem, 4vw, 3.5rem);
+            border-bottom: 1px solid var(--line);
+        }
+
+        .hero-eyebrow {
+            font-family: var(--font-mono);
+            font-size: 0.72rem;
+            font-weight: 500;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+            color: var(--lavender);
+            margin-bottom: 1.15rem;
         }
 
         .hero h1 {
-            max-width: 850px;
-
-            font-size:
-                clamp(38px, 5vw, 66px);
-
-            line-height: 1.05;
-
-            letter-spacing: -2.8px;
-
-            margin-bottom: 22px;
+            max-width: 18ch;
+            font-family: var(--font-display);
+            font-size: clamp(2.4rem, 5.2vw, 4.1rem);
+            font-weight: 400;
+            line-height: 1.06;
+            letter-spacing: -0.025em;
+            color: var(--text);
+            margin-bottom: 1.25rem;
         }
 
         .hero h1 span {
-            background:
-                linear-gradient(
-                    90deg,
-                    #c4b5fd,
-                    #8b5cf6
-                );
-
-            -webkit-background-clip: text;
-            background-clip: text;
-
-            color: transparent;
+            color: var(--lavender);
         }
 
         .hero-description {
-            max-width: 760px;
-
+            max-width: 58ch;
             color: var(--text-secondary);
-
-            font-size: 18px;
-
-            line-height: 1.7;
+            font-size: clamp(1rem, 1.3vw, 1.125rem);
+            line-height: 1.65;
         }
 
-        .hero-date {
-            margin-top: 25px;
-
-            color: var(--text-muted);
-
-            font-size: 13px;
-        }
-
-        
-
-        .page {
-            width: min(var(--max-width), calc(100% - 40px));
-
-            margin: 0 auto 80px;
-
+        .hero-meta {
+            margin-top: 2.25rem;
+            padding-top: 1.5rem;
+            border-top: 1px solid var(--line);
             display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 1.5rem;
+        }
 
-            grid-template-columns: 260px minmax(0, 1fr);
+        .hero-meta__item {
+            display: flex;
+            flex-direction: column;
+            gap: 0.25rem;
+        }
 
-            gap: 55px;
+        .hero-meta__label {
+            font-family: var(--font-mono);
+            font-size: 0.68rem;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            color: var(--text-muted);
+        }
 
+        .hero-meta__value {
+            font-size: 0.9rem;
+            font-weight: 500;
+            color: var(--text);
+        }
+
+        /* Layout Editorial Split */
+        .page {
+            width: min(var(--wrap), calc(100% - 48px));
+            margin: clamp(2.5rem, 5vw, 4rem) auto 5.5rem;
+            display: grid;
+            grid-template-columns: 240px minmax(0, 1fr);
+            gap: clamp(2rem, 5vw, 4.5rem);
             align-items: start;
         }
 
-        
-
         .sidebar {
             position: sticky;
-            top: 100px;
-
-            padding: 20px;
-
-            border:
-                1px solid var(--border);
-
-            background:
-                rgba(18,18,27,.7);
-
-            border-radius: 18px;
+            top: 88px;
+            max-height: calc(100vh - 112px);
+            overflow-y: auto;
+            padding-right: 10px;
+            scrollbar-width: thin;
+            scrollbar-color: rgba(204, 185, 248, 0.2) transparent;
         }
 
         .sidebar-title {
-            font-size: 12px;
-
+            font-family: var(--font-mono);
+            font-size: 0.68rem;
             text-transform: uppercase;
-
-            letter-spacing: .1em;
-
+            letter-spacing: 0.12em;
             color: var(--text-muted);
-
-            font-weight: 700;
-
-            margin-bottom: 12px;
+            font-weight: 500;
+            margin-bottom: 14px;
+            padding-left: 12px;
         }
 
         .toc {
             display: flex;
             flex-direction: column;
-            gap: 3px;
+            border-left: 1px solid var(--line);
         }
 
         .toc a {
-            padding: 9px 11px;
-
-            border-radius: 9px;
-
-            color: var(--text-secondary);
-
-            font-size: 13px;
-
-            transition: .2s ease;
+            position: relative;
+            padding: 7px 12px 7px 14px;
+            color: var(--text-muted);
+            font-size: 0.82rem;
+            line-height: 1.35;
+            border-left: 2px solid transparent;
+            margin-left: -1px;
+            transition: color 0.18s var(--ease-out), border-color 0.18s var(--ease-out), background-color 0.18s var(--ease-out);
         }
 
         .toc a:hover {
-            color: white;
-
-            background:
-                rgba(139,92,246,.1);
+            color: var(--text);
         }
 
         .toc a.active {
-            color: var(--purple-light);
-
-            background:
-                rgba(139,92,246,.12);
-
-            font-weight: 600;
+            color: var(--lavender);
+            border-left-color: var(--lavender);
+            font-weight: 500;
+            background: linear-gradient(90deg, var(--lavender-soft), transparent);
         }
-
-        
 
         .content {
             min-width: 0;
+            max-width: 74ch;
         }
 
+        /* Resumo Executivo (sem cara generica) */
         .intro-card {
-            padding: 25px 27px;
+            padding: clamp(1.5rem, 3vw, 2rem);
+            margin-bottom: 3.5rem;
+            border: 1px solid var(--line);
+            background: var(--surface);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border-radius: 16px;
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+        }
 
-            margin-bottom: 45px;
+        .intro-card__head {
+            display: flex;
+            align-items: baseline;
+            justify-content: space-between;
+            gap: 1rem;
+            margin-bottom: 1rem;
+        }
 
-            border:
-                1px solid rgba(139,92,246,.18);
+        .intro-card__kicker {
+            font-family: var(--font-mono);
+            font-size: 0.7rem;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            color: var(--lavender);
+        }
 
-            background:
-                linear-gradient(
-                    135deg,
-                    rgba(139,92,246,.10),
-                    rgba(255,255,255,.025)
-                );
-
-            border-radius: 18px;
+        .intro-card p {
+            color: var(--text-secondary);
+            margin-bottom: 1rem;
+            font-size: 0.95rem;
         }
 
         .intro-card strong {
-            color: var(--purple-light);
+            color: var(--text);
+            font-weight: 600;
         }
 
+        .summary-grid {
+            margin-top: 1.25rem;
+            padding-top: 1.25rem;
+            border-top: 1px solid var(--line);
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 1rem 1.5rem;
+        }
+
+        .summary-pill {
+            display: flex;
+            flex-direction: column;
+            gap: 0.2rem;
+        }
+
+        .summary-pill strong {
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: var(--text);
+        }
+
+        .summary-pill span {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            line-height: 1.4;
+        }
+
+        /* Secoes do Documento */
         .policy-section {
-            padding-bottom: 42px;
-
-            margin-bottom: 42px;
-
-            border-bottom:
-                1px solid var(--border);
+            padding-bottom: 2.75rem;
+            margin-bottom: 2.75rem;
+            border-bottom: 1px solid var(--line);
         }
 
         .policy-section:last-child {
             border-bottom: none;
+            margin-bottom: 0;
         }
 
         .section-number {
-            color: var(--purple-light);
-
-            font-size: 13px;
-
-            font-weight: 700;
-
-            margin-bottom: 5px;
+            font-family: var(--font-mono);
+            color: var(--lavender);
+            font-size: 0.75rem;
+            font-weight: 500;
+            letter-spacing: 0.06em;
+            margin-bottom: 0.4rem;
         }
 
         .policy-section h2 {
-            font-size: 28px;
-
-            letter-spacing: -.7px;
-
-            line-height: 1.25;
-
-            margin-bottom: 17px;
+            font-family: var(--font-display);
+            font-size: clamp(1.5rem, 2.5vw, 1.9rem);
+            font-weight: 400;
+            letter-spacing: -0.02em;
+            line-height: 1.2;
+            color: var(--text);
+            margin-bottom: 1.15rem;
         }
 
         .policy-section h3 {
-            font-size: 18px;
-
-            margin:
-                25px 0 10px;
+            font-family: var(--font-body);
+            font-size: 1rem;
+            font-weight: 600;
+            color: var(--text);
+            margin: 1.75rem 0 0.65rem;
+            letter-spacing: -0.01em;
         }
 
         .policy-section p {
             color: var(--text-secondary);
+            margin-bottom: 0.95rem;
+        }
 
-            margin-bottom: 15px;
+        .policy-section p strong,
+        .policy-section li strong {
+            color: var(--text);
+            font-weight: 600;
         }
 
         .policy-section ul {
-            margin:
-                15px 0 18px 22px;
-
-            color: var(--text-secondary);
+            list-style: none;
+            margin: 1rem 0 1.25rem;
+            padding: 0;
+            display: grid;
+            gap: 0.6rem;
         }
 
         .policy-section li {
-            margin-bottom: 8px;
+            position: relative;
+            padding-left: 1.25rem;
+            color: var(--text-secondary);
+        }
 
-            padding-left: 5px;
+        .policy-section li::before {
+            content: "";
+            position: absolute;
+            left: 0;
+            top: 0.7em;
+            width: 6px;
+            height: 1.5px;
+            background: var(--lavender);
+            opacity: 0.75;
         }
 
         .highlight {
-            padding: 18px 20px;
-
-            margin: 22px 0;
-
-            border-left:
-                3px solid var(--purple);
-
-            background:
-                rgba(139,92,246,.07);
-
+            padding: 1.15rem 1.35rem;
+            margin: 1.5rem 0;
+            border: 1px solid rgba(204, 185, 248, 0.16);
+            border-left: 2px solid var(--lavender);
+            background: var(--surface-soft);
             border-radius: 0 12px 12px 0;
         }
 
         .highlight p {
             margin: 0;
+            font-size: 0.92rem;
         }
 
         .data-card {
             display: grid;
-
-            grid-template-columns:
-                repeat(2, minmax(0,1fr));
-
+            grid-template-columns: repeat(2, minmax(0, 1fr));
             gap: 12px;
-
-            margin-top: 20px;
+            margin: 1.35rem 0 0.5rem;
         }
 
         .data-item {
-            padding: 17px;
-
-            border:
-                1px solid var(--border);
-
-            background:
-                rgba(255,255,255,.025);
-
-            border-radius: 13px;
+            padding: 1.15rem 1.25rem;
+            border: 1px solid var(--line);
+            background: var(--surface);
+            border-radius: 14px;
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
         }
 
         .data-item strong {
             display: block;
-
             color: var(--text);
-
-            font-size: 14px;
-
-            margin-bottom: 4px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            margin-bottom: 0.3rem;
         }
 
         .data-item span {
-            color: var(--text-secondary);
-
-            font-size: 13px;
+            color: var(--text-muted);
+            font-size: 0.84rem;
+            line-height: 1.5;
+            display: block;
         }
-
-        
 
         .contact-card {
-            margin-top: 15px;
-
-            padding: 25px;
-
-            border:
-                1px solid rgba(139,92,246,.2);
-
-            border-radius: 17px;
-
-            background:
-                linear-gradient(
-                    135deg,
-                    rgba(139,92,246,.1),
-                    rgba(255,255,255,.025)
-                );
+            margin-top: 1.15rem;
+            padding: 1.5rem;
+            border: 1px solid var(--line-strong);
+            border-radius: 14px;
+            background: var(--surface);
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
         }
 
-        .contact-card strong {
+        .contact-card > strong {
             display: block;
-
-            margin-bottom: 8px;
-
-            font-size: 17px;
+            font-family: var(--font-mono);
+            font-size: 0.74rem;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            color: var(--lavender);
+            margin-bottom: 0.85rem;
+            font-weight: 500;
         }
 
         .contact-card p {
-            margin-bottom: 5px;
+            margin-bottom: 0.45rem;
+            font-size: 0.92rem;
+        }
+
+        .contact-card p:last-child {
+            margin-bottom: 0;
         }
 
         .email {
-            color: var(--purple-light);
-
-            font-weight: 600;
+            font-family: var(--font-mono);
+            font-size: 0.86rem;
+            color: var(--lavender);
+            font-weight: 500;
         }
 
-        
-
+        /* Footer identico a Home */
         footer {
-            border-top:
-                1px solid var(--border);
+            border-top: 1px solid var(--line);
+            background: rgba(7, 6, 11, 0.5);
+        }
 
-            background:
-                rgba(0,0,0,.2);
+        body.light-mode footer {
+            background: rgba(20, 17, 30, 0.03);
         }
 
         .footer-inner {
-            width:
-                min(var(--max-width), calc(100% - 40px));
-
+            width: min(var(--wrap), calc(100% - 48px));
             margin: auto;
-
-            padding: 35px 0;
-
+            padding: 2rem 0;
             display: flex;
-
+            align-items: center;
             justify-content: space-between;
-
             gap: 20px;
-
             color: var(--text-muted);
+            font-size: 0.84rem;
+        }
 
-            font-size: 13px;
+        .footer-brand {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            color: var(--text-secondary);
+            font-weight: 500;
+        }
+
+        .footer-brand img {
+            width: 22px;
+            height: 22px;
+            object-fit: contain;
         }
 
         .footer-links {
             display: flex;
-
-            gap: 18px;
-
+            gap: 20px;
             flex-wrap: wrap;
         }
 
-        .footer-links a:hover {
-            color: var(--purple-light);
+        .footer-links a {
+            color: var(--text-muted);
+            transition: color 0.18s var(--ease-out);
         }
 
-        
+        .footer-links a:hover {
+            color: var(--lavender);
+        }
 
-        @media (max-width: 900px) {
+        @media (max-width: 920px) {
             .page {
                 grid-template-columns: 1fr;
-
-                gap: 25px;
+                gap: 2rem;
             }
 
             .sidebar {
                 position: static;
-
+                max-height: none;
                 overflow-x: auto;
+                padding-right: 0;
+                padding-bottom: 8px;
             }
 
             .toc {
                 flex-direction: row;
-
+                border-left: none;
+                border-bottom: 1px solid var(--line);
                 min-width: max-content;
             }
 
+            .toc a {
+                border-left: none;
+                border-bottom: 2px solid transparent;
+                margin-left: 0;
+                margin-bottom: -1px;
+                padding: 8px 12px;
+            }
+
+            .toc a.active {
+                border-left-color: transparent;
+                border-bottom-color: var(--lavender);
+                background: transparent;
+            }
+
             .sidebar-title {
+                display: none;
+            }
+
+            .header-nav {
                 display: none;
             }
         }
@@ -597,36 +687,18 @@
             .hero,
             .page,
             .footer-inner {
-                width:
-                    min(100% - 28px, var(--max-width));
+                width: min(100% - 32px, var(--wrap));
             }
 
-            .hero {
-                padding: 50px 0 35px;
-            }
-
-            .hero h1 {
-                letter-spacing: -1.7px;
-            }
-
-            .hero-description {
-                font-size: 16px;
-            }
-
-            .back-btn {
-                display: none;
-            }
-
+            .hero-meta,
+            .summary-grid,
             .data-card {
                 grid-template-columns: 1fr;
             }
 
             .footer-inner {
                 flex-direction: column;
-            }
-
-            .policy-section h2 {
-                font-size: 24px;
+                align-items: flex-start;
             }
         }
     </style>
@@ -637,28 +709,33 @@
 <header>
     <div class="header-inner">
 
-        <a href="/" class="brand">
-            <div class="brand-icon">🦉</div>
-
+        <a href="/" class="brand" aria-label="EducaCube — início">
+            <img src="/logo-cubeteca.webp" alt="" class="brand-logo" width="30" height="30">
             <div class="brand-name">
                 Educa<span>Cube</span>
             </div>
         </a>
 
-        <div class="header-actions">
+        <nav class="header-nav" aria-label="Navegação rápida">
+            <a href="/" class="header-link">Início</a>
+            <a href="/biblioteca" class="header-link">CubeTeca</a>
+            <a href="/cookies.html" class="header-link">Cookies</a>
+        </nav>
 
-            <a href="/" class="back-btn">
-                ← Voltar para a EducaCube
-            </a>
+        <div class="header-actions">
 
             <button
                 class="header-btn"
                 id="themeBtn"
                 aria-label="Alternar tema"
-                title="Alternar tema"
+                title="Alternar tema claro/escuro"
             >
                 ☼
             </button>
+
+            <a href="/" class="back-btn">
+                Voltar à plataforma
+            </a>
 
         </div>
 
@@ -668,24 +745,34 @@
 
 <section class="hero">
 
-    <div class="hero-badge">
-        🔒 Privacidade e segurança
+    <div class="hero-eyebrow">
+        Documento oficial · LGPD &amp; ECA Digital
     </div>
 
     <h1>
-        Política de <span>Privacidade</span>
+        Política de <span>Privacidade.</span>
     </h1>
 
     <p class="hero-description">
-        Transparência é parte da experiência EducaCube.
-        Nesta página você encontra informações sobre os dados
-        que podemos coletar, como são utilizados e quais são
-        os seus direitos.
+        Transparência direta sobre quais dados pessoais a EducaCube trata,
+        como protegemos contas de estudantes e professores e como você exerce
+        seus direitos previstos em lei.
     </p>
 
-    <p class="hero-date">
-        Última atualização: <strong>dezembro de 2026</strong>
-    </p>
+    <div class="hero-meta">
+        <div class="hero-meta__item">
+            <span class="hero-meta__label">Atualização</span>
+            <span class="hero-meta__value">Dezembro de 2026</span>
+        </div>
+        <div class="hero-meta__item">
+            <span class="hero-meta__label">Base normativa</span>
+            <span class="hero-meta__value">LGPD · Marco Civil · ECA Digital</span>
+        </div>
+        <div class="hero-meta__item">
+            <span class="hero-meta__label">Abrangência</span>
+            <span class="hero-meta__value">educacube.online · AURA · CubeTeca</span>
+        </div>
+    </div>
 
 </section>
 
@@ -756,19 +843,34 @@
     <article class="content">
 
         <div class="intro-card">
+            <div class="intro-card__head">
+                <span class="intro-card__kicker">Resumo direto</span>
+            </div>
 
             <p>
-                A <strong>EducaCube</strong> valoriza a privacidade,
-                a segurança e a transparência no tratamento de dados
-                pessoais.
+                A <strong>EducaCube</strong> trata dados pessoais apenas no limite
+                necessário para operar contas, turmas, a biblioteca
+                <strong>CubeTeca</strong> e a assistente <strong>AURA</strong>.
             </p>
 
-            <p>
-                Esta Política explica como os dados podem ser
-                coletados, utilizados, armazenados e protegidos
-                durante a utilização da plataforma.
-            </p>
-
+            <div class="summary-grid">
+                <div class="summary-pill">
+                    <strong>Zero venda ou anúncios</strong>
+                    <span>Nenhum dado pessoal é vendido ou usado para publicidade comportamental.</span>
+                </div>
+                <div class="summary-pill">
+                    <strong>Sem geolocalização</strong>
+                    <span>Não gravamos IP em texto puro nem localização geográfica no perfil.</span>
+                </div>
+                <div class="summary-pill">
+                    <strong>Criptografia AES-256-GCM</strong>
+                    <span>Dados protegidos e mensagens Professor ↔ Aluno cifrados por conta.</span>
+                </div>
+                <div class="summary-pill">
+                    <strong>Métricas 100% opcionais</strong>
+                    <span>Google Analytics só ativa após seu clique explícito em Aceitar.</span>
+                </div>
+            </div>
         </div>
 
 
@@ -1346,7 +1448,7 @@
                 Você pode consultar a lista completa de cookies, chaves de
                 armazenamento local e alterar suas preferências a qualquer
                 momento na nossa
-                <a href="/cookies.html" style="color: var(--purple-light); text-decoration: underline;">
+                <a href="/cookies.html" style="color: var(--lavender); text-decoration: underline;">
                     Política de Cookies
                 </a>.
                 O Google Analytics 4 somente é ativado mediante consentimento
@@ -1643,8 +1745,9 @@
 
     <div class="footer-inner">
 
-        <div>
-            © 2026 EducaCube. Todos os direitos reservados.
+        <div class="footer-brand">
+            <img src="/logo-cubeteca.webp" alt="" width="22" height="22">
+            <span>EducaCube · UNINTA</span>
         </div>
 
         <div class="footer-links">
@@ -1653,16 +1756,20 @@
                 Início
             </a>
 
+            <a href="/biblioteca">
+                CubeTeca
+            </a>
+
             <a href="/privacidade.html">
-                Política de Privacidade
+                Privacidade
             </a>
 
             <a href="/cookies.html">
-                Política de Cookies
+                Cookies
             </a>
 
-            <a href="/biblioteca">
-                Biblioteca
+            <a href="/login">
+                Entrar
             </a>
 
         </div>
