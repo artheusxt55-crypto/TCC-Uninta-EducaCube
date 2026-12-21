@@ -66,11 +66,11 @@ export default function AuraFlowBeam() {
                     <div className="ec-flow-col ec-flow-col--center">
                         <FlowNode ref={auraRef} label="AURA" sublabel="Núcleo IA" isCenter>
                             <img
-                                src="/aura-logo-fluxo.jpg"
+                                src="/aura-logo-fluxo.webp"
                                 alt="Logo da AURA"
                                 className="ec-flow-aura-img"
-                                width={84}
-                                height={84}
+                                width={76}
+                                height={76}
                             />
                         </FlowNode>
                     </div>
