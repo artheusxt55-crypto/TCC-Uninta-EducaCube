@@ -42,6 +42,7 @@ import {
   AlertTriangle,
   PanelLeft,
   X,
+  AudioLines,
 } from "lucide-react";
 
 import MeshDriftBackground from "../components/aura/MeshDriftBackground";
@@ -96,6 +97,7 @@ import {
 } from "../lib/aura-assistente";
 
 import { AssistenteCriacaoAura } from "../components/AssistenteCriacaoAura";
+import { PainelVozAura } from "../components/PainelVozAura";
 
 import { onAuthStateChanged } from "firebase/auth";
 import { auth } from "../lib/firebase";
@@ -267,6 +269,11 @@ const NAV_ITEMS: NavItem[] = [
     id: "chat",
     label: "Chat IA",
     icon: MessageCircle,
+  },
+  {
+    id: "voz",
+    label: "Falar por Voz",
+    icon: AudioLines,
   },
   {
     id: "estudos",
@@ -2966,6 +2973,15 @@ export default function AuraEducacube() {
           </header>
 
           {          }
+
+          {activeNav === "voz" && (
+            <PainelVozAura
+              onEnviarParaChat={(prompt) => {
+                setActiveNav("chat");
+                void sendMessage(prompt);
+              }}
+            />
+          )}
 
           {activeNav === "estudos" && (
             <PainelItensAura

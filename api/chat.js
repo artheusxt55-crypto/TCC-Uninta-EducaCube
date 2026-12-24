@@ -33,7 +33,8 @@ const AURA_IA_KEYS = coletarChaves(
   process.env.AURA_IA_2,
   process.env.AURA_IA_3,
   process.env.AURA_IA_4,
-  process.env.AURA_IA_KEYS
+  process.env.AURA_IA_KEYS,
+  process.env.NVIDIA_API_KEY
 );
 const AURA_IA_KEY = AURA_IA_KEYS[0] || "";
 
@@ -41,12 +42,13 @@ const AURA_IA_DEPRECATED_MODELS = new Set([
   "nvidia/nemotron-3.5-bolt-e4b",
   "mistralai/mistral-large-4-1t-a52b",
   "meta/llama-3.3-70b-instruct",
+  "google/gemma-3-12b-it",
 ]);
 
+// Prioriza o modelo mais rapido e estavel da NVIDIA NIM (MoE 30B/3B ativos)
 const AURA_IA_FALLBACK_MODELS = [
-  "qwen/qwen4-35b-a3b",
   "nvidia/nemotron-3.5-lightning-30b-a3b",
-  "google/gemma-3-12b-it",
+  "qwen/qwen4-35b-a3b",
   "z-ai/glm-5.3-flash",
 ];
 
@@ -334,9 +336,11 @@ async function chamarNemotron({
     const body = {
       model,
       messages,
-      temperature: 0.4,
-      max_tokens: 2600,
+      temperature: 0.25,
+      top_p: 0.85,
+      max_tokens: 2200,
       stream: false,
+      chat_template_kwargs: { enable_thinking: false },
     };
 
     try {

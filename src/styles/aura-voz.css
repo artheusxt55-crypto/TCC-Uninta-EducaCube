@@ -1,0 +1,348 @@
+/* ==========================================================================
+   MESA DE VOZ DA AURA — Design autoral EducaCube (anti-genérico)
+   Sem orbs neon clichês: instrumentação acústica limpa, tipografia Fraunces
+   + IBM Plex Mono, foco total na tarefa pedagógica real.
+   ========================================================================== */
+
+.aura-voz-view {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 24px clamp(16px, 3vw, 36px) 36px;
+  display: flex;
+  justify-content: center;
+}
+
+.aura-voz-container {
+  width: 100%;
+  max-width: 860px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.aura-voz-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 14px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--aura-border, rgba(255, 255, 255, 0.08));
+}
+
+.aura-voz-eyebrow {
+  font-family: var(--aura-font-mono, "IBM Plex Mono", monospace);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--aura-purple-300, #ccb9f8);
+  margin-bottom: 6px;
+}
+
+.aura-voz-title {
+  font-family: var(--aura-font-serif, "Fraunces", Georgia, serif);
+  font-weight: 500;
+  font-size: clamp(1.5rem, 2.6vw, 2rem);
+  letter-spacing: -0.02em;
+  color: var(--aura-text, #f4f2f8);
+  line-height: 1.15;
+}
+
+.aura-voz-sub {
+  margin-top: 6px;
+  font-size: 0.9rem;
+  color: var(--aura-text-muted, #c6c4d4);
+  max-width: 56ch;
+}
+
+.aura-voz-voice-picker {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.82rem;
+  color: var(--aura-text-muted, #c6c4d4);
+}
+
+.aura-voz-voice-picker select {
+  background: var(--aura-panel-3, #171524);
+  color: var(--aura-text, #f4f2f8);
+  border: 1px solid var(--aura-border-strong, rgba(255, 255, 255, 0.13));
+  border-radius: 10px;
+  padding: 7px 12px;
+  font-size: 0.84rem;
+  cursor: pointer;
+}
+
+.aura-voz-voice-picker select:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* --- Modos pedagógicos reais (2x2 assimétrico limpo) --- */
+.aura-voz-modes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+@media (max-width: 640px) {
+  .aura-voz-modes {
+    grid-template-columns: 1fr;
+  }
+}
+
+.aura-voz-mode-card {
+  text-align: left;
+  background: rgba(15, 14, 24, 0.72);
+  border: 1px solid var(--aura-border, rgba(255, 255, 255, 0.08));
+  border-radius: 14px;
+  padding: 13px 15px;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  transition: border-color 140ms ease, background-color 140ms ease;
+}
+
+.aura-voz-mode-card:hover:not(:disabled) {
+  border-color: rgba(204, 185, 248, 0.35);
+  background: rgba(23, 21, 36, 0.88);
+}
+
+.aura-voz-mode-card.is-selected {
+  border-color: var(--aura-purple-300, #ccb9f8);
+  background: rgba(204, 185, 248, 0.08);
+}
+
+.aura-voz-mode-card:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.aura-voz-mode-title {
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: var(--aura-text, #f4f2f8);
+}
+
+.aura-voz-mode-desc {
+  font-size: 0.8rem;
+  color: var(--aura-text-faint, #a5a2b6);
+  line-height: 1.4;
+}
+
+/* --- Console acústico editorial --- */
+.aura-voz-console {
+  background: #0d0c15;
+  border: 1px solid var(--aura-border-strong, rgba(255, 255, 255, 0.13));
+  border-radius: 18px;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.aura-voz-console-top {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+
+.aura-voz-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.86rem;
+  font-weight: 500;
+  color: var(--aura-text, #f4f2f8);
+}
+
+.aura-voz-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--aura-text-faint, #a5a2b6);
+}
+
+.aura-voz-dot.is-listening {
+  background: #4ade80;
+}
+
+.aura-voz-dot.is-speaking {
+  background: var(--aura-purple-300, #ccb9f8);
+}
+
+.aura-voz-dot.is-connecting {
+  background: #fbbf24;
+}
+
+.aura-voz-telemetry {
+  font-family: var(--aura-font-mono, "IBM Plex Mono", monospace);
+  font-size: 12px;
+  color: var(--aura-text-faint, #a5a2b6);
+}
+
+/* --- Espectro acústico de 28 barras (substitui orbs genéricos) --- */
+.aura-voz-meter {
+  height: 92px;
+  border-radius: 12px;
+  background: rgba(7, 6, 12, 0.9);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  padding: 0 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+}
+
+.aura-voz-bar {
+  flex: 1;
+  max-width: 10px;
+  min-height: 4px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.16);
+  transition: height 70ms linear, background-color 140ms ease;
+}
+
+.aura-voz-bar.is-input {
+  background: #f4f2f8;
+}
+
+.aura-voz-bar.is-output {
+  background: var(--aura-purple-300, #ccb9f8);
+}
+
+.aura-voz-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.aura-voz-btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 11px 20px;
+  border-radius: 999px;
+  border: none;
+  background: #f4f2f8;
+  color: #0b0a10;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: opacity 140ms ease, transform 120ms ease;
+}
+
+.aura-voz-btn-primary:hover:not(:disabled) {
+  opacity: 0.92;
+}
+
+.aura-voz-btn-primary.is-danger {
+  background: #dc2626;
+  color: #ffffff;
+}
+
+.aura-voz-btn-primary:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.aura-voz-btn-ghost {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  border-radius: 999px;
+  border: 1px solid var(--aura-border-strong, rgba(255, 255, 255, 0.14));
+  background: transparent;
+  color: var(--aura-text-soft, #d4d0e2);
+  font-size: 0.86rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.aura-voz-btn-ghost:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.aura-voz-btn-ghost:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.aura-voz-error {
+  background: rgba(220, 38, 38, 0.14);
+  border: 1px solid rgba(248, 113, 113, 0.4);
+  color: #fecaca;
+  border-radius: 12px;
+  padding: 10px 14px;
+  font-size: 0.84rem;
+}
+
+/* --- Transcrição ao vivo + ponte para o Chat NVIDIA --- */
+.aura-voz-log-card {
+  background: rgba(15, 14, 24, 0.65);
+  border: 1px solid var(--aura-border, rgba(255, 255, 255, 0.08));
+  border-radius: 16px;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.aura-voz-log-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+
+.aura-voz-log-title {
+  font-family: var(--aura-font-mono, "IBM Plex Mono", monospace);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--aura-text-faint, #a5a2b6);
+}
+
+.aura-voz-log-body {
+  max-height: 200px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.aura-voz-line {
+  font-size: 0.87rem;
+  line-height: 1.48;
+  color: var(--aura-text-soft, #d4d0e2);
+}
+
+.aura-voz-line strong {
+  font-family: var(--aura-font-mono, "IBM Plex Mono", monospace);
+  font-size: 0.76rem;
+  text-transform: uppercase;
+  margin-right: 8px;
+  color: var(--aura-purple-300, #ccb9f8);
+}
+
+.aura-voz-line.is-user strong {
+  color: #f4f2f8;
+}
+
+.aura-voz-empty {
+  font-size: 0.84rem;
+  color: var(--aura-text-faint, #a5a2b6);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .aura-voz-bar {
+    transition: none;
+  }
+}
